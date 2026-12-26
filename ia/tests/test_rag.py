@@ -88,7 +88,9 @@ def test_le_nettoyage_retire_entetes_et_numeros() -> None:
 
 
 def test_le_nettoyage_retire_le_pied_de_page_du_navigateur() -> None:
-    brut = "Une phrase\n26/12/2026 14:40 Charte https://exemple.test/charte 1/2\fcoupée ici.\nhttps://exemple.test/charte 2/2"
+    page_1 = "Une phrase\n26/12/2026 14:40 Charte https://exemple.test/charte 1/2"
+    page_2 = "coupée ici.\nhttps://exemple.test/charte 2/2"
+    brut = page_1 + "\f" + page_2
     assert nettoyer_texte(brut, est_pdf=True) == "Une phrase coupée ici."
 
 
