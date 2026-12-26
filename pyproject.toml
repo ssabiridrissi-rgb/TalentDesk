@@ -4,6 +4,9 @@ version = "0.1.0"
 description = "Base de données, règles RH, serveur MCP et backend de TalentDesk"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "fastmcp==3.4.17",
+    "mcp==1.30.0",
+    "pyjwt>=2.15.1",
     "python-dotenv>=1.2.5",
     "sqlalchemy>=2.0.40",
 ]

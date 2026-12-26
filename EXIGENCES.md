@@ -77,9 +77,9 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 
 | Exigence | Lot | État |
 |---|---|---|
-| Serveur MCP personnalisé, distinct du client | B2 | à faire |
-| Au moins trois outils, dont deux de lecture et un d'écriture | B2 | à faire |
-| Outils et paramètres décrits, entrées validées, erreurs exploitables | B2 | à faire |
+| Serveur MCP personnalisé, distinct du client | B2 | fait |
+| Au moins trois outils, dont deux de lecture et un d'écriture | B2 | fait |
+| Outils et paramètres décrits, entrées validées, erreurs exploitables | B2 | fait |
 | Client MCP qui découvre les outils et les donne à l'agent | A2 | fait (`ia/tests/test_agent.py`) |
 | Identité et rôle issus de la session, jamais du modèle ni du message | A2, B2, B3 | partie IA faite avec le serveur simulé |
 | Serveur MCP réellement utilisé pendant l'exécution | A2, B2 | partie IA faite avec le serveur simulé |
