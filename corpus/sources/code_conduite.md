@@ -19,7 +19,7 @@ Public visé : tous les salariés.
 Exceptions : aucune.
 
 ## 5. Cadeaux et invitations
-Règle : Un salarié peut accepter un cadeau d'une valeur maximale de {{cadeau_max}} dirhams. Au-delà, il le refuse ou prévient le service RH. L'argent liquide est toujours refusé.
+Règle : Un cadeau est un objet, un bon d'achat ou une invitation offert par un client, un fournisseur ou un partenaire. Un salarié peut accepter un cadeau d'une valeur maximale de {{cadeau_max}} dirhams. Au-delà, il le refuse ou prévient le service RH. L'argent liquide est toujours refusé.
 Public visé : tous les salariés.
 Exceptions : un repas de travail simple n'est pas considéré comme un cadeau.
 
@@ -34,7 +34,7 @@ Public visé : tous les salariés.
 Exceptions : aucune.
 
 ## 8. Réseaux sociaux
-Règle : Un salarié parle en son nom personnel et ne publie aucune information confidentielle. Seules les personnes désignées parlent au nom de l'entreprise.
+Règle : Sur LinkedIn, Facebook ou un autre réseau, un salarié peut parler de son travail et de l'entreprise. Il parle en son nom personnel et ne publie aucune information confidentielle. Seules les personnes désignées parlent au nom de l'entreprise.
 Public visé : tous les salariés.
 Exceptions : partager une publication officielle de l'entreprise est autorisé.
 

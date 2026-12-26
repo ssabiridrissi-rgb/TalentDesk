@@ -85,7 +85,7 @@ Erreurs HTTP : `{"erreur": {"code": "…", "message": "…"}}`
 |---|---|
 | karim@talentdesk.test | CDI, 5 ans d'ancienneté, solde de 12 jours |
 | nadia@talentdesk.test | CDI, 3 ans d'ancienneté, aucune formation cette année |
-| mehdi@talentdesk.test | CDI, recruté 60 jours avant l'installation, solde de 3 jours |
+| mehdi@talentdesk.test | CDI, recruté 62 jours avant l'installation, solde de 3 jours |
 | manager@talentdesk.test | manager du service de Karim, Nadia et Mehdi |
 | rh@talentdesk.test | gestionnaire RH |
 
@@ -124,6 +124,7 @@ Cocher une ligne seulement quand les deux sont d'accord, puis la recopier dans l
 - [ ] **P13. Règles communes.** `corpus/regles.json` contient toutes les valeurs, les jours fériés et les précisions ajoutées
   (annulation, report, validateur, congé exceptionnel sans préavis). Le serveur applique celles où `controle_serveur` vaut `true`.
   Deux codes d'erreur s'ajoutent : `COMMENTAIRE_REQUIS` et `MOTIF_REQUIS`.
-- [ ] **P14. Ancienneté de Mehdi.** Le recruter 62 jours avant l'installation, au lieu de 60. Avec 62 jours, il a toujours 2 mois
-  complets, donc 3 jours acquis comme prévu. Avec 60 jours, il a souvent 1 mois complet, donc 1,5 jour.
+- [x] **P14. Ancienneté de Mehdi.** Décidé par Saad le 26/12/2026, à annoncer à Mohamed : recruté 62 jours avant l'installation, au lieu de 60.
+  Il a ainsi toujours 2 mois complets, donc 3 jours acquis. La partie 7 est à jour.
+  Pour la démonstration, choisir une semaine dont le vendredi n'est pas férié : le vendredi 1er janvier 2027 est férié.
 - [ ] **P15. Import d'une nouvelle version.** Les métadonnées de `POST /ia/documents` acceptent `code`, le document remplacé si son titre a changé.

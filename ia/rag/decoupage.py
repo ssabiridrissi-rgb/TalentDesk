@@ -22,9 +22,18 @@ def retirer_entete(texte: str, fiche: dict) -> str:
     return "\n".join(lignes)
 
 
-def est_nouvelle_section(ligne: str, numero_attendu: int, contenu: str) -> bool:
+def lire_numero(ligne: str) -> tuple[int, int] | None:
+    """Lit le numéro d'un titre : « 2. Préavis » donne (2, 0) et « 2.1 Exemple » donne (2, 1)."""
+    if not TITRE_SECTION.match(ligne):
+        return None
+    morceaux = ligne.split(" ")[0].strip(".").split(".")
+    return int(morceaux[0]), int(morceaux[1]) if len(morceaux) == 2 else 0
+
+
+def est_nouvelle_section(ligne: str, dernier: tuple[int, int], contenu: str) -> bool:
     """Distingue un titre de section d'une liste numérotée placée dans une section."""
-    if not TITRE_SECTION.match(ligne) or int(ligne.split(".")[0]) != numero_attendu:
+    partie, sous_partie = dernier
+    if lire_numero(ligne) not in ((partie + 1, 0), (partie, sous_partie + 1)):
         return False
     # Dans une règle, on attend les exceptions avant de commencer une autre section.
     regle_en_cours = "Règle :" in contenu and "Exceptions :" not in contenu
@@ -34,10 +43,11 @@ def est_nouvelle_section(ligne: str, numero_attendu: int, contenu: str) -> bool:
 def decouper_par_titres(texte: str) -> list[tuple[str, str]]:
     """Renvoie une liste (titre de section, contenu), ou une liste vide s'il n'y a aucun titre."""
     sections = [("Introduction", "")]
+    dernier = (0, 0)
     for ligne in texte.splitlines():
         titre, contenu = sections[-1]
-        # sections contient déjà l'introduction : sa longueur est donc le prochain numéro.
-        if est_nouvelle_section(ligne, len(sections), contenu):
+        if est_nouvelle_section(ligne, dernier, contenu):
+            dernier = lire_numero(ligne)
             sections.append((ligne, ""))
         else:
             sections[-1] = (titre, f"{contenu}\n{ligne}".strip())

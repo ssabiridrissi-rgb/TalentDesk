@@ -1,4 +1,4 @@
-"""Mesure la qualité de la recherche sur 30 questions, et compare avec des questions sans réponse.
+"""Mesure la qualité de la recherche sur 65 questions, et compare avec des questions sans réponse.
 
 Commande, depuis la racine du projet : uv run --directory ia python -m tests.evaluer_recherche
 """
@@ -27,12 +27,12 @@ def evaluer() -> None:
         rangs = []
         for rang, (fragment, _score) in enumerate(passages, start=1):
             infos = fragment.metadata
-            if infos["document"] == attendu["document"] and infos["section"].startswith(f"{attendu['section']}. "):
+            if [infos["document"], int(infos["section"].split(".")[0])] in attendu["attendu"]:
                 rangs.append(rang)
-        premiers += rangs == [1]
+        premiers += rangs[:1] == [1]
         trouves += bool(rangs)
         scores.append(passages[0][1] if passages else 0)
-        if rangs != [1]:
+        if rangs[:1] != [1]:
             obtenu = passages[0][0].metadata if passages else {"document": "rien", "section": ""}
             position = f"en position {rangs[0]}" if rangs else "absent"
             print(f"- {attendu['question']}\n  attendu {position}, premier : {obtenu['document']}, {obtenu['section']}")

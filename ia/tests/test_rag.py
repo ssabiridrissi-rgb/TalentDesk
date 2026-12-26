@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from docx import Document as DocumentWord
 from langchain_core.documents import Document as DocumentLangChain
+from pypdf import PdfWriter
 from reportlab.pdfgen.canvas import Canvas
 
 from rag import catalogue, indexation
@@ -84,6 +85,10 @@ def test_les_tableaux_word_sont_lus(tmp_path: Path) -> None:
 def test_le_nettoyage_retire_entetes_et_numeros() -> None:
     brut = "Mon titre\nUne phrase\ncoupée en   deux.\nPage 1/3\fMon titre\nSuite.\n2 / 3\fMon titre\nFin.\n- 3 -"
     assert nettoyer_texte(brut, est_pdf=True) == "Une phrase coupée en deux.\nSuite.\nFin."
+
+
+def test_le_nettoyage_repare_les_lettres_collees() -> None:
+    assert nettoyer_texte("La charte \ufb01xe un con\ufb02it.", est_pdf=True) == "La charte fixe un conflit."
 
 
 def test_le_nettoyage_garde_une_phrase_repetee_en_bas_de_page() -> None:
@@ -185,6 +190,21 @@ Exceptions : aucune."""
     fragments = preparer_fragments({**FICHE, "code": "N", "chemin": tmp_path / "n.txt"})
     assert [f.metadata["section"] for f in fragments] == ["1. Mission", "2. Retour"]
     assert fragments[0].metadata["public_vise"] == "cadres."
+
+
+def test_les_sous_titres_sont_des_sections(tmp_path: Path) -> None:
+    texte = "1. Frais\nTexte a.\n1.1 Hôtel\nTexte b.\n1.2. Repas\nTexte c.\n2. Délai\nTexte d.\n2.5 km de trajet"
+    (tmp_path / "n.txt").write_text(texte, encoding="utf-8")
+    fragments = preparer_fragments({**FICHE, "code": "N", "chemin": tmp_path / "n.txt"})
+    assert [f.metadata["section"] for f in fragments] == ["1. Frais", "1.1 Hôtel", "1.2. Repas", "2. Délai"]
+
+
+def test_un_pdf_avec_mot_de_passe_est_refuse(tmp_path: Path) -> None:
+    protege = PdfWriter(clone_from=catalogue.DOSSIER_CORPUS / "documents" / "guide_manager.pdf")
+    protege.encrypt("secret", algorithm="RC4-128")
+    protege.write(tmp_path / "p.pdf")
+    with pytest.raises(ErreurDocument, match="illisible"):
+        extraire_texte(tmp_path / "p.pdf")
 
 
 def test_une_section_coupee_garde_son_public(tmp_path: Path) -> None:
@@ -305,13 +325,15 @@ def test_le_nom_envoye_ne_choisit_pas_le_dossier() -> None:
 
 def test_la_recherche_trouve_les_bonnes_regles(index) -> None:
     questions = json.loads((Path(__file__).parent / "questions_rag.json").read_text(encoding="utf-8"))
-    trouvees = 0
+    echecs = []
     for attendu in questions:
+        obtenus = []
         for fragment, _score in rechercher(attendu["question"]):
-            infos = fragment.metadata
-            if infos["document"] == attendu["document"] and infos["section"].startswith(f"{attendu['section']}. "):
-                trouvees += 1
-    assert trouvees >= 28, f"{trouvees} bonnes réponses sur {len(questions)}"
+            obtenus.append([fragment.metadata["document"], int(fragment.metadata["section"].split(".")[0])])
+        if not any(section in obtenus for section in attendu["attendu"]):
+            echecs.append(attendu["question"])
+    # Deux échecs au maximum : une petite correction d'un document peut changer un classement.
+    assert len(echecs) <= 2, echecs
 
 
 def test_le_preavis_vient_de_la_politique_en_vigueur(index) -> None:

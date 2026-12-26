@@ -1,16 +1,22 @@
 """Étape 2 : supprimer ce qui gêne la recherche et réparer les lignes coupées."""
 
 import re
+import unicodedata
 
-TITRE_SECTION = re.compile(r"^\d{1,2}\. \S")
+# Exemples : « 2. Préavis » et « 2.1 Cas particulier ».
+TITRE_SECTION = re.compile(r"^(\d{1,2})\.(\d{1,2}\.?)? \S")
 # Exemples : « Page 2 », « Page 2/5 », « Page 2 sur 5 », « 2 / 5 », « - 2 - », « 2 », « TalentDesk - Page 2/5 ».
 NUMERO_PAGE = re.compile(r"^(.{0,60}\bPage \d+( ?(/|sur|de) ?\d+)?|\d+ ?/ ?\d+|- ?\d+ ?-|\d+)$", re.IGNORECASE)
 # Une ligne qui commence ainsi ne continue jamais la ligne d'avant.
-DEBUT_DE_LIGNE = re.compile(r"^(\d{1,2}\. \S|Règle :|Public visé :|Exceptions :|Version :|Date d'effet :|- )")
+DEBUT_DE_LIGNE = re.compile(
+    r"^(\d{1,2}\.(\d{1,2}\.?)? \S|Règle :|Public visé :|Exceptions :|Version :|Date d'effet :|- )"
+)
 
 
 def simplifier_lignes(texte: str) -> list[str]:
-    """Remplace les suites d'espaces par un seul espace et retire les lignes vides."""
+    """Répare les lettres collées, réduit les espaces et retire les lignes vides."""
+    # Beaucoup de PDF écrivent « fi » ou « fl » avec un seul caractère spécial.
+    texte = unicodedata.normalize("NFKC", texte)
     lignes = []
     for ligne in texte.splitlines():
         ligne = re.sub(r"\s+", " ", ligne).strip()
