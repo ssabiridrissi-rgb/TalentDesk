@@ -89,7 +89,7 @@ def test_le_nettoyage_retire_entetes_et_numeros() -> None:
 
 def test_le_nettoyage_retire_le_pied_de_page_du_navigateur() -> None:
     page_1 = "Une phrase\n26/12/2026 14:40 Charte https://exemple.test/charte 1/2"
-    page_2 = "coupée ici.\nhttps://exemple.test/charte 2/2"
+    page_2 = "coupée ici.\n26/12/2026 14:40 Charte\nhttps://exemple.test/charte 2/2"
     brut = page_1 + "\f" + page_2
     assert nettoyer_texte(brut, est_pdf=True) == "Une phrase coupée ici."
 
@@ -204,6 +204,30 @@ def test_les_sous_titres_sont_des_sections(tmp_path: Path) -> None:
     (tmp_path / "n.txt").write_text(texte, encoding="utf-8")
     fragments = preparer_fragments({**FICHE, "code": "N", "chemin": tmp_path / "n.txt"})
     assert [f.metadata["section"] for f in fragments] == ["1. Frais", "1.1 Hôtel", "1.2. Repas", "2. Délai"]
+
+
+def test_une_liste_sans_point_final_n_est_pas_une_suite_de_titres(tmp_path: Path) -> None:
+    texte = (
+        "1. Procédure\nVoici les étapes\n1. Demander\n2. Signer\n3. Envoyer\n2. Délai\nDeux jours\n3. Contact\nLe RH"
+    )
+    (tmp_path / "n.txt").write_text(texte, encoding="utf-8")
+    fragments = preparer_fragments({**FICHE, "code": "N", "chemin": tmp_path / "n.txt"})
+    assert [f.metadata["section"] for f in fragments] == ["1. Procédure", "2. Délai", "3. Contact"]
+    assert "3. Envoyer" in fragments[0].page_content
+
+
+def test_un_sommaire_ne_remplace_pas_les_titres(tmp_path: Path) -> None:
+    texte = "1. Objet ........ 2\n2. Délai ........ 3\n1. Objet\nTexte a.\n2. Délai\nTexte b."
+    (tmp_path / "n.txt").write_text(texte, encoding="utf-8")
+    fragments = preparer_fragments({**FICHE, "code": "N", "chemin": tmp_path / "n.txt"})
+    assert [f.page_content for f in fragments] == ["Texte a.", "Texte b."]
+
+
+def test_un_titre_mal_lu_ne_fait_pas_perdre_les_suivants(tmp_path: Path) -> None:
+    texte = "1. Objet\nTexte a.\n2. Les étapes :\nTexte b.\n3. Délai\nTexte c.\n4. Contact\nTexte d."
+    (tmp_path / "n.txt").write_text(texte, encoding="utf-8")
+    fragments = preparer_fragments({**FICHE, "code": "N", "chemin": tmp_path / "n.txt"})
+    assert [f.metadata["section"] for f in fragments] == ["1. Objet", "3. Délai", "4. Contact"]
 
 
 def test_un_pdf_avec_mot_de_passe_est_refuse(tmp_path: Path) -> None:

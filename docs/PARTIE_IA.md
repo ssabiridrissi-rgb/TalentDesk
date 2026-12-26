@@ -145,19 +145,21 @@ uv run --directory ia python -m pytest
 
 ### 6. Limites et erreurs possibles
 
-- La bonne règle n'arrive pas toujours en premier : 50 fois sur 65. Le modèle doit lire les 6 passages.
-- Une question sur 65 échoue : « Un fournisseur m'offre une montre, je peux accepter ? ». Le document parle de « cadeau ».
-  Avant correction, 2 des 35 questions écrites séparément échouaient. Le document sur les réseaux sociaux a été complété ensuite.
-- Dans un document importé, une liste numérotée sans point final peut être prise pour un titre de section.
+- La bonne règle n'arrive pas toujours en premier : 69 fois sur 94. Le modèle doit lire les 7 passages.
+- Une question sur 94 échoue : « Je n'ai plus assez de jours, ma demande passe quand même ? ». L'agent (lot A2) devra
+  chercher avec les mots des documents, par exemple « solde nécessaire ».
+- Dans un document importé, un titre qui finit par « : » n'est pas reconnu. Son texte reste dans la section d'avant.
+- Une liste numérotée dont chaque élément est suivi d'un texte peut être prise pour des titres.
+  Un document qui a seulement des titres sans numéro est découpé par taille, pas par section.
 - Une section trop longue est coupée en plusieurs parties, car E5 lit au maximum 512 morceaux de mots.
 - Un PDF scanné ou protégé par un mot de passe est refusé avec un message clair.
 - Le score ne suffit pas pour reconnaître une question sans réponse. « Quelle sera l'augmentation générale ? »
-  obtient 0,832, presque autant que la plus faible des vraies questions (0,840). L'agent devra donc vérifier que les passages répondent vraiment.
+  obtient 0,832, plus que la plus faible des vraies questions (0,812). L'agent devra donc vérifier que les passages répondent vraiment.
 - Une version avec une date d'effet future devient active à la première réindexation après cette date.
 - Erreur rencontrée : réécrire des fragments déjà présents dans ChromaDB rendait parfois un passage introuvable
   (9 passages perdus en 90 essais). L'index est maintenant recréé à neuf : aucune perte en 90 essais.
 
-### 7. Cinq questions du professeur
+### 7. Six questions du professeur
 
 **Pourquoi découper par section et pas tous les 500 caractères ?**
 Un découpage par taille peut séparer une règle de son exception. La réponse serait alors incomplète ou fausse.
@@ -169,8 +171,11 @@ Les documents d'une même famille ont le même code. On garde seulement la versi
 La recherche par mots veut les mêmes mots. La recherche sémantique compare le sens : « nuit d'hôtel » et « prix maximum » mènent à la section Hôtel.
 
 **Comment avez-vous mesuré la qualité ?**
-Avec 65 questions dont la bonne section est connue : 30 écrites avec le corpus et 35 écrites séparément. Nous comptons combien de fois elle arrive en premier, et parmi les 6 passages : 50 et 64 sur 65.
-Au début, nous gardions 4 passages. La comparaison entre congé exceptionnel et congé sans solde ne recevait pas toutes les règles, donc nous sommes passés à 6.
+Avec 94 questions dont la bonne section est connue. Elle arrive en premier 69 fois, et parmi les 7 passages 93 fois.
+Nous avons essayé d'ajouter une recherche par mots (BM25). Sur 30 questions neuves, elle ne trouvait rien de plus : 28 sur 30, comme avant. Passer de 6 à 7 passages en trouvait 29, donc nous avons gardé la solution la plus simple.
+
+**Le RAG lit-il de vrais PDF ?**
+Oui, testé avec des PDF créés par Word et par un navigateur. Ces essais ont montré qu'un sommaire était pris pour les vrais titres, et qu'un seul titre mal lu faisait perdre les suivants. Les deux défauts sont corrigés et testés.
 
 **Un employé peut-il recevoir un passage du guide du manager ?**
 Non. La recherche filtre les documents réservés aux managers selon le rôle.

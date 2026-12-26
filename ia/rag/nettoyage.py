@@ -6,10 +6,14 @@ import unicodedata
 # Exemples : « 2. Préavis » et « 2.1 Cas particulier ».
 TITRE_SECTION = re.compile(r"^(\d{1,2})\.(\d{1,2}\.?)? \S")
 # Exemples : « Page 2 », « Page 2/5 », « Page 2 sur 5 », « 2 / 5 », « - 2 - », « 2 », « TalentDesk - Page 2/5 ».
-# Un navigateur ajoute aussi une ligne avec la date, le titre, l'adresse et « 2/5 ».
+# Un navigateur ajoute aussi la date, l'heure et le titre, puis l'adresse et « 2/5 », sur une ou deux lignes.
 NUMERO_PAGE = re.compile(
-    r"^(.*(https?|file)://\S+ \d+/\d+|.{0,60}\bPage \d+( ?(/|sur|de) ?\d+)?|\d+ ?/ ?\d+|- ?\d+ ?-|\d+)$", re.IGNORECASE
+    r"^(.*(https?|file)://\S+ \d+/\d+|\d{2}/\d{2}/\d{4},? \d{2}:\d{2} .*"
+    r"|.{0,60}\bPage \d+( ?(/|sur|de) ?\d+)?|\d+ ?/ ?\d+|- ?\d+ ?-|\d+)$",
+    re.IGNORECASE,
 )
+# Une ligne de sommaire : « 2. Préavis ........ 4 ». Elle ne contient aucune règle.
+LIGNE_SOMMAIRE = re.compile(r"\.{5,} ?\d*$")
 # Une ligne qui commence ainsi ne continue jamais la ligne d'avant.
 DEBUT_DE_LIGNE = re.compile(
     r"^(\d{1,2}\.(\d{1,2}\.?)? \S|Règle :|Public visé :|Exceptions :|Version :|Date d'effet :|- )"
@@ -17,13 +21,13 @@ DEBUT_DE_LIGNE = re.compile(
 
 
 def simplifier_lignes(texte: str) -> list[str]:
-    """Répare les lettres collées, réduit les espaces et retire les lignes vides."""
+    """Répare les lettres collées, réduit les espaces et retire les lignes vides et le sommaire."""
     # Beaucoup de PDF écrivent « fi » ou « fl » avec un seul caractère spécial.
     texte = unicodedata.normalize("NFKC", texte)
     lignes = []
     for ligne in texte.splitlines():
         ligne = re.sub(r"\s+", " ", ligne).strip()
-        if ligne:
+        if ligne and not LIGNE_SOMMAIRE.search(ligne):
             lignes.append(ligne)
     return lignes
 

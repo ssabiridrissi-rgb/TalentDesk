@@ -1,4 +1,4 @@
-"""Mesure la qualité de la recherche sur 65 questions, et compare avec des questions sans réponse.
+"""Mesure la qualité de la recherche sur 94 questions, et compare avec des questions sans réponse.
 
 Commande, depuis la racine du projet : uv run --directory ia python -m tests.evaluer_recherche
 """
@@ -6,7 +6,7 @@ Commande, depuis la racine du projet : uv run --directory ia python -m tests.eva
 import json
 from pathlib import Path
 
-from rag.recherche import rechercher
+from rag.recherche import NOMBRE_PASSAGES, rechercher
 
 SANS_REPONSE = [
     "Quelle sera l'augmentation générale l'an prochain ?",
@@ -38,7 +38,7 @@ def evaluer() -> None:
             print(f"- {attendu['question']}\n  attendu {position}, premier : {obtenu['document']}, {obtenu['section']}")
 
     print(f"\nBon passage en premier : {premiers}/{len(questions)}")
-    print(f"Bon passage parmi les 6 : {trouves}/{len(questions)}")
+    print(f"Bon passage parmi les {NOMBRE_PASSAGES} : {trouves}/{len(questions)}")
     print(f"Score du premier passage : de {min(scores):.3f} à {max(scores):.3f}")
     print("\nQuestions sans réponse :")
     for question in SANS_REPONSE:

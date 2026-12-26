@@ -9,6 +9,8 @@ from rag.nettoyage import TITRE_SECTION
 
 # Le modèle E5 lit 512 morceaux de mots. Un tableau de chiffres en demande environ un tous les 2 caractères.
 TAILLE_MAX = 800
+# Un titre est court. Une ligne numérotée plus longue est une phrase.
+TITRE_MAX = 80
 INFOS_DOCUMENT = re.compile(r"^(Version|Date d'effet|Public visé) : ")
 
 
@@ -33,20 +35,37 @@ def lire_numero(ligne: str) -> tuple[int, int] | None:
 def est_nouvelle_section(ligne: str, dernier: tuple[int, int], contenu: str) -> bool:
     """Distingue un titre de section d'une liste numérotée placée dans une section."""
     partie, sous_partie = dernier
-    if lire_numero(ligne) not in ((partie + 1, 0), (partie, sous_partie + 1)):
+    # On accepte un numéro d'écart : un titre mal lu ne doit pas faire perdre tous les suivants.
+    suivants = ((partie + 1, 0), (partie + 2, 0), (partie, sous_partie + 1), (partie, sous_partie + 2))
+    if len(ligne) > TITRE_MAX or lire_numero(ligne) not in suivants:
         return False
     # Dans une règle, on attend les exceptions avant de commencer une autre section.
     regle_en_cours = "Règle :" in contenu and "Exceptions :" not in contenu
     return not regle_en_cours and not ligne.endswith((".", ";", ",", ":"))
 
 
+def se_suivent(ligne: str, suivante: str) -> bool:
+    """Vérifie si deux lignes sont numérotées à la suite, comme « 1. Demander » puis « 2. Signer »."""
+    numero, numero_suivant = lire_numero(ligne), lire_numero(suivante)
+    if numero is None or numero_suivant is None:
+        return False
+    if numero[1] == 0:
+        return numero_suivant == (numero[0] + 1, 0)
+    return numero_suivant == (numero[0], numero[1] + 1)
+
+
 def decouper_par_titres(texte: str) -> list[tuple[str, str]]:
     """Renvoie une liste (titre de section, contenu), ou une liste vide s'il n'y a aucun titre."""
     sections = [("Introduction", "")]
     dernier = (0, 0)
-    for ligne in texte.splitlines():
+    lignes = texte.splitlines()
+    for position, ligne in enumerate(lignes):
         titre, contenu = sections[-1]
-        if est_nouvelle_section(ligne, dernier, contenu):
+        # Un titre est suivi de son texte. Deux lignes numérotées qui se touchent forment une liste.
+        avant = lignes[position - 1] if position > 0 else ""
+        apres = lignes[position + 1] if position + 1 < len(lignes) else ""
+        dans_une_liste = se_suivent(avant, ligne) or se_suivent(ligne, apres)
+        if not dans_une_liste and est_nouvelle_section(ligne, dernier, contenu):
             dernier = lire_numero(ligne)
             sections.append((ligne, ""))
         else:
