@@ -1,0 +1,24 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Données créées sur chaque PC (base SQLite, index ChromaDB, état de l'agent)
+donnees/
+*.db
+*.sqlite3
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Interface
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Modèles
+*.gguf
+*.onnx
