@@ -16,9 +16,9 @@ from ollama import ResponseError
 from agent.calendrier import ecrire_anciennete, ecrire_date, mois_complets
 from agent.client_mcp import appeler_outil, decouvrir_outils
 from agent.configuration import charger_modele, lier_outils
-from agent.graphe import OUTIL_CREATION, Contexte, ecrire_systeme
+from agent.graphe import OUTIL_CREATION, Contexte, ecrire_systeme, lire_question
 from agent.outils import lister_outils_du_modele
-from agent.prompts import ABSENT, QUESTION
+from agent.prompts import ABSENT, QUESTION, RAPPEL
 from agent.schemas import AppelOutil, Confirmation, ReponseIA, Source
 from configuration import SECRET_JWT
 
@@ -28,7 +28,7 @@ ERREURS_MODELE = (ConnectionError, httpx.HTTPError, ResponseError, GroqError)
 JOURNAL = logging.getLogger(__name__)
 OUI = {"oui", "oui je confirme", "je confirme", "oui confirme", "confirme", "ok", "d'accord", "oui merci"}
 NON = {"non", "non merci", "annule", "non annule", "non je refuse"}
-CITATION = re.compile(r" ?[\[(]Sources? (\d+(?:(?:,| et)? ?(?:Source )?\d+)*)[\])]", re.IGNORECASE)
+CITATION = re.compile(r" ?[\[(]Sources? (\d+(?:(?:,| et)? ?(?:Source )?\d+)*)(?:,? section[^\])]*)?[\])]", re.I)
 
 
 class ErreurAgent(Exception):
@@ -148,14 +148,31 @@ async def executer(graphe, entree, reglages: dict, contexte: Contexte) -> Repons
     return await lire_reponse(graphe, reglages)
 
 
+def attend_une_precision(messages: list) -> bool:
+    """Dit si l'assistant vient de poser une question à l'employé."""
+    return bool(messages) and isinstance(messages[-1], AIMessage) and messages[-1].text.rstrip().endswith("?")
+
+
 async def envoyer_message(graphe, identite: Identite, conversation_id: str, message: str) -> ReponseIA:
     """Traite une phrase de l'employé."""
     reglages = configurer(identite, conversation_id)
-    en_attente = (await graphe.aget_state(reglages)).values.get("a_confirmer", [])
+    etat = (await graphe.aget_state(reglages)).values
+    en_attente, precedents = etat.get("a_confirmer", []), etat.get("messages", [])
+    precision = attend_une_precision(precedents)
     reponse = message.lower().strip(" .!").replace("’", "'").replace(",", "")
     if en_attente and reponse in OUI | NON:
         identifiant = en_attente[0]["recapitulatif"]["id"]
         return await confirmer(graphe, identite, conversation_id, identifiant, reponse in OUI)
+    if reponse in NON and precision:
+        # Un « non » arrête la discussion : le modèle reposait la même question.
+        texte = "D'accord, rien n'a été créé."
+        echange = [HumanMessage(f"{message}\n"), AIMessage(texte)]
+        vide = {"sources": [], "traces": [], "a_confirmer": [], "bilan": []}
+        await graphe.aupdate_state(reglages, {"messages": echange, **vide}, as_node="conclusion")
+        return ReponseIA(reponse=texte, sources=[], outils=[], confirmation=None)
+    if reponse in OUI | NON and not precision:
+        texte = "Aucune demande n'attend votre réponse. Que souhaitez-vous faire ?"
+        return ReponseIA(reponse=texte, sources=[], outils=[], confirmation=None)
 
     contexte = await preparer_contexte(identite)
     # Un nouveau message remplace la demande en attente : elle n'est pas créée.
@@ -167,7 +184,10 @@ async def envoyer_message(graphe, identite: Identite, conversation_id: str, mess
         )
         for demande in en_attente
     ]
-    question = HumanMessage(QUESTION.format(question=message, **contexte.profil))
+    texte = QUESTION.format(question=message, **contexte.profil)
+    if precision:
+        texte += RAPPEL.format(demande=" ".join(lire_question(precedents).split()))
+    question = HumanMessage(texte)
     entree = {"messages": [*abandons, question], "sources": [], "traces": [], "a_confirmer": [], "bilan": []}
     return await executer(graphe, entree, reglages, contexte)
 
@@ -198,5 +218,6 @@ async def prechauffer() -> None:
     outils = lister_outils_du_modele(await decouvrir_outils(creer_jeton_service()))
     try:
         await lier_outils(charger_modele(), outils).ainvoke([ecrire_systeme(), AIMessage("B")])
+        JOURNAL.info("Modèle prêt.")
     except ERREURS_MODELE as erreur:
         JOURNAL.warning("Préchauffage impossible : %r", erreur)

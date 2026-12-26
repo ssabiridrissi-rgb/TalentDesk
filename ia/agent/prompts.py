@@ -36,6 +36,8 @@ Exemples :
 - « Il me faut une attestation de salaire pour ma banque » : creer_demande_rh, type attestation, sous_type salaire,
   dates vides, motif banque.
 - « Si je m'absente du 3 au 7 mai, que me restera-t-il ? » : calculer_conges, type_conge annuel.
+- « Je veux 15 jours en août » : consulter_dossier_employe, rubrique soldes. Si le solde ne suffit pas, dis-le.
+  Sinon, demande les dates.
 - « Ai-je droit au télétravail ? » : rechercher_documents, puis réponse avec son ancienneté.
 - « Je veux deux jours de télétravail cette semaine et mon jeudi » : question « Quels jours souhaitez-vous ? »
 - « Inscris-moi à une formation Excel » : rechercher_formations, puis creer_demande_rh s'il y a une seule session.""")  # noqa: E501
@@ -43,6 +45,15 @@ Exemples :
 # Le profil accompagne la question, pour adapter la réponse sans changer la consigne générale.
 QUESTION = PromptTemplate.from_template("""{question}
 (Employé connecté : contrat {type_contrat}, ancienneté {anciennete}.)""")
+
+# Ajouté quand l'employé répond à une question : le modèle oubliait le reste de la première phrase.
+RAPPEL = PromptTemplate.from_template(
+    " (Il répond à ta question. Sa demande de départ : « {demande} ». Traite toutes ses parties : "
+    "un appel à creer_demande_rh pour chaque type de demande, dans la même réponse.)"
+)
+
+RELANCE = """Tu n'as appelé aucun outil : rien n'est fait. Un congé sans précision est un congé annuel.
+Appelle maintenant l'outil, sans écrire de texte."""
 
 ABSENT = "Je ne trouve pas cette information dans les documents RH."
 

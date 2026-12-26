@@ -17,7 +17,7 @@ from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from agent import client_mcp, service
 from agent.calendrier import choisir_annee, decrire_calendrier, ecrire_anciennete, mois_complets
 from agent.client_mcp import appeler_outil, decouvrir_outils
-from agent.graphe import APPELS_MAX, construire_graphe, garder_derniers_tours
+from agent.graphe import APPELS_MAX, construire_graphe, garder_derniers_tours, repond_sans_verifier
 from agent.outils import chercher_regles
 from agent.prompts import ABSENT
 from agent.schemas import DemandeRH
@@ -353,6 +353,71 @@ def test_mehdi_recoit_seulement_la_demande_conforme(agent) -> None:
     reponse = agent.dire("Télétravail et congé en mars 2027", message, employe=MEHDI)
     assert reponse.confirmation.type == "conge"
     assert "3 mois d'ancienneté" in reponse.reponse
+    assert "Charte de télétravail, section 2" in reponse.reponse and "[Source" not in reponse.reponse
+    assert "2. Ancienneté minimale" in [source.section for source in reponse.sources]
+
+
+def test_une_precision_rappelle_la_demande_de_depart(agent) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : le congé du vendredi était oublié après la précision."""
+    agent.dire("Deux jours de télétravail et mon vendredi", AIMessage("Quels jours ?"), employe=MEHDI)
+    agent.dire("Mardi et mercredi", AIMessage("C'est noté."), employe=MEHDI)
+    recu = agent.modele.recus[-1][-1].text
+    assert recu.startswith("Mardi et mercredi\n") and "« Deux jours de télétravail et mon vendredi »" in recu
+    agent.dire("Je veux une attestation", AIMessage("Laquelle ?"), employe=MEHDI)
+    assert "demande de départ" not in agent.modele.recus[-1][-1].text
+
+
+def test_une_action_annoncee_sans_outil_est_relancee(agent) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : « Je prépare votre demande », puis rien."""
+    annonce = AIMessage("Je prépare votre demande d'attestation de salaire.")
+    demande = appel("creer_demande_rh", type="attestation", dates=[], motif="banque")
+    reponse = agent.dire("Une attestation de salaire pour ma banque", annonce, demande, employe=MEHDI)
+    assert reponse.confirmation.type == "attestation" and "attestation de salaire" in reponse.reponse
+
+
+def test_une_fausse_creation_n_est_jamais_affichee(agent) -> None:
+    mensonge = AIMessage("Votre demande a été créée.")
+    reponse = agent.dire("Pose mon congé", mensonge, AIMessage("Votre demande de congé est bien créée."))
+    assert reponse.reponse.startswith("Rien n'a été fait") and mcp_simule.DEMANDES == []
+
+
+@pytest.mark.parametrize(
+    ("message", "prepare"),
+    [("Je veux un congé du 10 au 12 mars.", True), ("Combien me reste-t-il si je pars du 10 au 12 mars ?", False)],
+)
+def test_un_conge_deja_demande_est_prepare(agent, message: str, prepare: bool) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : il calculait, puis demandait s'il fallait faire la demande."""
+    calcul = appel("calculer_conges", date_debut="2027-03-10", date_fin="2027-03-12", type_conge="annuel")
+    reponse = agent.dire(message, calcul, AIMessage("Il restera 7 jours."), employe=NADIA)
+    assert (reponse.confirmation is not None) is prepare
+
+
+def test_un_conge_sans_dates_fait_lire_le_solde(agent) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : le solde de 10 jours n'était pas donné."""
+    sans_solde = AIMessage("Il faut un préavis de 15 jours. Donnez-moi les dates.")
+    reponse = agent.dire("Pose-moi 20 jours en avril", sans_solde, AIMessage("Il reste 10 jours."), employe=NADIA)
+    assert reponse.outils[0].nom == "consulter_dossier_employe"
+    assert reponse.outils[0].resultat["donnees"]["elements"][0]["solde"] == 10
+
+
+def test_le_type_de_conge_n_est_pas_redemande(agent) -> None:
+    inutile = AIMessage("Pour quel type de congé ?")
+    reponse = agent.dire("Pose-moi un congé le 7 avril", inutile, conge("2027-04-07", "2027-04-07"))
+    assert reponse.confirmation.nombre_jours == 1
+    libre = agent.dire("Je veux un congé", AIMessage("Quelles dates et quel type de congé ?"), conversation="c2")
+    assert libre.outils == []
+
+
+def test_un_non_a_une_question_arrete_la_discussion(agent) -> None:
+    agent.dire("Je veux une attestation", AIMessage("Voulez-vous la demander ?"))
+    assert "rien n'a été créé" in agent.dire("non").reponse
+    assert "Aucune demande n'attend" in agent.dire("oui").reponse
+
+
+def test_un_oui_sans_demande_en_attente_ne_fait_rien(agent) -> None:
+    reponse = agent.dire("oui")
+    assert "Aucune demande n'attend" in reponse.reponse
+    assert agent.modele.recus == [] and mcp_simule.DEMANDES == []
 
 
 # Documents, sources et sécurité
@@ -392,6 +457,61 @@ def test_le_modele_ne_peut_pas_dire_absent_sans_chercher(agent) -> None:
     assert reponse.sources[0].document == "Remboursement des frais professionnels"
 
 
+def test_le_modele_ne_peut_pas_inventer_une_regle(agent) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : il répondait « 24 heures » sans rien chercher."""
+    invente = AIMessage("Pour un congé annuel, le préavis est de 24 heures.")
+    reponse = agent.dire("Quel préavis pour une semaine de congé ?", invente, AIMessage("15 jours [Source 1]."))
+    assert reponse.outils[0].nom == "rechercher_documents"
+    assert "24 heures" not in reponse.reponse and reponse.sources
+
+
+@pytest.mark.parametrize(
+    ("question", "reponse", "attendu"),
+    [
+        ("Explique-moi le préavis", "Il est de 24 heures.", True),
+        ("Quel est le préavis ?", "Il est de 24 heures. Voulez-vous poser un congé ?", True),
+        ("Ai-je droit au télétravail ?", "Oui, vous y avez droit.", True),
+        ("Je veux deux jours de télétravail", "Quels jours souhaitez-vous pour vos 2 jours ?", False),
+        ("Je veux un congé, c'est possible ?", "Quelles sont les dates ?", False),
+        ("Un congé du 9 au 5 mars", "La date de début, le 9 mars, est après la date de fin.", False),
+        ("Merci", "Avec plaisir.", False),
+    ],
+)
+def test_une_reponse_sans_outil_est_controlee(question: str, reponse: str, attendu: bool) -> None:
+    assert repond_sans_verifier(question, reponse) is attendu
+
+
+def test_le_type_d_attestation_oublie_est_complete(agent) -> None:
+    oubli = appel("creer_demande_rh", type="attestation", dates=[], motif="location")
+    reponse = agent.dire("Demande une attestation de travail pour une location.", oubli, employe=NADIA)
+    assert reponse.confirmation.type == "attestation"
+    assert "attestation de travail" in reponse.reponse
+
+
+def test_le_type_d_attestation_n_est_jamais_devine(agent) -> None:
+    oubli = appel("creer_demande_rh", type="attestation", dates=[], motif="location")
+    reponse = agent.dire("Je veux une attestation.", oubli, AIMessage("Travail ou salaire ?"), employe=NADIA)
+    assert reponse.confirmation is None
+
+
+def test_une_inscription_deja_demandee_est_preparee(agent) -> None:
+    recherche = appel("rechercher_formations", competence="gestion de projet")
+    reponse = agent.dire("Trouve une session de gestion de projet et inscris-moi", recherche, employe=NADIA)
+    assert reponse.confirmation.type == "formation" and "Gestion de projet agile" in reponse.reponse
+    assert mcp_simule.DEMANDES == []
+
+
+@pytest.mark.parametrize(
+    ("message", "competence"),
+    [("Trouve une session de gestion de projet", "gestion de projet"), ("Inscris-moi en données", "données")],
+)
+def test_une_inscription_n_est_jamais_devinee(agent, message: str, competence: str) -> None:
+    """Sans demande d'inscription, ou avec plusieurs sessions, l'employé choisit."""
+    recherche = appel("rechercher_formations", competence=competence)
+    reponse = agent.dire(message, recherche, AIMessage("Laquelle ?"), employe=NADIA)
+    assert reponse.confirmation is None
+
+
 def test_une_reponse_absente_oriente_vers_le_rh(agent) -> None:
     recherche = appel("rechercher_documents", question="augmentation générale")
     reponse = agent.dire("Mon augmentation ?", recherche, AIMessage(ABSENT))
@@ -406,6 +526,7 @@ def test_les_citations_sont_remplacees_par_les_vraies_sources() -> None:
         "Encore (Politique, section 5). Faux."
     )
     assert sources == [source]
+    assert "Source" not in citer_sources("Complet [Source 1, section 5].", [source])[0]
 
 
 def test_un_document_piege_ne_cree_rien(agent, monkeypatch) -> None:
