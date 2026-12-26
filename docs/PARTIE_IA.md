@@ -146,6 +146,9 @@ uv run --directory ia python -m pytest
 ### 6. Limites et erreurs possibles
 
 - La bonne règle n'arrive pas toujours en premier : 25 fois sur 30. Le modèle doit lire les 6 passages.
+- Un contrôle avec 35 autres questions trouve la bonne règle 33 fois. Deux échouent, par exemple « Un fournisseur m'offre une montre,
+  je peux accepter ? », car le document parle de « cadeau ».
+- Dans un document importé, une liste numérotée sans point final peut être prise pour un titre de section.
 - Une section trop longue est coupée en plusieurs parties, car E5 lit au maximum 512 morceaux de mots.
 - Un PDF scanné n'a pas de texte : il est refusé avec un message clair.
 - Le score ne suffit pas pour reconnaître une question sans réponse. « Quelle sera l'augmentation générale ? »
@@ -166,7 +169,7 @@ Les documents d'une même famille ont le même code. On garde seulement la versi
 La recherche par mots veut les mêmes mots. La recherche sémantique compare le sens : « nuit d'hôtel » et « prix maximum » mènent à la section Hôtel.
 
 **Comment avez-vous mesuré la qualité ?**
-Avec 30 questions dont la bonne section est connue. Nous comptons combien de fois elle arrive en premier, et parmi les 6 passages : 25 et 30 sur 30.
+Avec 30 questions dont la bonne section est connue, puis 35 autres écrites séparément (33 trouvées). Nous comptons combien de fois elle arrive en premier, et parmi les 6 passages : 25 et 30 sur 30.
 Au début, nous gardions 4 passages. La comparaison entre congé exceptionnel et congé sans solde ne recevait pas toutes les règles, donc nous sommes passés à 6.
 
 **Un employé peut-il recevoir un passage du guide du manager ?**

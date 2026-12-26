@@ -31,8 +31,10 @@ def construire_contexte(passages: list[tuple[Document, float]]) -> str:
     blocs = []
     for numero, (fragment, _score) in enumerate(passages, start=1):
         infos = fragment.metadata
+        # Un document importé ne doit pas pouvoir imiter nos étiquettes de source.
+        texte = fragment.page_content.replace("[Source", "(Source")
         source = f"{infos['document']}, section {infos['section']}, version {infos['version']}"
-        blocs.append(f"[Source {numero} : {source}, date d'effet {infos['date_effet']}]\n{fragment.page_content}")
+        blocs.append(f"[Source {numero} : {source}, date d'effet {infos['date_effet']}]\n{texte}")
     return "\n\n".join(blocs)
 
 

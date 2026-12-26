@@ -7,8 +7,8 @@ from langchain_core.documents import Document
 
 from rag.nettoyage import TITRE_SECTION
 
-# Le modèle E5 lit 512 morceaux de mots, soit environ 1500 caractères en gardant une marge.
-TAILLE_MAX = 1200
+# Le modèle E5 lit 512 morceaux de mots. Un tableau de chiffres en demande environ un tous les 2 caractères.
+TAILLE_MAX = 800
 INFOS_DOCUMENT = re.compile(r"^(Version|Date d'effet|Public visé) : ")
 
 
@@ -22,19 +22,28 @@ def retirer_entete(texte: str, fiche: dict) -> str:
     return "\n".join(lignes)
 
 
+def est_nouvelle_section(ligne: str, numero_attendu: int, contenu: str) -> bool:
+    """Distingue un titre de section d'une liste numérotée placée dans une section."""
+    if not TITRE_SECTION.match(ligne) or int(ligne.split(".")[0]) != numero_attendu:
+        return False
+    # Dans une règle, on attend les exceptions avant de commencer une autre section.
+    regle_en_cours = "Règle :" in contenu and "Exceptions :" not in contenu
+    return not regle_en_cours and not ligne.endswith((".", ";", ",", ":"))
+
+
 def decouper_par_titres(texte: str) -> list[tuple[str, str]]:
     """Renvoie une liste (titre de section, contenu), ou une liste vide s'il n'y a aucun titre."""
-    if not re.search(TITRE_SECTION.pattern, texte, flags=re.MULTILINE):
-        return []
-
     sections = [("Introduction", "")]
     for ligne in texte.splitlines():
-        if TITRE_SECTION.match(ligne):
+        titre, contenu = sections[-1]
+        # sections contient déjà l'introduction : sa longueur est donc le prochain numéro.
+        if est_nouvelle_section(ligne, len(sections), contenu):
             sections.append((ligne, ""))
         else:
-            titre, contenu = sections[-1]
             sections[-1] = (titre, f"{contenu}\n{ligne}".strip())
 
+    if len(sections) == 1:
+        return []
     if not sections[0][1]:
         sections.pop(0)
     # Un titre sans contenu est peut-être un élément de liste : son texte est gardé.
@@ -52,19 +61,6 @@ def couper_texte_long(texte: str) -> list[str]:
     return parties
 
 
-def decouper_en_sections(texte: str) -> list[tuple[str, str]]:
-    """Garde chaque section entière si possible. Une section trop longue donne plusieurs parties."""
-    sections = []
-    for titre, contenu in decouper_par_titres(texte) or [("Document", texte)]:
-        parties = couper_texte_long(contenu)
-        if len(parties) == 1:
-            sections.append((titre, contenu))
-        else:
-            for numero, partie in enumerate(parties, start=1):
-                sections.append((f"{titre} (partie {numero})", partie))
-    return sections
-
-
 def trouver_public(contenu: str, categorie: str) -> str:
     """Lit le public visé dans la section, ou reprend celui du document."""
     trouve = re.search(r"^Public visé : (.+)$", contenu, flags=re.MULTILINE)
@@ -75,7 +71,7 @@ def decouper_document(texte: str, fiche: dict) -> list[Document]:
     """Crée un fragment par section : la règle, le public visé et les exceptions restent ensemble."""
     texte = retirer_entete(texte, fiche)
     fragments = []
-    for titre, contenu in decouper_en_sections(texte):
+    for titre, contenu in decouper_par_titres(texte) or [("Document", texte)]:
         metadonnees = {
             "code": fiche["code"],
             "document": fiche["titre"],
@@ -84,7 +80,10 @@ def decouper_document(texte: str, fiche: dict) -> list[Document]:
             "public_vise": trouver_public(contenu, fiche["categorie_personnel"]),
             "version": fiche["version"],
             "date_effet": fiche["date_effet"],
-            "section": titre,
         }
-        fragments.append(Document(page_content=contenu, metadata=metadonnees))
+        # Une section trop longue donne plusieurs parties, avec le même public visé.
+        parties = couper_texte_long(contenu)
+        for numero, partie in enumerate(parties, start=1):
+            section = titre if len(parties) == 1 else f"{titre} (partie {numero})"
+            fragments.append(Document(page_content=partie, metadata={**metadonnees, "section": section}))
     return fragments

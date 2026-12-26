@@ -2,22 +2,44 @@
 
 import re
 
-TITRE_SECTION = re.compile(r"^\d+\. \S")
-NUMERO_PAGE = re.compile(r"^(Page \d+( ?(/|sur) ?\d+)?|\d+ ?/ ?\d+)$", re.IGNORECASE)
+TITRE_SECTION = re.compile(r"^\d{1,2}\. \S")
+# Exemples : « Page 2 », « Page 2/5 », « Page 2 sur 5 », « 2 / 5 », « - 2 - », « 2 », « TalentDesk - Page 2/5 ».
+NUMERO_PAGE = re.compile(r"^(.{0,60}\bPage \d+( ?(/|sur|de) ?\d+)?|\d+ ?/ ?\d+|- ?\d+ ?-|\d+)$", re.IGNORECASE)
 # Une ligne qui commence ainsi ne continue jamais la ligne d'avant.
-DEBUT_DE_LIGNE = re.compile(r"^(\d+\. \S|Règle :|Public visé :|Exceptions :|Version :|Date d'effet :|- )")
+DEBUT_DE_LIGNE = re.compile(r"^(\d{1,2}\. \S|Règle :|Public visé :|Exceptions :|Version :|Date d'effet :|- )")
 
 
-def supprimer_entetes(lignes: list[str]) -> list[str]:
-    """Retire les numéros de page et les en-têtes répétés juste avant eux."""
-    voisines = [lignes[i - 1] for i in range(1, len(lignes)) if NUMERO_PAGE.match(lignes[i])]
+def simplifier_lignes(texte: str) -> list[str]:
+    """Remplace les suites d'espaces par un seul espace et retire les lignes vides."""
+    lignes = []
+    for ligne in texte.splitlines():
+        ligne = re.sub(r"\s+", " ", ligne).strip()
+        if ligne:
+            lignes.append(ligne)
+    return lignes
+
+
+def supprimer_numeros(page: list[str]) -> list[str]:
+    """Retire un numéro de page, seulement dans les deux premières et les deux dernières lignes."""
     gardees = []
-    for ligne in lignes:
-        # Une ligne vue une seule fois près d'un numéro peut être du vrai texte : on la garde.
-        est_entete = voisines.count(ligne) >= 2
-        if not NUMERO_PAGE.match(ligne) and not est_entete:
+    for position, ligne in enumerate(page):
+        au_bord = position < 2 or position >= len(page) - 2
+        if not (au_bord and NUMERO_PAGE.match(ligne)):
             gardees.append(ligne)
     return gardees
+
+
+def supprimer_repetition(pages: list[list[str]], position: int) -> None:
+    """Retire une première (0) ou dernière (-1) ligne répétée sur plusieurs pages : c'est un en-tête."""
+    bords = [page[position] for page in pages if page]
+    for page in pages:
+        if not page:
+            continue
+        ligne = page[position]
+        # Une phrase terminée ou une ligne de règle est du vrai texte, même si elle se répète.
+        est_du_texte = ligne.endswith((".", "!", "?")) or DEBUT_DE_LIGNE.match(ligne)
+        if bords.count(ligne) >= 2 and not est_du_texte:
+            page.pop(position)
 
 
 def recoller_lignes(lignes: list[str]) -> list[str]:
@@ -36,13 +58,12 @@ def recoller_lignes(lignes: list[str]) -> list[str]:
 
 def nettoyer_texte(texte: str, est_pdf: bool = False) -> str:
     """Renvoie un texte propre, avec une ligne par paragraphe."""
-    lignes = []
-    for ligne in texte.splitlines():
-        # Plusieurs espaces, tabulations ou espaces insécables deviennent un seul espace.
-        ligne = re.sub(r"\s+", " ", ligne).strip()
-        if ligne:
-            lignes.append(ligne)
+    if not est_pdf:
+        return "\n".join(simplifier_lignes(texte))
 
-    if est_pdf:
-        lignes = recoller_lignes(supprimer_entetes(lignes))
-    return "\n".join(lignes)
+    # L'extraction met le caractère \f entre deux pages.
+    pages = [supprimer_numeros(simplifier_lignes(page)) for page in texte.split("\f")]
+    supprimer_repetition(pages, 0)
+    supprimer_repetition(pages, -1)
+    lignes = [ligne for page in pages for ligne in page]
+    return "\n".join(recoller_lignes(lignes))

@@ -9,28 +9,40 @@ from rag.erreurs import ErreurDocument
 
 
 def lire_pdf(chemin: Path) -> str:
-    """Lit un PDF page par page."""
+    """Lit un PDF page par page. Le caractère \\f sépare deux pages."""
     pages = []
     for page in PdfReader(chemin).pages:
         pages.append(page.extract_text())
-    return "\n".join(pages)
+    return "\f".join(pages)
 
 
-def lire_docx(chemin: Path) -> str:
-    """Lit les paragraphes et les tableaux d'un fichier Word, dans l'ordre du document."""
+def lire_contenu_word(partie) -> str:
+    """Lit les paragraphes et les tableaux dans l'ordre, même un tableau dans un tableau."""
     lignes = []
-    for element in DocumentWord(str(chemin)).iter_inner_content():
+    for element in partie.iter_inner_content():
         if hasattr(element, "rows"):
             for ligne in element.rows:
-                lignes.append(" | ".join(cellule.text for cellule in ligne.cells))
+                cellules = [lire_contenu_word(cellule).replace("\n", " ") for cellule in ligne.cells]
+                lignes.append(" | ".join(cellules))
         else:
             lignes.append(element.text)
     return "\n".join(lignes)
 
 
+def lire_docx(chemin: Path) -> str:
+    """Lit un fichier Word."""
+    return lire_contenu_word(DocumentWord(str(chemin)))
+
+
 def lire_txt(chemin: Path) -> str:
-    """Lit un fichier texte en UTF-8."""
-    return chemin.read_text(encoding="utf-8-sig")
+    """Lit un fichier texte en UTF-8, ou avec l'ancien codage de Windows."""
+    contenu = chemin.read_bytes()
+    if contenu.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return contenu.decode("utf-16")
+    try:
+        return contenu.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return contenu.decode("cp1252")
 
 
 LECTEURS = {".pdf": lire_pdf, ".docx": lire_docx, ".txt": lire_txt}
