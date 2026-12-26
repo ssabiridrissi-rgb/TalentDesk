@@ -87,6 +87,11 @@ def test_le_nettoyage_retire_entetes_et_numeros() -> None:
     assert nettoyer_texte(brut, est_pdf=True) == "Une phrase coupée en deux.\nSuite.\nFin."
 
 
+def test_le_nettoyage_retire_le_pied_de_page_du_navigateur() -> None:
+    brut = "Une phrase\n26/12/2026 14:40 Charte https://exemple.test/charte 1/2\fcoupée ici.\nhttps://exemple.test/charte 2/2"
+    assert nettoyer_texte(brut, est_pdf=True) == "Une phrase coupée ici."
+
+
 def test_le_nettoyage_repare_les_lettres_collees() -> None:
     assert nettoyer_texte("La charte \ufb01xe un con\ufb02it.", est_pdf=True) == "La charte fixe un conflit."
 

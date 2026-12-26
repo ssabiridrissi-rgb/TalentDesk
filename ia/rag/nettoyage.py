@@ -6,7 +6,10 @@ import unicodedata
 # Exemples : « 2. Préavis » et « 2.1 Cas particulier ».
 TITRE_SECTION = re.compile(r"^(\d{1,2})\.(\d{1,2}\.?)? \S")
 # Exemples : « Page 2 », « Page 2/5 », « Page 2 sur 5 », « 2 / 5 », « - 2 - », « 2 », « TalentDesk - Page 2/5 ».
-NUMERO_PAGE = re.compile(r"^(.{0,60}\bPage \d+( ?(/|sur|de) ?\d+)?|\d+ ?/ ?\d+|- ?\d+ ?-|\d+)$", re.IGNORECASE)
+# Un navigateur ajoute aussi une ligne avec la date, le titre, l'adresse et « 2/5 ».
+NUMERO_PAGE = re.compile(
+    r"^(.*(https?|file)://\S+ \d+/\d+|.{0,60}\bPage \d+( ?(/|sur|de) ?\d+)?|\d+ ?/ ?\d+|- ?\d+ ?-|\d+)$", re.IGNORECASE
+)
 # Une ligne qui commence ainsi ne continue jamais la ligne d'avant.
 DEBUT_DE_LIGNE = re.compile(
     r"^(\d{1,2}\.(\d{1,2}\.?)? \S|Règle :|Public visé :|Exceptions :|Version :|Date d'effet :|- )"
