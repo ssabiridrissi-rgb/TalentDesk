@@ -24,7 +24,7 @@ Public visé : tous les salariés.
 Exceptions : aucune.
 
 ## 6. Personnes à contacter
-Règle : Le manager répond aux questions sur l'organisation du travail et valide les demandes de son équipe. Le service RH répond aux questions sur le contrat, le salaire et les règles.
+Règle : Le manager répond aux questions sur l'organisation du travail et traite les demandes de son équipe, sauf les attestations. Le service RH répond aux questions sur le contrat, le salaire et les règles.
 Public visé : tous les salariés.
 Exceptions : aucune.
 

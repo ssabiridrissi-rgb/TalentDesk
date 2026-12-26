@@ -1,12 +1,14 @@
 """Étape 3 : découper un document par disposition et ajouter les métadonnées."""
 
 import re
+from textwrap import wrap
 
 from langchain_core.documents import Document
 
 from rag.nettoyage import TITRE_SECTION
 
-TAILLE_MAX_SANS_TITRE = 1200
+# Le modèle E5 lit 512 morceaux de mots, soit environ 1500 caractères en gardant une marge.
+TAILLE_MAX = 1200
 INFOS_DOCUMENT = re.compile(r"^(Version|Date d'effet|Public visé) : ")
 
 
@@ -39,14 +41,28 @@ def decouper_par_titres(texte: str) -> list[tuple[str, str]]:
     return [(titre, contenu or titre) for titre, contenu in sections]
 
 
-def decouper_sans_titre(texte: str) -> list[tuple[str, str]]:
-    """Pour un document importé sans sections numérotées : regroupe les paragraphes."""
+def couper_texte_long(texte: str) -> list[str]:
+    """Coupe un texte trop long pour le modèle, entre deux lignes ou entre deux mots."""
     parties = [""]
-    for paragraphe in texte.splitlines():
-        if parties[-1] and len(parties[-1]) + len(paragraphe) > TAILLE_MAX_SANS_TITRE:
-            parties.append("")
-        parties[-1] = f"{parties[-1]}\n{paragraphe}".strip()
-    return [(f"Partie {numero}", partie) for numero, partie in enumerate(parties, start=1)]
+    for ligne in texte.splitlines():
+        for morceau in wrap(ligne, TAILLE_MAX):
+            if parties[-1] and len(parties[-1]) + len(morceau) > TAILLE_MAX:
+                parties.append("")
+            parties[-1] = f"{parties[-1]}\n{morceau}".strip()
+    return parties
+
+
+def decouper_en_sections(texte: str) -> list[tuple[str, str]]:
+    """Garde chaque section entière si possible. Une section trop longue donne plusieurs parties."""
+    sections = []
+    for titre, contenu in decouper_par_titres(texte) or [("Document", texte)]:
+        parties = couper_texte_long(contenu)
+        if len(parties) == 1:
+            sections.append((titre, contenu))
+        else:
+            for numero, partie in enumerate(parties, start=1):
+                sections.append((f"{titre} (partie {numero})", partie))
+    return sections
 
 
 def trouver_public(contenu: str, categorie: str) -> str:
@@ -58,9 +74,8 @@ def trouver_public(contenu: str, categorie: str) -> str:
 def decouper_document(texte: str, fiche: dict) -> list[Document]:
     """Crée un fragment par section : la règle, le public visé et les exceptions restent ensemble."""
     texte = retirer_entete(texte, fiche)
-    sections = decouper_par_titres(texte) or decouper_sans_titre(texte)
     fragments = []
-    for titre, contenu in sections:
+    for titre, contenu in decouper_en_sections(texte):
         metadonnees = {
             "code": fiche["code"],
             "document": fiche["titre"],

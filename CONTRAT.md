@@ -123,3 +123,7 @@ Cocher une ligne seulement quand les deux sont d'accord, puis la recopier dans l
 - [ ] **P12. Versions.** `mcp` 1.30.0 et `fastmcp` 3.4.17 : le client MCP de LangChain ne fonctionne pas avec `mcp` 2.
 - [ ] **P13. Règles communes.** `corpus/regles.json` contient toutes les valeurs, les jours fériés et les précisions ajoutées
   (annulation, report, validateur, congé exceptionnel sans préavis). Le serveur applique celles où `controle_serveur` vaut `true`.
+  Deux codes d'erreur s'ajoutent : `COMMENTAIRE_REQUIS` et `MOTIF_REQUIS`.
+- [ ] **P14. Ancienneté de Mehdi.** Le recruter 62 jours avant l'installation, au lieu de 60. Avec 62 jours, il a toujours 2 mois
+  complets, donc 3 jours acquis comme prévu. Avec 60 jours, il a souvent 1 mois complet, donc 1,5 jour.
+- [ ] **P15. Import d'une nouvelle version.** Les métadonnées de `POST /ia/documents` acceptent `code`, le document remplacé si son titre a changé.

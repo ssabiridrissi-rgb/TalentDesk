@@ -19,12 +19,12 @@ Public visé : les salariés dont l'inscription est validée.
 Exceptions : une formation hors catalogue n'est pas financée par cette politique.
 
 ## 5. Places disponibles
-Règle : Une inscription est possible seulement si la session a encore une place libre et n'a pas commencé. Si la session est complète, le salarié choisit une autre session.
+Règle : Une inscription est possible seulement si la session a encore une place libre et n'a pas commencé. Une demande en attente ou validée réserve une place. Si la session est complète, le salarié choisit une autre session.
 Public visé : les salariés qui ont l'ancienneté minimale.
 Exceptions : aucune. TalentDesk n'a pas de liste d'attente.
 
 ## 6. Demande et validation
-Règle : Le salarié choisit une session et confirme sa demande dans TalentDesk. La demande est créée avec le statut « en attente », puis le manager de l'équipe la valide ou la refuse.
+Règle : Le salarié choisit une session et confirme sa demande dans TalentDesk. Aucun préavis n'est demandé. Il ne peut pas demander deux fois la même session, ni une session pendant un de ses congés. La demande est créée avec le statut « en attente », puis le manager de l'équipe la valide ou la refuse.
 Public visé : les salariés qui ont l'ancienneté minimale.
 Exceptions : les demandes d'un manager sont traitées par le service RH.
 
@@ -36,4 +36,4 @@ Exceptions : si la session a commencé, le salarié contacte le service RH.
 ## 8. Présence et attestation de fin
 Règle : Le salarié suit toute la session. Une attestation de fin de formation est ajoutée à son dossier.
 Public visé : les salariés inscrits.
-Exceptions : une absence justifiée ne bloque pas une nouvelle demande.
+Exceptions : en cas d'absence, le salarié prévient son manager et le service RH.

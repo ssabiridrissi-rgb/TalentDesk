@@ -13,6 +13,10 @@ from rag.extraction import extraire_texte
 from rag.nettoyage import nettoyer_texte
 
 CHAMPS_OBLIGATOIRES = ("titre", "type_document", "categorie_personnel", "version", "date_effet")
+TYPES_DOCUMENT = ("politique", "regle", "procedure", "guide", "note")
+CATEGORIES_PERSONNEL = ("tous", "nouveaux salariés", "managers")
+# Mots ignorés pour comparer deux titres : « Politique des congés » et « Politique de congés » sont le même document.
+PETITS_MOTS = {"DE", "DES", "DU", "D", "LE", "LA", "LES", "L", "ET", "SUR", "AU", "AUX"}
 
 
 def lire_fiches(dossier: Path) -> list[dict]:
@@ -44,9 +48,10 @@ def choisir_en_vigueur(fiches: list[dict], jour: date) -> list[dict]:
 
 
 def creer_code(titre: str) -> str:
-    """Crée un code simple à partir d'un titre : « Note d'été » devient NOTE-D-ETE."""
+    """Crée un code simple à partir d'un titre : « Note d'été » devient NOTE-ETE."""
     sans_accent = unicodedata.normalize("NFKD", titre).encode("ascii", "ignore").decode()
-    return re.sub(r"[^A-Z0-9]+", "-", sans_accent.upper()).strip("-")
+    mots = re.findall(r"[A-Z0-9]+", sans_accent.upper())
+    return "-".join(mot for mot in mots if mot not in PETITS_MOTS)
 
 
 def verifier_metadonnees(metadonnees: dict) -> None:
@@ -54,7 +59,14 @@ def verifier_metadonnees(metadonnees: dict) -> None:
     for champ in CHAMPS_OBLIGATOIRES:
         if not metadonnees.get(champ):
             raise ErreurDocument("DOCUMENT_INVALIDE", f"L'information « {champ} » est obligatoire.")
-    if not isinstance(metadonnees["version"], int) or metadonnees["version"] < 1:
+        if champ != "version" and not isinstance(metadonnees[champ], str):
+            raise ErreurDocument("DOCUMENT_INVALIDE", f"L'information « {champ} » doit être un texte.")
+    # Listes fermées : une catégorie mal écrite rendrait un document de manager visible par un employé.
+    if metadonnees["type_document"] not in TYPES_DOCUMENT:
+        raise ErreurDocument("DOCUMENT_INVALIDE", f"Type accepté : {', '.join(TYPES_DOCUMENT)}.")
+    if metadonnees["categorie_personnel"] not in CATEGORIES_PERSONNEL:
+        raise ErreurDocument("DOCUMENT_INVALIDE", f"Public accepté : {', '.join(CATEGORIES_PERSONNEL)}.")
+    if type(metadonnees["version"]) is not int or metadonnees["version"] < 1:
         raise ErreurDocument("DOCUMENT_INVALIDE", "La version doit être un nombre entier, à partir de 1.")
     try:
         date.fromisoformat(metadonnees["date_effet"])
@@ -64,22 +76,34 @@ def verifier_metadonnees(metadonnees: dict) -> None:
         raise ErreurDocument("DOCUMENT_INVALIDE", "Le titre doit contenir des lettres ou des chiffres.")
 
 
-def trouver_meme_titre(titre: str) -> list[dict]:
-    """Cherche les versions déjà présentes d'un document."""
-    code = creer_code(titre)
-    return [fiche for fiche in lister_documents() if creer_code(fiche["titre"]) == code]
+def trouver_versions(titre: str, code: str | None) -> list[dict]:
+    """Cherche les versions déjà présentes, avec le code du document choisi ou avec le titre."""
+    fiches = lister_documents()
+    if code:
+        versions = [fiche for fiche in fiches if fiche["code"] == code]
+        if not versions:
+            raise ErreurDocument("DOCUMENT_INVALIDE", "Le document à remplacer n'existe pas.")
+        return versions
+    nouveau = creer_code(titre)
+    return [fiche for fiche in fiches if nouveau in (fiche["code"], creer_code(fiche["titre"]))]
 
 
 def importer_document(nom_fichier: str, contenu: bytes, metadonnees: dict, remplacer: bool = False) -> dict:
-    """Ajoute un document. Si le titre existe déjà, il faut confirmer avec remplacer=True."""
+    """Ajoute un document. S'il existe déjà, il faut confirmer avec remplacer=True.
+
+    Si le titre a changé, metadonnees["code"] indique le document remplacé.
+    """
     verifier_metadonnees(metadonnees)
-    versions = trouver_meme_titre(metadonnees["titre"])
+    versions = trouver_versions(metadonnees["titre"], metadonnees.get("code"))
     if versions and not remplacer:
         raise ErreurDocument(
-            "DOCUMENT_EXISTANT", f"« {metadonnees['titre']} » existe déjà. Confirmez pour ajouter cette version."
+            "DOCUMENT_EXISTANT", f"« {versions[0]['titre']} » existe déjà. Confirmez pour ajouter cette version."
         )
     if any(fiche["version"] >= metadonnees["version"] for fiche in versions):
         raise ErreurDocument("DOCUMENT_INVALIDE", "La version doit être plus grande que celle du document présent.")
+
+    if any(fiche["date_effet"] > metadonnees["date_effet"] for fiche in versions):
+        raise ErreurDocument("DOCUMENT_INVALIDE", "La date d'effet doit être après celle de la version présente.")
 
     # Le nom du fichier est créé par nous : le nom envoyé pourrait contenir un chemin dangereux.
     code = versions[0]["code"] if versions else creer_code(metadonnees["titre"])

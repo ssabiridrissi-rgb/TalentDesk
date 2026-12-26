@@ -19,7 +19,7 @@ Public visé : les salariés qui ont l'ancienneté minimale.
 Exceptions : les demandes d'un manager sont traitées par le service RH.
 
 ## 5. Télétravail et congé
-Règle : Un salarié peut avoir du télétravail et un congé dans la même semaine, mais pas le même jour. Ce sont deux demandes séparées. Le télétravail n'est pas possible un jour férié, un samedi ou un dimanche.
+Règle : Un salarié peut avoir du télétravail et un congé dans la même semaine, mais pas le même jour. Ce sont deux demandes séparées. Un jour déjà demandé en télétravail ne peut pas être demandé une deuxième fois. Le télétravail n'est pas possible un jour férié, un samedi ou un dimanche.
 Public visé : tous les salariés.
 Exceptions : aucune.
 

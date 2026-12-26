@@ -9,7 +9,7 @@ Public visé : les managers.
 Exceptions : ses propres demandes sont traitées par le service RH. Il ne peut pas les valider lui-même.
 
 ## 3. Délai de réponse
-Règle : Le manager répond dans les {{delai_decision}} jours ouvrés. Une demande sans réponse reste en attente : elle n'est jamais validée automatiquement.
+Règle : Il est conseillé au manager de répondre dans les {{delai_decision}} jours ouvrés. Une demande sans réponse reste en attente : elle n'est jamais validée automatiquement.
 Public visé : les managers.
 Exceptions : pour une absence proche, il répond le plus vite possible.
 
@@ -19,12 +19,12 @@ Public visé : les managers.
 Exceptions : le commentaire est facultatif pour une validation.
 
 ## 5. Contrôles déjà faits par TalentDesk
-Règle : Avant de créer une demande, TalentDesk contrôle les dates, le solde, le chevauchement, le délai demandé et l'ancienneté. Le manager décide ensuite selon l'organisation du service.
+Règle : Avant de créer une demande, TalentDesk contrôle les dates, le solde, le chevauchement, le préavis, l'ancienneté, le type de contrat, les limites de jours et les places disponibles. Le manager décide ensuite selon l'organisation du service.
 Public visé : les managers.
 Exceptions : aucune.
 
 ## 6. Données visibles
-Règle : Le manager voit le nom, les dates, le type et le motif des demandes de son équipe. Il ne voit pas le salaire ni les autres données confidentielles du contrat.
+Règle : Le manager voit le nom, les dates, le type et le motif des demandes de congé, de télétravail et de formation de son équipe. Il ne voit pas le salaire ni les autres données confidentielles du contrat.
 Public visé : les managers.
 Exceptions : aucune.
 

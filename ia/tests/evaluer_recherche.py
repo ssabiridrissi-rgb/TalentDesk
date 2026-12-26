@@ -38,7 +38,7 @@ def evaluer() -> None:
             print(f"- {attendu['question']}\n  attendu {position}, premier : {obtenu['document']}, {obtenu['section']}")
 
     print(f"\nBon passage en premier : {premiers}/{len(questions)}")
-    print(f"Bon passage parmi les 4 : {trouves}/{len(questions)}")
+    print(f"Bon passage parmi les 6 : {trouves}/{len(questions)}")
     print(f"Score du premier passage : de {min(scores):.3f} à {max(scores):.3f}")
     print("\nQuestions sans réponse :")
     for question in SANS_REPONSE:

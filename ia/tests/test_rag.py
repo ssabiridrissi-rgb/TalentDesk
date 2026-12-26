@@ -2,6 +2,7 @@
 
 import json
 from datetime import date
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -131,6 +132,18 @@ def test_le_texte_avant_le_premier_titre_est_garde(tmp_path: Path) -> None:
     ]
 
 
+@pytest.mark.parametrize("contenu", ["mot " * 3000, "1. Règle\n" + "Une phrase courte.\n" * 600])
+def test_un_texte_trop_long_est_coupe_sans_perte(tmp_path: Path, contenu: str) -> None:
+    (tmp_path / "n.txt").write_text(contenu, encoding="utf-8")
+    fragments = preparer_fragments({**FICHE, "code": "N", "chemin": tmp_path / "n.txt"})
+    decoupeur = charger_embeddings().decoupeur
+    assert all(
+        len(decoupeur.encode("passage: " + ajouter_contexte(f).page_content).ids) < LONGUEUR_MAX for f in fragments
+    )
+    mots = " ".join(f.page_content for f in fragments).split()
+    assert mots == contenu.replace("1. Règle\n", "").split()
+
+
 # Versions
 
 
@@ -158,12 +171,42 @@ def test_un_import_demande_confirmation_avant_remplacement() -> None:
 
 
 @pytest.mark.parametrize(
-    "erreur", [{"titre": ""}, {"titre": "!!!"}, {"version": 0}, {"version": "2"}, {"date_effet": "01/06/2026"}]
+    "erreur",
+    [
+        {"titre": ""},
+        {"titre": "!!!"},
+        {"titre": ["a"]},
+        {"version": 0},
+        {"version": "2"},
+        {"version": True},
+        {"date_effet": "01/06/2026"},
+        {"categorie_personnel": "manager"},
+        {"type_document": "roman"},
+        {"code": "INCONNU"},
+    ],
 )
 def test_des_metadonnees_incorrectes_sont_refusees(erreur: dict) -> None:
     with pytest.raises(ErreurDocument):
         importer_document("a.txt", b"Texte.", {**FICHE, **erreur})
     assert not catalogue.DOSSIER_IMPORTS.exists()
+
+
+@pytest.mark.parametrize("titre", ["Politique des congés", "politique de conges", "POL CONGES"])
+def test_un_titre_presque_identique_est_le_meme_document(titre: str) -> None:
+    with pytest.raises(ErreurDocument) as erreur:
+        importer_document("c.txt", b"Texte.", {**FICHE, "titre": titre, "version": 3})
+    assert erreur.value.code == "DOCUMENT_EXISTANT"
+
+
+def test_un_document_renomme_peut_remplacer_l_ancien() -> None:
+    nouvelle = {**FICHE, "titre": "Règles des absences", "code": "POL-CONGES", "version": 3, "date_effet": "2026-12-01"}
+    assert importer_document("c.txt", b"Texte.", nouvelle, remplacer=True)["code"] == "POL-CONGES"
+
+
+def test_une_nouvelle_version_ne_peut_pas_etre_plus_ancienne() -> None:
+    nouvelle = {**FICHE, "titre": "Politique de congés", "version": 3, "date_effet": "2026-01-01"}
+    with pytest.raises(ErreurDocument, match="date d'effet"):
+        importer_document("c.txt", b"Texte.", nouvelle, remplacer=True)
 
 
 def test_un_import_illisible_ne_laisse_aucune_trace() -> None:
@@ -174,7 +217,7 @@ def test_un_import_illisible_ne_laisse_aucune_trace() -> None:
 
 def test_le_nom_envoye_ne_choisit_pas_le_dossier() -> None:
     fiche = importer_document("../../pirate.txt", b"Texte.", FICHE)
-    assert fiche["fichier"] == "NOTE-D-ETE-v1.txt"
+    assert fiche["fichier"] == "NOTE-ETE-v1.txt"
     assert (catalogue.DOSSIER_IMPORTS / fiche["fichier"]).exists()
 
 
@@ -199,6 +242,12 @@ def test_le_preavis_vient_de_la_politique_en_vigueur(index) -> None:
     assert (source["version"], source["date_effet"]) == (2, "2026-09-01")
     assert source["extrait"].startswith("Règle : ")
     assert "date d'effet 2026-09-01" in construire_contexte(passages)
+
+
+def test_une_comparaison_recoit_les_deux_regles(index) -> None:
+    passages = rechercher("Quelle est la différence entre un congé exceptionnel et un congé sans solde ?")
+    sections = {f.metadata["section"] for f, _ in passages if f.metadata["document"] == "Politique de congés"}
+    assert {"11. Congé exceptionnel", "12. Congé sans solde"} <= sections
 
 
 def test_l_ancienne_version_n_est_pas_dans_l_index(index) -> None:
@@ -234,8 +283,12 @@ def test_reindexer_ajoute_un_import_puis_retire_l_ancienne_version(index) -> Non
     assert "6 heures" in rechercher("À quelle heure ouvre le parking ?")[0][0].page_content
 
 
-def test_aucun_passage_n_est_perdu_apres_plusieurs_reindexations(index) -> None:
+def test_aucun_passage_n_est_perdu_apres_plusieurs_reindexations(index, monkeypatch) -> None:
     importer_document("note.txt", "1. Parking\nLe parking ouvre à 7 heures.".encode(), FICHE)
+    # Les textes ne changent pas : leurs vecteurs sont calculés une seule fois, pour un test plus rapide.
+    calculer_vecteurs = charger_embeddings().embed_documents
+    calculer = lru_cache(maxsize=None)(lambda textes: calculer_vecteurs(list(textes)))
+    monkeypatch.setattr(charger_embeddings(), "embed_documents", lambda textes: calculer(tuple(textes)))
     for _ in range(8):
         indexer_corpus(JOUR)
         assert "7 heures" in rechercher("À quelle heure ouvre le parking ?")[0][0].page_content

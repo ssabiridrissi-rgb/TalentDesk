@@ -29,7 +29,7 @@ Public visé : tous les salariés et les visiteurs.
 Exceptions : aucune.
 
 ## 7. Matériel de l'entreprise
-Règle : Le matériel est réservé au travail et doit être gardé en bon état. Une perte, un vol ou une panne est signalé dans la journée. Le matériel est rendu à la fin du contrat.
+Règle : Le matériel est réservé au travail et doit être gardé en bon état. Toute perte, tout vol et toute panne sont signalés dans la journée. Le matériel est rendu à la fin du contrat.
 Public visé : tous les salariés.
 Exceptions : un usage personnel court et raisonnable de l'ordinateur est accepté.
 

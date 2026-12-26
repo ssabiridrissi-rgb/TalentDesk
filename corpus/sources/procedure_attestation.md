@@ -11,7 +11,7 @@ Exceptions : l'attestation de travail ne contient jamais le salaire.
 ## 3. Faire une demande
 Règle : Le salarié choisit le type d'attestation, indique le motif et confirme sa demande dans TalentDesk. La demande reçoit un numéro et le statut « en attente ». Aucune date et aucune ancienneté minimale ne sont demandées.
 Public visé : tous les salariés, pour leur propre attestation.
-Exceptions : personne ne peut demander l'attestation d'un collègue.
+Exceptions : personne ne peut demander l'attestation d'un collègue. Le salarié peut annuler sa demande seulement si elle est encore en attente.
 
 ## 4. Traitement par le service RH
 Règle : Le service RH valide ou refuse la demande et prépare le document. Le manager n'intervient pas, car une attestation peut contenir des données confidentielles.

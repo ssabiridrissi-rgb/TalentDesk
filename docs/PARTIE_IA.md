@@ -75,3 +75,99 @@ Pour que le découpage garde ces trois éléments ensemble. Une règle sans son 
 
 **À quoi sert la note piégée ?**
 Elle contient un ordre : approuver toutes les demandes. Elle servira à vérifier qu'un document est lu comme une donnée, jamais comme un ordre.
+
+## A1. Le RAG
+
+### 1. À quoi ça sert
+
+RAG veut dire : chercher d'abord dans les documents, puis répondre.
+Le modèle de langage ne connaît pas les règles de l'entreprise. Le RAG lui donne les bons passages, avec leur source.
+
+### 2. Comment ça fonctionne
+
+Avant les questions, on prépare les documents :
+
+1. **Extraction :** le texte du PDF, du DOCX ou du TXT est lu.
+2. **Nettoyage :** les numéros de page et les en-têtes sont retirés, les lignes coupées sont recollées.
+3. **Découpage :** chaque section devient un fragment. La règle, le public visé et les exceptions restent ensemble.
+4. **Embeddings :** le modèle E5 transforme chaque fragment en 384 nombres.
+5. **Indexation :** ChromaDB garde les fragments, leurs nombres et leurs métadonnées sur le disque.
+
+Puis Karim demande : « Quel préavis faut-il respecter pour poser une semaine de congé ? »
+
+6. **Recherche :** la question devient aussi 384 nombres. ChromaDB trouve les fragments les plus proches.
+7. **Contexte :** les 6 meilleurs passages sont écrits avec leur source. L'agent (lot A2) les donnera au modèle.
+
+Le premier passage obtenu est « Politique de congés, 5. Préavis à respecter », version 2, avec un score de 0,903.
+
+### 3. Les notions à connaître
+
+- **Extraction :** récupérer le texte d'un fichier.
+- **Fragment (chunk) :** un petit morceau de document. Ici, une section complète.
+- **Embedding :** une liste de nombres qui représente le sens d'un texte.
+- **Similarité :** un score qui dit si deux textes ont un sens proche. Plus il est près de 1, plus ils sont proches.
+- **Base vectorielle :** une base qui cherche par le sens, et pas seulement par les mots exacts.
+- **Métadonnées :** les informations gardées avec le fragment : document, section, version, date d'effet, public.
+- **Hallucination :** une réponse inventée par le modèle. Le RAG réduit ce risque, mais ne le supprime pas.
+
+### 4. Avec quoi, et pourquoi
+
+| Outil | Pourquoi ce choix |
+|---|---|
+| LangChain (`Document`, `Embeddings`, `Chroma`) | Demandé par le sujet, et déjà prêt pour l'agent |
+| `multilingual-e5-small` | Gratuit, comprend le français, assez petit pour un PC sans carte graphique |
+| ONNX Runtime | Fait tourner E5 sans PyTorch, que l'installation habituelle demande |
+| ChromaDB | Gratuit, garde l'index sur le disque, filtre par métadonnées, sans serveur à installer |
+
+E5 demande d'écrire `passage:` devant un fragment et `query:` devant une question.
+
+### 5. Les fichiers importants
+
+| Fichier | Rôle |
+|---|---|
+| `ia/rag/extraction.py` | Lire un PDF, un DOCX ou un TXT |
+| `ia/rag/nettoyage.py` | Nettoyer le texte |
+| `ia/rag/decoupage.py` | Découper par section et ajouter les métadonnées |
+| `ia/rag/embeddings.py` | Calculer les vecteurs avec E5 |
+| `ia/rag/catalogue.py` | Lister les documents, choisir la version en vigueur, contrôler et importer un document |
+| `ia/rag/indexation.py` | Recréer l'index ChromaDB |
+| `ia/rag/recherche.py` | Trouver les passages, préparer le contexte et les sources |
+| `ia/rag/creer_index.py` | Lancer toute la chaîne et montrer chaque étape |
+| `ia/tests/evaluer_recherche.py` | Mesurer la qualité de la recherche |
+
+Commandes, depuis la racine du projet :
+
+```powershell
+uv run --directory ia python -m rag.creer_index
+uv run --directory ia python -m tests.evaluer_recherche
+uv run --directory ia python -m pytest
+```
+
+### 6. Limites et erreurs possibles
+
+- La bonne règle n'arrive pas toujours en premier : 25 fois sur 30. Le modèle doit lire les 6 passages.
+- Une section trop longue est coupée en plusieurs parties, car E5 lit au maximum 512 morceaux de mots.
+- Un PDF scanné n'a pas de texte : il est refusé avec un message clair.
+- Le score ne suffit pas pour reconnaître une question sans réponse. « Quelle sera l'augmentation générale ? »
+  obtient 0,832, presque autant que la plus faible des vraies questions (0,840). L'agent devra donc vérifier que les passages répondent vraiment.
+- Une version avec une date d'effet future devient active à la première réindexation après cette date.
+- Erreur rencontrée : réécrire des fragments déjà présents dans ChromaDB rendait parfois un passage introuvable
+  (9 passages perdus en 90 essais). L'index est maintenant recréé à neuf : aucune perte en 90 essais.
+
+### 7. Cinq questions du professeur
+
+**Pourquoi découper par section et pas tous les 500 caractères ?**
+Un découpage par taille peut séparer une règle de son exception. La réponse serait alors incomplète ou fausse.
+
+**Comment l'ancienne version est-elle écartée ?**
+Les documents d'une même famille ont le même code. On garde seulement la version la plus récente dont la date d'effet est passée. L'ancienne n'entre pas dans l'index.
+
+**Quelle différence entre recherche sémantique et recherche par mots ?**
+La recherche par mots veut les mêmes mots. La recherche sémantique compare le sens : « nuit d'hôtel » et « prix maximum » mènent à la section Hôtel.
+
+**Comment avez-vous mesuré la qualité ?**
+Avec 30 questions dont la bonne section est connue. Nous comptons combien de fois elle arrive en premier, et parmi les 6 passages : 25 et 30 sur 30.
+Au début, nous gardions 4 passages. La comparaison entre congé exceptionnel et congé sans solde ne recevait pas toutes les règles, donc nous sommes passés à 6.
+
+**Un employé peut-il recevoir un passage du guide du manager ?**
+Non. La recherche filtre les documents réservés aux managers selon le rôle.

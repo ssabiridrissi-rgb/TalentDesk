@@ -4,7 +4,8 @@ from langchain_core.documents import Document
 
 from rag.indexation import VERROU, ouvrir_index
 
-NOMBRE_PASSAGES = 4
+# Comparer deux dispositifs demande plusieurs passages. Avec 4, il en manquait un.
+NOMBRE_PASSAGES = 6
 # Sous ce score, un passage n'a presque aucun rapport avec la question.
 SCORE_MINIMUM = 0.80
 ROLES_ENCADREMENT = ("manager", "rh")

@@ -9,7 +9,7 @@ Public visé : tous les salariés.
 Exceptions : aucune.
 
 2. Ma demande est en attente, est-elle acceptée ?
-Règle : Non. Une demande en attente doit encore être traitée par votre manager, ou par le service RH pour une attestation. Attendez le statut « validée » avant de vous absenter.
+Règle : Non. Une demande en attente doit encore être traitée par votre manager, ou par le service RH pour une attestation ou si vous êtes manager. Attendez le statut « validée » avant de vous absenter.
 Public visé : tous les salariés.
 Exceptions : aucune.
 
@@ -19,12 +19,12 @@ Public visé : tous les salariés.
 Exceptions : aucune.
 
 4. Pourquoi ma demande a-t-elle été bloquée ?
-Règle : Les raisons possibles sont un solde insuffisant, des dates incorrectes, un chevauchement, un délai trop court, une ancienneté insuffisante ou une session complète. TalentDesk affiche la raison.
+Règle : Les raisons possibles sont un solde insuffisant, des dates incorrectes, un chevauchement, un délai trop court, une ancienneté insuffisante, une limite de jours dépassée, un type de contrat non autorisé ou une session complète. TalentDesk affiche la raison.
 Public visé : tous les salariés.
 Exceptions : aucune.
 
 5. Quel congé choisir pour un événement familial ?
-Règle : Pour un mariage, une naissance ou un décès, demandez un congé exceptionnel : il est payé et ne diminue pas votre solde. Le congé sans solde n'est pas payé et sert à une absence personnelle. Les conditions complètes sont dans la politique de congés.
+Règle : Pour votre mariage, la naissance de votre enfant ou le décès d'un proche, demandez un congé exceptionnel : il est payé et ne diminue pas votre solde. Le congé sans solde n'est pas payé et sert à une absence personnelle. Les conditions complètes sont dans la politique de congés.
 Public visé : tous les salariés.
 Exceptions : le congé sans solde est réservé aux salariés en CDI.
 
