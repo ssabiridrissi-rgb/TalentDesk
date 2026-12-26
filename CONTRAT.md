@@ -104,6 +104,7 @@ Cocher une ligne seulement quand les deux sont d'accord, puis la recopier dans l
 - [ ] **P1. Contrôle avant confirmation.** Ajouter l'outil MCP de lecture `verifier_demande_rh` : mêmes paramètres que
   `creer_demande_rh`, réponse `nombre_jours`, `solde_restant`, `validateur`, `anomalies[]` (`code`, `message`).
   Sans lui, le récapitulatif ne peut pas afficher le validateur ni les anomalies avant le « oui ».
+  Accord de Saad le 26/12/2026 : l'agent l'utilise déjà. **Mohamed doit le créer dans son serveur MCP.**
 - [ ] **P2. Validateur.** Le RH traite les attestations et les demandes des managers.
 - [ ] **P3. Solde.** Il est déduit à la validation. Les demandes en attente sont comptées dans le contrôle.
 - [ ] **P4. Champs de `elements[]`.**
@@ -111,7 +112,9 @@ Cocher une ligne seulement quand les deux sont d'accord, puis la recopier dans l
   `soldes` : `type_conge`, `solde`.
   `demandes` : `numero`, `type`, `sous_type`, `dates`, `nombre_jours`, `statut`.
   `formations` : `titre`, `date_debut`, `date_fin`, `statut`.
-- [ ] **P5. Erreurs du service IA.** Même format que le backend, avec `MODELE_INDISPONIBLE`, `DOCUMENT_INVALIDE`, `DOCUMENT_EXISTANT`.
+  Accord de Saad le 26/12/2026.
+- [ ] **P5. Erreurs du service IA.** Même format que le backend, avec `MODELE_INDISPONIBLE`, `DOCUMENT_INVALIDE`, `DOCUMENT_EXISTANT`,
+  `REQUETE_INVALIDE`, `ERREUR_INTERNE`. Le service IA utilise déjà ces codes.
 - [ ] **P6. Connexion.** `POST /api/auth/connexion` reçoit `email`, `mot_de_passe` et renvoie `jeton`, `utilisateur`.
   `GET /api/moi` renvoie `utilisateur` : `employe_id`, `nom`, `email`, `role`. Le socle de l'interface utilise déjà ce format.
 - [ ] **P7. Routes RH exigées par le sujet.** Gestion des dossiers et des sessions, suivi de toutes les demandes, historique des validations.
@@ -120,6 +123,7 @@ Cocher une ligne seulement quand les deux sont d'accord, puis la recopier dans l
 - [ ] **P10. Sessions de démonstration.** Python à distance de 2 jours au plus, analyse de données à distance le mois prochain,
   gestion de projet ce trimestre, et une session complète.
 - [ ] **P11. État de l'agent.** Ajouter la variable `AGENT_ETAT_CHEMIN`, pour garder les conversations après un redémarrage.
+  Accord de Saad le 26/12/2026. Sans cette variable, le service utilise `donnees/agent.db`.
 - [ ] **P12. Versions.** `mcp` 1.30.0 et `fastmcp` 3.4.17 : le client MCP de LangChain ne fonctionne pas avec `mcp` 2.
 - [ ] **P13. Règles communes.** `corpus/regles.json` contient toutes les valeurs, les jours fériés et les précisions ajoutées
   (annulation, report, validateur, congé exceptionnel sans préavis). Le serveur applique celles où `controle_serveur` vaut `true`.

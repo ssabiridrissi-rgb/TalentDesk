@@ -13,16 +13,16 @@ from langchain_core.documents import Document as DocumentLangChain
 from pypdf import PdfWriter
 from reportlab.pdfgen.canvas import Canvas
 
-from rag import catalogue, indexation
+from rag import catalogue
 from rag.catalogue import choisir_en_vigueur, importer_document, lister_documents, preparer_fragments
 from rag.embeddings import LONGUEUR_MAX, charger_embeddings
 from rag.erreurs import ErreurDocument
 from rag.extraction import extraire_texte
-from rag.indexation import ajouter_contexte, indexer_corpus, ouvrir_client, ouvrir_index
+from rag.indexation import ajouter_contexte, indexer_corpus
 from rag.nettoyage import nettoyer_texte
 from rag.recherche import construire_contexte, lister_sources, rechercher
+from tests.conftest import JOUR
 
-JOUR = date(2026, 12, 26)
 FICHE = {
     "titre": "Note d'été",
     "type_document": "note",
@@ -36,20 +36,6 @@ FICHE = {
 def dossiers_temporaires(tmp_path, monkeypatch):
     """Chaque test a ses propres dossiers : les vraies données ne sont jamais modifiées."""
     monkeypatch.setattr(catalogue, "DOSSIER_IMPORTS", tmp_path / "imports")
-
-
-@pytest.fixture(scope="module")
-def index(tmp_path_factory):
-    """Crée un vrai index ChromaDB dans un dossier temporaire."""
-    ancien = indexation.CHROMA_DOSSIER
-    indexation.CHROMA_DOSSIER = tmp_path_factory.mktemp("chroma")
-    ouvrir_client.cache_clear()
-    ouvrir_index.cache_clear()
-    indexer_corpus(JOUR)
-    yield ouvrir_index()
-    indexation.CHROMA_DOSSIER = ancien
-    ouvrir_client.cache_clear()
-    ouvrir_index.cache_clear()
 
 
 # Extraction et nettoyage

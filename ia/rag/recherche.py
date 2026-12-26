@@ -8,6 +8,8 @@ from rag.indexation import VERROU, ouvrir_index
 NOMBRE_PASSAGES = 7
 # Sous ce score, un passage n'a presque aucun rapport avec la question.
 SCORE_MINIMUM = 0.80
+# Écart accepté avec le meilleur passage. Avec 0,02, il reste environ 4 passages sur 7.
+ECART_MAXIMUM = 0.02
 ROLES_ENCADREMENT = ("manager", "rh")
 
 
@@ -26,10 +28,18 @@ def rechercher(question: str, role: str = "employe", nombre: int = NOMBRE_PASSAG
     return passages
 
 
-def construire_contexte(passages: list[tuple[Document, float]]) -> str:
+def garder_les_plus_proches(passages: list[tuple[Document, float]]) -> list[tuple[Document, float]]:
+    """Garde les passages presque aussi bons que le premier : le modèle lit moins et répond plus vite."""
+    if not passages:
+        return []
+    meilleur = passages[0][1]
+    return [passage for passage in passages if passage[1] >= meilleur - ECART_MAXIMUM]
+
+
+def construire_contexte(passages: list[tuple[Document, float]], debut: int = 1) -> str:
     """Écrit les passages avec leur source, pour que le modèle puisse les citer."""
     blocs = []
-    for numero, (fragment, _score) in enumerate(passages, start=1):
+    for numero, (fragment, _score) in enumerate(passages, start=debut):
         infos = fragment.metadata
         # Un document importé ne doit pas pouvoir imiter nos étiquettes de source.
         texte = fragment.page_content.replace("[Source", "(Source")

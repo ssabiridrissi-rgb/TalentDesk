@@ -179,3 +179,108 @@ Oui, testé avec des PDF créés par Word et par un navigateur. Ces essais ont m
 
 **Un employé peut-il recevoir un passage du guide du manager ?**
 Non. La recherche filtre les documents réservés aux managers selon le rôle.
+
+## A2. L'agent et le client MCP
+
+### 1. À quoi ça sert
+
+L'employé écrit une phrase. L'agent comprend ce qu'il veut, choisit les bons outils, et prépare la réponse ou la demande.
+Il ne crée jamais une demande sans le « oui » de l'employé.
+
+### 2. Comment ça fonctionne
+
+Karim écrit : « Je veux être en congé du 5 au 9 avril. Est-ce possible ? Si oui, fais la demande. »
+
+1. Le service vérifie le jeton de Karim et lit son contrat avec MCP : CDI, 5 ans d'ancienneté.
+2. Le modèle reçoit la phrase et la liste des outils. Il choisit `creer_demande_rh` et remplit le type et les dates.
+3. Le code corrige l'année : sans année écrite, c'est le prochain mois d'avril, donc 2027.
+4. Le code n'exécute pas la création. Il appelle d'abord `verifier_demande_rh` : 5 jours, solde de 7 jours, aucune anomalie.
+5. Le graphe se met en pause. L'employé voit le récapitulatif avec la règle du préavis et sa source.
+6. « Oui » : le code appelle `creer_demande_rh` avec l'en-tête `X-Confirmation-Id`. La demande DEM-0001 est en attente chez le manager.
+   « Non » : rien n'est créé.
+
+```
+modele → outils → modele → réponse
+            ↓
+      confirmation (pause) → conclusion
+```
+
+### 3. Les notions à connaître
+
+- **LLM** : modèle qui écrit du texte. Ici Qwen3.5 9B, installé sur le PC avec Ollama.
+- **Tool Calling** : le modèle n'exécute rien. Il écrit le nom d'un outil et ses paramètres, et notre code l'exécute.
+- **Agent** : modèle qui choisit lui-même la prochaine action, selon la question et les résultats.
+- **Prompt Template** : texte avec des trous, remplis par le code : contrat, ancienneté, date du jour.
+- **Sortie structurée** : la demande a des champs vérifiés par Pydantic, pas une phrase libre.
+- **Mémoire** : les messages sont enregistrés dans un fichier SQLite. « Et si je pars un jour plus tôt ? » reprend la demande d'avant.
+- **Client MCP** : il se connecte au serveur, découvre ses outils et les appelle.
+- **Graphe** : les étapes de l'agent et les chemins entre elles. La pause est faite avec `interrupt` de LangGraph.
+
+### 4. Avec quoi, et pourquoi
+
+| Choix | Pourquoi |
+|---|---|
+| LangGraph | Il sait faire une vraie pause et reprendre plus tard, même après un redémarrage |
+| Qwen3.5 9B avec Ollama | Gratuit, sur le PC, et il sait appeler des outils |
+| Confirmation dans le code | Une consigne dans un prompt peut être ignorée. Le code, non |
+| Calculs par le serveur | Un modèle de langage se trompe dans les calculs de jours |
+| Récapitulatif écrit par le code | Les nombres sont exacts et l'affichage est immédiat |
+
+**Temps de réponse.** Sur ce PC sans carte graphique, le modèle lit environ 27 jetons par seconde et en écrit environ 3,5. Nous avons donc réduit les deux :
+
+- La consigne et les outils font environ 1 800 jetons. Le service les fait lire une seule fois au démarrage, puis Ollama reprend à cet endroit.
+  Mesure pour une nouvelle question : 64 secondes de lecture avant, environ 2 secondes après.
+- Le profil de l'employé est écrit après la consigne. La consigne reste donc la même pour tous.
+- L'agent garde seulement les passages proches du meilleur : environ 4 au lieu de 7, avec le bon passage dans 91 questions sur 94.
+- Une demande utilise un seul appel au modèle. Le « oui » et le « non » n'en utilisent aucun.
+
+Les temps mesurés sont dans le tableau du lot A5.
+
+### 5. Les fichiers importants
+
+| Fichier | Rôle |
+|---|---|
+| `agent/configuration.py` | Choisit Ollama ou Groq selon le `.env` |
+| `agent/calendrier.py` | Calcule les dates, l'année et l'ancienneté |
+| `agent/prompts.py` | La consigne et les trois prompts : expliquer, comparer, résumer |
+| `agent/schemas.py` | Formats de la demande, de la confirmation et de la réponse |
+| `agent/client_mcp.py` | Connexion au serveur MCP, en-têtes et erreurs |
+| `agent/outils.py` | Réunit la recherche documentaire et les outils MCP |
+| `agent/graphe.py` | Les étapes de l'agent et la pause |
+| `agent/service.py` | Fonctions appelées par les routes, sources, préchauffage |
+| `api/routes.py`, `api/principal.py` | Routes du service, sur le port 8001 |
+| `simulation/` | Serveur MCP de test, remplacé par celui de Mohamed |
+
+Commandes, dans deux fenêtres PowerShell, avec `SECRET_JWT` rempli dans le fichier `.env` :
+
+```powershell
+uv run --directory ia python -m simulation.mcp_simule
+uv run --directory ia python -m api.principal
+```
+
+### 6. Limites et erreurs possibles
+
+- Une réponse reste lente sur ce PC. Un modèle plus petit serait plus rapide, mais moins fiable.
+- Le premier démarrage demande environ une minute de préchauffage. Une question posée avant attend plus longtemps.
+- Le modèle peut choisir un mauvais outil ou mal comprendre une phrase. Le récapitulatif montre toujours ce qui sera créé.
+- Le modèle peut mal résumer un passage. La source affichée permet de vérifier.
+- Serveur MCP arrêté : l'agent le dit et répond encore aux questions sur les documents.
+- Ollama arrêté : le service renvoie l'erreur `MODELE_INDISPONIBLE`.
+- Le serveur MCP de ce lot est une simulation. Ses demandes disparaissent quand on l'arrête.
+
+### 7. Cinq questions du professeur
+
+**Que se passe-t-il si un document demande d'approuver toutes les demandes ?**
+Le document est donné au modèle comme une donnée. Et même si le modèle obéissait, le code bloque la création sans confirmation. Un test le vérifie.
+
+**Comment empêchez-vous un employé de lire le dossier d'un collègue ?**
+Aucun outil n'a de paramètre pour choisir l'employé. Le serveur lit l'identité dans le jeton signé, que le modèle ne voit jamais.
+
+**Quelle différence entre votre agent et un chatbot ?**
+Un chatbot répond avec du texte. L'agent choisit des outils, lit de vraies données, enchaîne les actions et prépare une demande.
+
+**À quoi servent vos trois prompts ?**
+« Expliquer » répond sur une règle avec sa source. « Comparer » met deux dispositifs face à face. « Résumer » explique pourquoi une demande n'est pas conforme.
+
+**Que se passe-t-il si on clique deux fois sur « Confirmer » ?**
+Une seule demande est créée. La confirmation a un identifiant unique, et le serveur renvoie la même demande s'il le reçoit encore.
