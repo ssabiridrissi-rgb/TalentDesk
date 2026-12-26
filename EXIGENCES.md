@@ -43,13 +43,13 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 
 | Exigence | Lot | État |
 |---|---|---|
-| Au moins 10 documents, dans au moins 2 formats | A4 | à faire |
+| Au moins 10 documents, dans au moins 2 formats | A4 | fait (`ia/tests/test_corpus.py`) |
 | Importation, extraction, nettoyage | A1 | à faire |
 | Découpage par disposition : règle, public visé et exceptions ensemble | A1 | à faire |
 | Embeddings et indexation dans une base vectorielle | A1 | à faire |
 | Recherche sémantique, sélection des passages, contexte | A1 | à faire |
 | Réponse contextualisée avec affichage des sources | A2, A3 | à faire |
-| Métadonnées : type, catégorie de personnel, date d'effet, version, section | A1, A4 | à faire |
+| Métadonnées : type, catégorie de personnel, date d'effet, version, section | A1, A4 | en cours |
 | Versions concurrentes : seule la plus récente fait foi | A1 | à faire |
 | Question sans réponse : le dire et orienter vers le service RH | A1, A2 | à faire |
 | Ajouter un document et mettre à jour l'index depuis l'interface | A1, A3 | à faire |
@@ -121,7 +121,7 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 
 | Exigence | Lot | État |
 |---|---|---|
-| Données et politiques fictives, cohérentes entre elles | A4, B1 | à faire |
+| Données et politiques fictives, cohérentes entre elles | A4, B1 | en cours (politiques faites) |
 | Fonctionne sur un PC modeste avec des outils gratuits | tous | à faire |
 | Frontend, backend et services d'IA séparés | tous | en cours |
 | `.env.example` fourni, aucun secret dans le dépôt | socle | fait |

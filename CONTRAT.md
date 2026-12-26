@@ -115,9 +115,11 @@ Cocher une ligne seulement quand les deux sont d'accord, puis la recopier dans l
 - [ ] **P6. Connexion.** `POST /api/auth/connexion` reçoit `email`, `mot_de_passe` et renvoie `jeton`, `utilisateur`.
   `GET /api/moi` renvoie `utilisateur` : `employe_id`, `nom`, `email`, `role`. Le socle de l'interface utilise déjà ce format.
 - [ ] **P7. Routes RH exigées par le sujet.** Gestion des dossiers et des sessions, suivi de toutes les demandes, historique des validations.
-- [ ] **P8. Contrat CDD.** Ajouter un employé en CDD et une règle propre au CDD, pour montrer que la réponse s'adapte au contrat.
+- [ ] **P8. Contrat CDD.** Ajouter un employé en CDD. Règle : un CDD ne peut pas demander de congé sans solde. Accord de Saad le 26/12/2026.
 - [ ] **P9. Préavis.** Le seuil de 5 jours porte sur les jours décomptés.
 - [ ] **P10. Sessions de démonstration.** Python à distance de 2 jours au plus, analyse de données à distance le mois prochain,
   gestion de projet ce trimestre, et une session complète.
 - [ ] **P11. État de l'agent.** Ajouter la variable `AGENT_ETAT_CHEMIN`, pour garder les conversations après un redémarrage.
 - [ ] **P12. Versions.** `mcp` 1.30.0 et `fastmcp` 3.4.17 : le client MCP de LangChain ne fonctionne pas avec `mcp` 2.
+- [ ] **P13. Règles communes.** `corpus/regles.json` contient toutes les valeurs, les jours fériés et les précisions ajoutées
+  (annulation, report, validateur, congé exceptionnel sans préavis). Le serveur applique celles où `controle_serveur` vaut `true`.
