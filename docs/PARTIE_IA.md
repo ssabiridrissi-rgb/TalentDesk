@@ -371,7 +371,7 @@ E2 a besoin de S1, joué juste avant : le congé créé par S1 provoque le cheva
 
 - 213 tests unitaires réussis.
 - 24 cas réussis sur 24 avec le vrai modèle, après corrections. Au premier essai, 8 cas échouaient (R1, R6, R7, S3, P7, P9, E1, E2).
-- S3 et E3 ont été rejoués seuls, après les dernières petites corrections. La date de chaque cas est dans `docs/tests.md`.
+- La série complète a ensuite été rejouée sur la version finale : 24 sur 24. Ce sont les réponses de `docs/tests.md`.
 
 **Défauts trouvés avec le vrai modèle, puis corrigés :**
 
@@ -389,7 +389,7 @@ E2 a besoin de S1, joué juste avant : le congé créé par S1 provoque le cheva
 
 - Le serveur MCP est encore une simulation. Il faudra rejouer les 24 cas avec celui de Mohamed après la fusion.
 - 24 cas réussis ne prouvent pas que toutes les phrases marcheront. Un modèle peut encore mal comprendre une phrase nouvelle.
-- Chaque cas de la série finale a été joué une seule fois avec le modèle.
+- Sur la version finale, la série complète a été jouée une seule fois.
 - Les règles du code reconnaissent des mots comme « inscris » ou « pose ». Une phrase très différente suit le chemin normal du modèle.
 - Les temps dépendent de la mémoire libre du PC.
 - Groq n'a pas été testé, car il n'y a pas de clé.
