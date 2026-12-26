@@ -1,93 +1,109 @@
+![TalentDesk : l'assistant RH qui cherche la règle, cite sa source et demande votre accord](docs/images/banniere.svg)
+
+![Python 3.12](https://img.shields.io/badge/Python-3.12-1d55a8)
+![LangGraph](https://img.shields.io/badge/Agent-LangGraph-1d55a8)
+![Qwen3.5 9B](https://img.shields.io/badge/Mod%C3%A8le-Qwen3.5%209B%20local-1f6b45)
+![ChromaDB](https://img.shields.io/badge/Index-ChromaDB-1d55a8)
+![MCP](https://img.shields.io/badge/Outils-MCP-8a5a00)
+![Tests](https://img.shields.io/badge/Tests%20unitaires-213%20%2F%20213-1f6b45)
+![Cas](https://img.shields.io/badge/Cas%20du%20sujet-24%20%2F%2024-1f6b45)
+
 # TalentDesk
 
-Assistant RH intelligent pour les procédures internes et les demandes des collaborateurs.
+TalentDesk est un assistant pour les procédures RH. L'employé écrit une phrase normale. L'assistant cherche la règle dans les documents, lit son dossier, calcule les jours et prépare la demande. Rien n'est créé sans son « oui ».
 
-- **Projet :** projet de fin de module « Applications avancées de l'Intelligence Artificielle », sujet version 2
-- **Formation :** 3ACINFO, Université Mundiapolis, Pr. Habib Ayad
-- **Membres :** Saad Sabir Idrissi (membre A) et Mohamed, nom à compléter (membre B)
-- **État :** partie IA terminée et testée avec un serveur MCP simulé (branche `saad`). Base, serveur MCP, backend et écrans : à faire par Mohamed (branche `mohamed`).
-
-## Description
-
-L'employé écrit une phrase, par exemple « Je veux être en congé du 5 au 9 avril ». L'assistant cherche
-la règle dans les documents internes, lit le dossier de l'employé, calcule les jours et montre un
-récapitulatif. Après un « oui », la demande est créée, puis le manager la valide ou la refuse.
+| | |
+|---|---|
+| **Projet** | Fin de module « Applications avancées de l'Intelligence Artificielle », sujet version 2 |
+| **Formation** | 3ACINFO, Université Mundiapolis, Pr. Habib Ayad |
+| **Binôme** | Saad Sabir Idrissi (partie IA) et Mohamed (base, serveur MCP, backend, interface) |
+| **État** | Partie IA terminée et testée avec un serveur MCP simulé. Le reste est à faire |
 
 Toutes les données et toutes les politiques sont fictives.
 
-## Technologies
+**Sommaire :** [Exemple](#un-exemple-réel) · [Fonctionnalités](#ce-que-lassistant-sait-faire) · [Architecture](#architecture) · [RAG](#le-rag) · [Agent](#lagent) · [Sécurité](#sécurité) · [Résultats](#résultats-des-tests) · [Installation](#installation) · [Lancement](#lancement) · [Suite](#ce-qui-reste-à-faire)
 
-| Brique | Choix |
+## Un exemple réel
+
+![Karim demande une semaine de congé, voit le récapitulatif avec la source, puis confirme](docs/images/conversation.svg)
+
+## Ce que l'assistant sait faire
+
+| Demande de l'employé | Ce que fait l'assistant |
 |---|---|
-| Orchestration IA | LangChain et LangGraph |
-| Modèle | Qwen3.5 9B avec Ollama ; Groq en secours, par le fichier `.env` |
-| Embeddings | intfloat/multilingual-e5-small |
-| Base vectorielle | ChromaDB |
-| Serveur MCP | FastMCP, transport Streamable HTTP |
-| Backend | FastAPI |
-| Interface | React, TypeScript, Vite |
-| Base de données | SQLite |
+| « Quel préavis pour une semaine de congé ? » | Cherche la règle et cite le document, la section et la date d'effet |
+| « Combien de jours me reste-t-il ? » | Lit le solde dans le dossier |
+| « Congé exceptionnel ou sans solde ? » | Compare les deux dispositifs |
+| « Trouve une formation Python à distance » | Cherche dans le catalogue |
+| « Demande une attestation de travail » | Prépare la demande, puis attend le « oui » |
+| « Et si je pars un jour plus tôt ? » | Reprend la demande précédente et recalcule |
+| « Quelle sera l'augmentation l'an prochain ? » | Dit qu'il ne trouve pas et oriente vers le service RH |
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  I[Interface React] <--> B[Backend FastAPI<br>port 8000]
-  B <--> A[Service IA<br>port 8001]
-  A <--> L[Qwen3.5 9B<br>Ollama]
-  A <--> C[(ChromaDB)]
-  A <--> M[Serveur MCP<br>port 8002]
-  M <--> S[(SQLite)]
-  B <--> S
-```
+![Architecture : l'interface appelle le backend, qui appelle le service IA, qui utilise le modèle, l'index et le serveur MCP](docs/images/architecture.svg)
 
-L'interface n'appelle que le backend. Le service IA ne lit jamais SQLite : il passe par le serveur MCP.
+- L'interface n'appelle que le backend.
+- Le service IA ne lit jamais la base : il passe par le serveur MCP.
+- Le modèle de langage tourne sur le PC. Aucune donnée ne part vers un service payant.
 
-## Partage des lots
+| Brique | Choix | Pourquoi |
+|---|---|---|
+| Agent | LangChain et LangGraph | Une vraie pause avant chaque demande, même après un redémarrage |
+| Modèle | Qwen3.5 9B avec Ollama | Gratuit, local, et il sait appeler des outils |
+| Embeddings | multilingual-e5-small, avec ONNX | Comprend le français sans carte graphique |
+| Index | ChromaDB | Gratuit, sur le disque, avec filtres |
+| Outils métier | MCP, transport Streamable HTTP | L'agent découvre les outils du serveur |
+| Service | FastAPI | Routes simples, contrôlées par Pydantic |
 
-| Saad | Mohamed |
+## Le RAG
+
+![Les documents sont extraits, nettoyés, découpés et indexés ; chaque question retrouve ensuite les bons passages](docs/images/rag.svg)
+
+- **Découpage par règle :** la règle, le public visé et les exceptions restent ensemble.
+- **Une seule version :** la politique de congés existe en deux versions. L'ancienne n'entre jamais dans l'index.
+- **Qualité mesurée :** sur 94 questions, la bonne section est la première 69 fois, et parmi les 7 passages 93 fois.
+
+## L'agent
+
+![Le modèle choisit un outil, le code contrôle, puis l'employé confirme ou refuse](docs/images/agent.svg)
+
+Le modèle peut se tromper. Le code vérifie donc ses choix :
+
+- Il corrige l'année et complète une information que l'employé a déjà écrite.
+- Il bloque une réponse donnée sans recherche, puis lance la vérification.
+- Il écrit lui-même le récapitulatif, avec les nombres calculés par le serveur.
+
+## Sécurité
+
+| Risque | Protection |
 |---|---|
-| A1. RAG | B1. Base de données |
-| A2. Agent, client MCP, confirmation | B2. Serveur MCP |
-| A4. Corpus | B3. Backend, connexion, rôles, règles RH, journal |
-| A5. Tests | B4. Écrans RH et connexion |
-| | A3. Écrans assistant et documents |
-| | B5. README final et installation |
+| Lire le dossier d'un collègue | L'identité vient du jeton signé. Aucun outil ne permet de choisir l'employé |
+| Créer une demande sans accord | Le serveur exige un identifiant de confirmation, ajouté par le code après le « oui » |
+| Un document qui donne des ordres à l'assistant | Un document est lu comme une donnée. Une note piégée le vérifie dans les tests |
+| Créer deux fois la même demande | Le même identifiant ne crée jamais deux demandes |
+| Montrer un document réservé aux managers | La recherche filtre selon le rôle |
 
-- [CONTRAT.md](CONTRAT.md) : noms, formats, ports et valeurs communs
-- [EXIGENCES.md](EXIGENCES.md) : exigences du sujet, lot responsable et état
+## Résultats des tests
 
-## Partie IA (Saad)
+Mesurés le 26/12/2026, sur un PC portable avec 16 Go de mémoire et sans carte graphique.
 
-Le code est sur la branche `saad`, jusqu'à la fusion dans `main`.
-
-| Lot | Ce qui est fait |
+| Test | Résultat |
 |---|---|
-| A4. Corpus | 12 documents RH fictifs, en PDF, Word et texte, dont une politique en deux versions |
-| A1. RAG | Lecture, nettoyage, découpage par règle, index ChromaDB et recherche avec sources |
-| A2. Agent | Choix des outils, client MCP, confirmation avant chaque demande, mémoire des conversations |
-| A5. Tests | Tests unitaires et 24 cas du sujet joués avec le vrai modèle |
+| Tests unitaires | **213 sur 213** |
+| 10 requêtes du sujet (§17) | **10 sur 10** |
+| 3 scénarios du sujet (§17) | **3 sur 3** |
+| Autres points du §18 | **5 sur 5** |
+| Erreurs et sécurité | **6 sur 6** |
 
-L'agent suit trois règles :
+Une réponse demande environ 20 à 100 secondes. Le « oui » prend de 1 à 2 secondes, car il n'utilise pas le modèle.
+Toutes les réponses obtenues sont dans [docs/tests.md](docs/tests.md).
 
-- Une réponse sur une règle RH cite le document, la section et la date d'effet.
-- Aucune demande n'est créée sans le « oui » de l'employé. C'est le code qui bloque, pas le modèle.
-- L'identité vient du jeton de connexion. Le modèle ne la voit pas et ne peut pas la choisir.
+## Installation
 
-### Dossiers
+**Il faut :** Python 3.12, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com) et 16 Go de mémoire.
 
-| Dossier | Contenu |
-|---|---|
-| `corpus/` | Documents, métadonnées et règles communes (`REGLES.md`) |
-| `ia/rag/` | Extraction, découpage, index et recherche |
-| `ia/agent/` | Agent LangGraph, prompts, outils et client MCP |
-| `ia/api/` | Service IA, sur le port 8001 |
-| `ia/simulation/` | Serveur MCP de test, à remplacer par celui de Mohamed |
-| `ia/tests/`, `tests_integration/` | Tests unitaires et tests avec le vrai modèle |
-
-### Installation de la partie IA
-
-Il faut Python 3.12, [uv](https://docs.astral.sh/uv/) et [Ollama](https://ollama.com), avec 16 Go de mémoire. Dans PowerShell, à la racine du projet :
+Dans PowerShell, à la racine du projet :
 
 ```powershell
 git switch saad
@@ -97,48 +113,86 @@ uv sync --directory ia
 uv run --directory ia python -m rag.creer_index
 ```
 
-Dans le fichier `.env`, remplacer la valeur de `SECRET_JWT` par au moins 32 caractères au hasard.
-Le premier lancement télécharge aussi le modèle d'embeddings.
+Dans le fichier `.env`, remplacer la valeur de `SECRET_JWT` par au moins 32 caractères au hasard. Pour en créer une :
 
-### Lancement
+```powershell
+uv run --directory ia python -c "import secrets; print(secrets.token_hex(32))"
+```
 
-Dans deux fenêtres PowerShell :
+La dernière commande de l'installation télécharge le modèle d'embeddings la première fois, puis affiche chaque étape du RAG.
+
+| Variable utile | Rôle |
+|---|---|
+| `LLM_MODELE` | Modèle utilisé par Ollama |
+| `SECRET_JWT` | Signe les jetons. La même valeur pour le backend, le service IA et le serveur MCP |
+| `MCP_URL` | Adresse du serveur MCP |
+| `CHROMA_DOSSIER` | Dossier de l'index |
+
+## Lancement
+
+Dans une première fenêtre, le serveur MCP de test :
 
 ```powershell
 uv run --directory ia python -m simulation.mcp_simule
 ```
 
+Dans une deuxième fenêtre, le service IA :
+
 ```powershell
 uv run --directory ia python -m api.principal
 ```
 
-L'état du service est visible sur `http://localhost:8001/ia/sante`. Le modèle a besoin d'une à deux minutes au premier démarrage.
+- État du service : `http://localhost:8001/ia/sante`
+- Documentation des routes : `http://localhost:8001/docs`
 
-### Tests
+Le modèle a besoin d'une à deux minutes au premier démarrage. Pour une démonstration, fermer les autres applications.
+
+## Lancer les tests
 
 ```powershell
 uv run --directory ia python -m pytest
 uv run --directory ia python ../tests_integration/jouer_cas.py
+uv run --directory ia python ../tests_integration/jouer_cas.py S1
 ```
 
-La deuxième commande joue les 24 cas avec le vrai modèle, en 30 minutes environ sur un PC sans carte graphique.
+La première commande lance les tests unitaires. La deuxième joue les 24 cas avec le vrai modèle, en 30 minutes environ. La troisième joue un seul cas.
 Arrêter d'abord les deux services : le script les lance lui-même.
 
-Résultats du 26/12/2026 : 213 tests unitaires sur 213 et 24 cas sur 24 réussis.
+## Organisation du code
 
-### Limites
+```text
+corpus/              12 documents RH, règles communes et script de création
+ia/
+  rag/               extraction, nettoyage, découpage, index, recherche
+  agent/             graphe, prompts, outils, client MCP, calendrier
+  api/               service IA, port 8001
+  simulation/        serveur MCP de test, port 8002
+  tests/             213 tests unitaires
+tests_integration/   24 cas joués avec le vrai modèle
+docs/                explications, résultats et images
+```
 
-- Les tests utilisent le serveur MCP simulé. Ils seront rejoués avec le vrai serveur après la fusion.
-- Sans carte graphique, une réponse demande environ 20 à 90 secondes. Le « oui » prend environ une seconde.
+| Document | Contenu |
+|---|---|
+| [docs/PARTIE_IA.md](docs/PARTIE_IA.md) | Chaque lot expliqué, avec les questions possibles |
+| [docs/tests.md](docs/tests.md) | Les 24 cas et les réponses obtenues |
+| [corpus/REGLES.md](corpus/REGLES.md) | Toutes les règles RH |
+| [CONTRAT.md](CONTRAT.md) | Formats, routes et outils communs au binôme |
+| [EXIGENCES.md](EXIGENCES.md) | Exigences du sujet et avancement |
+
+## Limites
+
+- Le serveur MCP est encore une simulation. Les 24 cas seront rejoués avec le vrai serveur.
+- 24 cas réussis ne garantissent pas toutes les phrases possibles.
+- Sans carte graphique, les réponses sont lentes.
 - Groq est prévu en secours, mais il n'a pas été testé.
 
-Sur la branche `saad`, `docs/PARTIE_IA.md` explique chaque lot et `docs/tests.md` contient toutes les réponses obtenues.
+## Ce qui reste à faire
 
-## Partie base, serveur MCP, backend et interface (Mohamed)
-
-À compléter (lots B1 à B5 et A3), sur la branche `mohamed`.
-
-## Liens
-
-- Mini-rapport : à compléter
-- Vidéo démonstrative : à compléter
+- [x] Corpus, RAG, agent et tests de la partie IA (Saad)
+- [ ] Base de données, serveur MCP et backend (Mohamed)
+- [ ] Interface : connexion, assistant, demandes, espace manager et RH (Mohamed)
+- [ ] Fusion, puis 24 cas rejoués avec les vrais services
+- [ ] Captures d'écran de l'application
+- [ ] Mini-rapport (Mohamed) : à compléter
+- [ ] Vidéo de démonstration : à compléter

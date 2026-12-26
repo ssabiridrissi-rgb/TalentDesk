@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1220 522" width="1220" height="522" role="img" aria-label="Fonctionnement de l&#x27;agent avec contrôle du code et confirmation" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>Fonctionnement de l&#x27;agent avec contrôle du code et confirmation</title>
+<defs><marker id="m-bleu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d55a8"/></marker><marker id="m-ambre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker><marker id="m-vert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6b45"/></marker><marker id="m-rouge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a93412"/></marker><marker id="m-gris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#586079"/></marker></defs>
+<rect width="1220" height="522" rx="14" fill="#f2f3f8"/>
+<text x="40" y="48" font-size="25" fill="#1b2233" font-weight="700" text-anchor="start">L&#x27;agent : le modèle propose, le code contrôle</text>
+<g transform="translate(0 36)"><rect x="40" y="110" width="190" height="100" rx="9" fill="#ffffff" stroke="#586079" stroke-width="2"/>
+<text x="135.0" y="155.5" font-size="19" fill="#1b2233" font-weight="700" text-anchor="middle">Phrase</text>
+<text x="135.0" y="177.5" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">de l&#x27;employé</text>
+<rect x="300" y="110" width="200" height="100" rx="9" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2"/>
+<text x="400.0" y="155.5" font-size="19" fill="#1f6b45" font-weight="700" text-anchor="middle">Modèle</text>
+<text x="400.0" y="177.5" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">choisit un outil</text>
+<rect x="570" y="110" width="230" height="100" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="685.0" y="145.0" font-size="19" fill="#1d55a8" font-weight="700" text-anchor="middle">Contrôle du code</text>
+<text x="685.0" y="167.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">année, type, règles,</text>
+<text x="685.0" y="188.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">réponse non vérifiée</text>
+<rect x="890" y="60" width="290" height="86" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="1035.0" y="98.5" font-size="19" fill="#1d55a8" font-weight="700" text-anchor="middle">Chercher ou lire</text>
+<text x="1035.0" y="120.5" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">documents, solde, formations</text>
+<rect x="890" y="176" width="290" height="86" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="1035.0" y="214.5" font-size="19" fill="#1d55a8" font-weight="700" text-anchor="middle">Vérifier la demande</text>
+<text x="1035.0" y="236.5" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">verifier_demande_rh</text>
+<path d="M232 160H296" fill="none" stroke="#586079" stroke-width="2.2" marker-end="url(#m-gris)"/>
+<path d="M502 160H566" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<path d="M802 145L886 108" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<path d="M802 175L886 214" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<path d="M1035 58V36H640Q400 36 400 106" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)" stroke-dasharray="6 5" />
+<text x="800" y="29" font-size="15" fill="#586079" font-weight="400" text-anchor="middle">le résultat revient au modèle</text>
+<rect x="890" y="322" width="290" height="90" rx="9" fill="#fbe8e1" stroke="#a93412" stroke-width="2"/>
+<text x="1035.0" y="362.5" font-size="19" fill="#a93412" font-weight="700" text-anchor="middle">Pause</text>
+<text x="1035.0" y="384.5" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">l&#x27;employé voit le récapitulatif</text>
+<path d="M1035 264V318" fill="none" stroke="#a93412" stroke-width="2.2" marker-end="url(#m-rouge)"/>
+<rect x="500" y="300" width="280" height="70" rx="9" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2"/>
+<text x="640.0" y="330.5" font-size="18" fill="#1f6b45" font-weight="700" text-anchor="middle">« Oui » : demande créée</text>
+<text x="640.0" y="352.5" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">avec un identifiant unique</text>
+<rect x="500" y="390" width="280" height="70" rx="9" fill="#fbe8e1" stroke="#a93412" stroke-width="2"/>
+<text x="640.0" y="431.0" font-size="18" fill="#a93412" font-weight="700" text-anchor="middle">« Non » : rien n&#x27;est créé</text>
+<path d="M888 355L784 335" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<path d="M888 380L784 422" fill="none" stroke="#a93412" stroke-width="2.2" marker-end="url(#m-rouge)"/>
+<rect x="40" y="322" width="290" height="90" rx="9" fill="#fdf1d8" stroke="#8a5a00" stroke-width="2"/>
+<text x="185.0" y="362.5" font-size="19" fill="#8a5a00" font-weight="700" text-anchor="middle">Demande DEM-0003</text>
+<text x="185.0" y="384.5" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">en attente chez le manager</text>
+<path d="M498 335L334 360" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+</g>
+</svg>
