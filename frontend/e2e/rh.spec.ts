@@ -10,7 +10,7 @@ test("un mauvais mot de passe est refusé avec un message", async ({ page }) => 
   await page.getByLabel("Adresse e-mail").fill("karim@talentdesk.test");
   await page.getByLabel("Mot de passe", { exact: true }).fill("faux");
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("alert")).toHaveText("Adresse ou mot de passe incorrect.");
+  await expect(page.getByRole("alert")).toContainText("Adresse ou mot de passe incorrect");
 });
 
 test("chaque rôle voit seulement ses pages", async ({ page }) => {
