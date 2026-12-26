@@ -112,10 +112,10 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 
 | Exigence | Lot | État |
 |---|---|---|
-| Tables RH : employés, services, contrats, soldes, demandes, validations, sessions, inscriptions | B1 | à faire |
-| Jours fériés et types de congés (§5) | B1 | à faire |
-| Utilisateurs, conversations, documents avec métadonnées, journal de l'agent | B1 | à faire |
-| 15 employés, 3 services, 3 managers, 12 sessions, 20 demandes variées | B1 | à faire |
+| Tables RH : employés, services, contrats, soldes, demandes, validations, sessions, inscriptions | B1 | fait |
+| Jours fériés et types de congés (§5) | B1 | fait |
+| Utilisateurs, conversations, documents avec métadonnées, journal de l'agent | B1 | fait |
+| 15 employés, 3 services, 3 managers, 12 sessions, 20 demandes variées | B1 | fait |
 
 ## Contraintes techniques (§16)
 
