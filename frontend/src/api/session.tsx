@@ -1,46 +1,41 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { api, ErreurApi, garderJeton, lireJeton } from "./client";
-
-export type Role = "employe" | "manager" | "rh";
-
-export type Utilisateur = {
-  employe_id: number;
-  nom: string;
-  email: string;
-  role: Role;
-};
+import { api, ecouterJetonRefuse, ErreurApi, garderJeton, lireJeton } from "./client";
+import type { Utilisateur } from "./types";
 
 type Session = {
   utilisateur: Utilisateur | null;
   chargement: boolean;
   erreur: string | null;
+  /** true si la session s'est fermée seule, parce que le jeton a expiré. */
+  expiree: boolean;
   connecter: (email: string, motDePasse: string) => Promise<void>;
   deconnecter: () => void;
 };
-
-// Avec les services simulés, le faux backend connecte l'utilisateur sans mot de passe.
-const MODE_SIMULATION = import.meta.env.VITE_MODE_SIMULATION === "true";
 
 const ContexteSession = createContext<Session | null>(null);
 
 /** Garde l'utilisateur connecté et le partage avec toutes les pages. */
 export function FournisseurSession({ children }: { children: ReactNode }) {
-  const doitVerifier = MODE_SIMULATION || lireJeton() !== null;
   const [utilisateur, setUtilisateur] = useState<Utilisateur | null>(null);
-  const [chargement, setChargement] = useState(doitVerifier);
+  const [chargement, setChargement] = useState(lireJeton() !== null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [expiree, setExpiree] = useState(false);
 
   // Au premier affichage, on retrouve l'utilisateur à partir du jeton gardé.
   useEffect(() => {
-    if (!doitVerifier) return;
+    ecouterJetonRefuse(() => {
+      garderJeton(null);
+      setUtilisateur(null);
+      setExpiree(true);
+    });
+    if (!lireJeton()) return;
     api
       .lire<{ utilisateur: Utilisateur }>("/api/moi")
       .then((reponse) => setUtilisateur(reponse.utilisateur))
       .catch((e: ErreurApi) => {
-        // 401 : le jeton a expiré, il faut se reconnecter. Sinon, on affiche la panne.
-        if (e.statut === 401) garderJeton(null);
-        else setErreur(e.message);
+        // 401 : la session est déjà fermée ci-dessus. Sinon, on affiche la panne.
+        if (e.statut !== 401) setErreur(e.message);
       })
       .finally(() => setChargement(false));
   }, []);
@@ -52,16 +47,18 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     });
     garderJeton(reponse.jeton);
     setErreur(null);
+    setExpiree(false);
     setUtilisateur(reponse.utilisateur);
   }
 
   function deconnecter(): void {
     garderJeton(null);
+    setExpiree(false);
     setUtilisateur(null);
   }
 
   return (
-    <ContexteSession.Provider value={{ utilisateur, chargement, erreur, connecter, deconnecter }}>
+    <ContexteSession.Provider value={{ utilisateur, chargement, erreur, expiree, connecter, deconnecter }}>
       {children}
     </ContexteSession.Provider>
   );
@@ -72,4 +69,11 @@ export function useSession(): Session {
   const session = useContext(ContexteSession);
   if (!session) throw new Error("useSession doit être utilisé dans FournisseurSession.");
   return session;
+}
+
+/** Donne l'utilisateur connecté à une page réservée. */
+export function useUtilisateur(): Utilisateur {
+  const { utilisateur } = useSession();
+  if (!utilisateur) throw new Error("Cette page demande une connexion.");
+  return utilisateur;
 }

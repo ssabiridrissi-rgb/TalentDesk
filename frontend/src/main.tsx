@@ -5,13 +5,17 @@ import { BrowserRouter } from "react-router";
 
 import { App } from "./App";
 import { FournisseurSession } from "./api/session";
+import { FournisseurAnnonces } from "./composants/Annonces";
 import "./theme.css";
+import "./structure.css";
 
 createRoot(document.getElementById("racine")!).render(
   <StrictMode>
     <BrowserRouter>
       <FournisseurSession>
-        <App />
+        <FournisseurAnnonces>
+          <App />
+        </FournisseurAnnonces>
       </FournisseurSession>
     </BrowserRouter>
   </StrictMode>,
