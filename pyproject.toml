@@ -1,0 +1,31 @@
+[project]
+name = "talentdesk-rh"
+version = "0.1.0"
+description = "Base de données, règles RH, serveur MCP et backend de TalentDesk"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "python-dotenv>=1.2.5",
+    "sqlalchemy>=2.0.40",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+python-preference = "system"
+
+[tool.ruff]
+line-length = 120
+# Le dossier de Saad a ses propres réglages.
+extend-exclude = ["ia", "corpus", "tests_integration", "frontend"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
