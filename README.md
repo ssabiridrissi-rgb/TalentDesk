@@ -65,7 +65,7 @@ Un employé qui a une question RH doit trouver le bon document, vérifier qu'il 
 
 ![Technologies utilisées, de l'interface aux outils de qualité](docs/images/technologies.svg)
 
-Tout est gratuit et tourne sur un PC portable. Les versions exactes sont dans [ia/uv.lock](ia/uv.lock).
+Tout est gratuit et tourne sur un PC portable. Les versions exactes sont dans [ia/uv.lock](https://github.com/ssabiridrissi-rgb/TalentDesk/blob/saad/ia/uv.lock).
 
 | Technologie | Rôle dans le projet | Pourquoi ce choix |
 |---|---|---|
@@ -122,7 +122,7 @@ Les formats complets sont dans [CONTRAT.md](CONTRAT.md).
 
 ![Douze documents en quatre familles, 99 fragments, et une ancienne version écartée](docs/images/corpus.svg)
 
-Les documents sont en PDF, Word et texte. Les valeurs communes, comme les 15 jours de préavis, sont écrites une seule fois dans [corpus/regles.json](corpus/regles.json). Deux documents ne peuvent donc pas donner deux valeurs différentes pour ces règles.
+Les documents sont en PDF, Word et texte. Les valeurs communes, comme les 15 jours de préavis, sont écrites une seule fois dans [corpus/regles.json](https://github.com/ssabiridrissi-rgb/TalentDesk/blob/saad/corpus/regles.json). Deux documents ne peuvent donc pas donner deux valeurs différentes pour ces règles.
 
 ## 6. Le RAG
 
@@ -178,7 +178,7 @@ Mesurés le 26/12/2026, sur un PC portable avec 16 Go de mémoire et sans carte 
 | Autres points du §18 | **5 sur 5** |
 | Erreurs et sécurité | **6 sur 6** |
 
-Les 24 cas utilisent le vrai modèle et un serveur MCP simulé. Toutes les réponses obtenues sont dans [docs/tests.md](docs/tests.md).
+Les 24 cas utilisent le vrai modèle et un serveur MCP simulé. Toutes les réponses obtenues sont dans [docs/tests.md](https://github.com/ssabiridrissi-rgb/TalentDesk/blob/saad/docs/tests.md).
 
 ![Temps de réponse : 69 secondes en médiane pour une question sur un document, 0,7 seconde pour un oui ou un non](docs/images/temps.svg)
 
@@ -271,9 +271,9 @@ docs/                explications, résultats et images
 
 | Document | Contenu |
 |---|---|
-| [docs/PARTIE_IA.md](docs/PARTIE_IA.md) | Chaque lot expliqué, avec les questions possibles |
-| [docs/tests.md](docs/tests.md) | Les 24 cas et les réponses obtenues |
-| [corpus/REGLES.md](corpus/REGLES.md) | Toutes les règles RH |
+| [docs/PARTIE_IA.md](https://github.com/ssabiridrissi-rgb/TalentDesk/blob/saad/docs/PARTIE_IA.md) | Chaque lot expliqué, avec les questions possibles |
+| [docs/tests.md](https://github.com/ssabiridrissi-rgb/TalentDesk/blob/saad/docs/tests.md) | Les 24 cas et les réponses obtenues |
+| [corpus/REGLES.md](https://github.com/ssabiridrissi-rgb/TalentDesk/blob/saad/corpus/REGLES.md) | Toutes les règles RH |
 | [CONTRAT.md](CONTRAT.md) | Formats, routes et outils communs au binôme |
 | [EXIGENCES.md](EXIGENCES.md) | Exigences du sujet et avancement |
 
