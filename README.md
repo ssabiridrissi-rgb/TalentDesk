@@ -49,9 +49,10 @@ L'interface n'appelle que le backend. Le service IA ne lit jamais SQLite : il pa
 |---|---|
 | A1. RAG | B1. Base de données |
 | A2. Agent, client MCP, confirmation | B2. Serveur MCP |
-| A3. Écrans assistant et documents | B3. Backend, connexion, rôles, règles RH, journal |
-| A4. Corpus | B4. Écrans RH et connexion |
-| A5. Tests | B5. README final et installation |
+| A4. Corpus | B3. Backend, connexion, rôles, règles RH, journal |
+| A5. Tests | B4. Écrans RH et connexion |
+| | A3. Écrans assistant et documents |
+| | B5. README final et installation |
 
 - [CONTRAT.md](CONTRAT.md) : noms, formats, ports et valeurs communs
 - [EXIGENCES.md](EXIGENCES.md) : exigences du sujet, lot responsable et état

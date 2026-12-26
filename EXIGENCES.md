@@ -1,6 +1,7 @@
 # Exigences du sujet
 
 Source : sujet « Version 2 » du Pr. Habib Ayad. Le numéro § renvoie à la partie du sujet.
+Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed.
 États : `à faire`, `en cours`, `fait` (seulement avec une preuve). Chacun met à jour les lignes de ses lots.
 
 ## Fonctionnalités métier (§5 à §7)
