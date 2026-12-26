@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1224 846" width="1224" height="846" role="img" aria-label="Étapes de la demande de congé de Karim entre l’agent, le modèle, le RAG et le serveur MCP" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>Étapes de la demande de congé de Karim entre l’agent, le modèle, le RAG et le serveur MCP</title>
+<defs><marker id="m-bleu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d55a8"/></marker><marker id="m-ambre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker><marker id="m-vert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6b45"/></marker><marker id="m-rouge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a93412"/></marker><marker id="m-gris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#586079"/></marker></defs>
+<rect width="1224" height="846" rx="14" fill="#f2f3f8"/>
+<text x="40" y="48" font-size="25" fill="#1b2233" font-weight="700" text-anchor="start">Le parcours d’une demande de congé</text>
+<path d="M120 122L120 780" stroke="#b4b9c9" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+<rect x="35" y="76" width="170" height="46" rx="9" fill="#ffffff" stroke="#586079" stroke-width="2"/>
+<text x="120.0" y="105.0" font-size="18" fill="#1b2233" font-weight="700" text-anchor="middle">Karim</text>
+<path d="M385 122L385 780" stroke="#b4b9c9" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+<rect x="300" y="76" width="170" height="46" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="385.0" y="105.0" font-size="18" fill="#1d55a8" font-weight="700" text-anchor="middle">Agent</text>
+<path d="M630 122L630 780" stroke="#b4b9c9" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+<rect x="545" y="76" width="170" height="46" rx="9" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2"/>
+<text x="630.0" y="105.0" font-size="18" fill="#1f6b45" font-weight="700" text-anchor="middle">Qwen3.5</text>
+<path d="M860 122L860 780" stroke="#b4b9c9" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+<rect x="775" y="76" width="170" height="46" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="860.0" y="105.0" font-size="18" fill="#1d55a8" font-weight="700" text-anchor="middle">RAG</text>
+<path d="M1090 122L1090 780" stroke="#b4b9c9" stroke-width="2" fill="none" stroke-dasharray="5 5"/>
+<rect x="1005" y="76" width="170" height="46" rx="9" fill="#fdf1d8" stroke="#8a5a00" stroke-width="2"/>
+<text x="1090.0" y="105.0" font-size="18" fill="#8a5a00" font-weight="700" text-anchor="middle">Serveur MCP</text>
+<rect x="133.3" y="143" width="238.4" height="20" rx="3" fill="#f2f3f8" />
+<text x="252.5" y="158" font-size="15.5" fill="#1d55a8" font-weight="600" text-anchor="middle">« du 5 au 9 avril, si possible »</text>
+<path d="M124 167H379" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="445.9" y="181" width="123.2" height="20" rx="3" fill="#f2f3f8" />
+<text x="507.5" y="196" font-size="15.5" fill="#1d55a8" font-weight="600" text-anchor="middle">phrase et outils</text>
+<path d="M389 205H624" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="456.7" y="219" width="101.6" height="20" rx="3" fill="#f2f3f8" />
+<text x="507.5" y="234" font-size="15.5" fill="#1f6b45" font-weight="600" text-anchor="middle">lire le solde</text>
+<path d="M626 243H391" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<rect x="643.5" y="257" width="188.0" height="20" rx="3" fill="#f2f3f8" />
+<text x="737.5" y="272" font-size="15.5" fill="#1d55a8" font-weight="600" text-anchor="middle">consulter_dossier_employe</text>
+<path d="M389 281H1084" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="675.9" y="295" width="123.2" height="20" rx="3" fill="#f2f3f8" />
+<text x="737.5" y="310" font-size="15.5" fill="#8a5a00" font-weight="600" text-anchor="middle">solde : 12 jours</text>
+<path d="M1086 319H391" fill="none" stroke="#8a5a00" stroke-width="2.2" marker-end="url(#m-ambre)"/>
+<rect x="474.7" y="333" width="65.6" height="20" rx="3" fill="#f2f3f8" />
+<text x="507.5" y="348" font-size="15.5" fill="#1d55a8" font-weight="600" text-anchor="middle">résultat</text>
+<path d="M389 357H624" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="445.9" y="371" width="123.2" height="20" rx="3" fill="#f2f3f8" />
+<text x="507.5" y="386" font-size="15.5" fill="#1f6b45" font-weight="600" text-anchor="middle">créer la demande</text>
+<path d="M626 395H391" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<rect x="585.9" y="409" width="303.2" height="20" rx="3" fill="#f2f3f8" />
+<text x="737.5" y="424" font-size="15.5" fill="#1d55a8" font-weight="600" text-anchor="middle">verifier_demande_rh, avant toute création</text>
+<path d="M389 433H1084" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="567.9" y="447" width="339.2" height="20" rx="3" fill="#f2f3f8" />
+<text x="737.5" y="462" font-size="15.5" fill="#8a5a00" font-weight="600" text-anchor="middle">5 jours décomptés, 7 restants, aucune anomalie</text>
+<path d="M1086 471H391" fill="none" stroke="#8a5a00" stroke-width="2.2" marker-end="url(#m-ambre)"/>
+<rect x="560.9" y="485" width="123.2" height="20" rx="3" fill="#f2f3f8" />
+<text x="622.5" y="500" font-size="15.5" fill="#1d55a8" font-weight="600" text-anchor="middle">règle du préavis</text>
+<path d="M389 509H854" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="550.1" y="523" width="144.8" height="20" rx="3" fill="#f2f3f8" />
+<text x="622.5" y="538" font-size="15.5" fill="#1d55a8" font-weight="600" text-anchor="middle">15 jours, section 5</text>
+<path d="M856 547H391" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="20" y="586" width="1184" height="62" rx="8" fill="#fbe8e1" />
+<text x="405" y="612" font-size="18" fill="#a93412" font-weight="700" text-anchor="start">Pause</text>
+<text x="405" y="635" font-size="16" fill="#1b2233" font-weight="400" text-anchor="start">Le récapitulatif est affiché. Rien n’est encore créé.</text>
+<path d="M375 618H128" fill="none" stroke="#a93412" stroke-width="2.2" marker-end="url(#m-rouge)"/>
+<rect x="223.3" y="667" width="58.4" height="20" rx="3" fill="#f2f3f8" />
+<text x="252.5" y="682" font-size="15.5" fill="#1f6b45" font-weight="600" text-anchor="middle">« Oui »</text>
+<path d="M124 691H379" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<rect x="546.3" y="705" width="382.4" height="20" rx="3" fill="#f2f3f8" />
+<text x="737.5" y="720" font-size="15.5" fill="#1d55a8" font-weight="600" text-anchor="middle">creer_demande_rh, avec l’identifiant de confirmation</text>
+<path d="M389 729H1084" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="621.9" y="743" width="231.2" height="20" rx="3" fill="#f2f3f8" />
+<text x="737.5" y="758" font-size="15.5" fill="#8a5a00" font-weight="600" text-anchor="middle">DEM-0003, en attente chez Salma</text>
+<path d="M1086 767H391" fill="none" stroke="#8a5a00" stroke-width="2.2" marker-end="url(#m-ambre)"/>
+<path d="M40 788L1184 788" stroke="#d5d8e3" stroke-width="1.5" fill="none"/>
+<text x="40" y="820" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">Mesuré pendant le test S1 : 54 secondes avant le récapitulatif, puis 0,7 seconde après le « oui ».</text>
+
+</svg>

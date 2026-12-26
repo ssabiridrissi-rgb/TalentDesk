@@ -96,7 +96,7 @@ Avant les questions, on prépare les documents :
 Puis Karim demande : « Quel préavis faut-il respecter pour poser une semaine de congé ? »
 
 6. **Recherche :** la question devient aussi 384 nombres. ChromaDB trouve les fragments les plus proches.
-7. **Contexte :** les 6 meilleurs passages sont écrits avec leur source. L'agent (lot A2) les donnera au modèle.
+7. **Contexte :** les meilleurs passages, 7 au maximum, sont écrits avec leur source. L'agent (lot A2) les donnera au modèle.
 
 Le premier passage obtenu est « Politique de congés, 5. Préavis à respecter », version 2, avec un score de 0,903.
 

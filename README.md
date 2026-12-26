@@ -10,7 +10,9 @@
 
 # TalentDesk
 
-TalentDesk est un assistant pour les procédures RH. L'employé écrit une phrase normale. L'assistant cherche la règle dans les documents, lit son dossier, calcule les jours et prépare la demande. Rien n'est créé sans son « oui ».
+> « Je veux être en congé du 5 au 9 avril. Est-ce possible ? Si oui, fais la demande. »
+
+Pour répondre à cette phrase, il faut lire une politique RH, connaître un solde, compter des jours ouvrés, vérifier un préavis et remplir une demande. **TalentDesk fait ces étapes, montre sa source et attend le « oui » de l'employé.**
 
 | | |
 |---|---|
@@ -21,13 +23,33 @@ TalentDesk est un assistant pour les procédures RH. L'employé écrit une phras
 
 Toutes les données et toutes les politiques sont fictives.
 
-**Sommaire :** [Exemple](#un-exemple-réel) · [Fonctionnalités](#ce-que-lassistant-sait-faire) · [Architecture](#architecture) · [RAG](#le-rag) · [Agent](#lagent) · [Sécurité](#sécurité) · [Résultats](#résultats-des-tests) · [Installation](#installation) · [Lancement](#lancement) · [Suite](#ce-qui-reste-à-faire)
+## Sommaire
 
-## Un exemple réel
+| Comprendre | Voir en détail | Utiliser |
+|---|---|---|
+| [1. Le problème](#1-le-problème) | [5. Le corpus](#5-le-corpus) | [11. Installation](#11-installation) |
+| [2. Un exemple réel](#2-un-exemple-réel) | [6. Le RAG](#6-le-rag) | [12. Lancement](#12-lancement) |
+| [3. Technologies](#3-technologies) | [7. L'agent](#7-lagent) | [13. Tests](#13-lancer-les-tests) |
+| [4. Architecture](#4-architecture) | [8. Sécurité](#8-sécurité) | [14. Code](#14-organisation-du-code) |
+| | [9. Résultats](#9-résultats) | [15. Limites](#15-limites) |
+| | [10. Difficultés](#10-difficultés-rencontrées) | |
+
+## 1. Le problème
+
+Un employé qui a une question RH doit trouver le bon document, vérifier qu'il est à jour, puis l'appliquer à son cas. Un chatbot ordinaire peut inventer une règle, et il ne connaît pas le dossier de l'employé.
+
+| Besoin | Réponse de TalentDesk |
+|---|---|
+| Une règle exacte | Le **RAG** cherche dans les documents et cite la section |
+| Une réponse adaptée à l'employé | Les **outils MCP** lisent son dossier et calculent |
+| Une action, pas seulement un texte | L'**agent** choisit les outils et prépare la demande |
+| Garder le contrôle | Une **pause** attend le « oui » avant toute création |
+
+## 2. Un exemple réel
 
 ![Karim demande une semaine de congé, voit le récapitulatif avec la source, puis confirme](docs/images/conversation.svg)
 
-## Ce que l'assistant sait faire
+### Ce que l'assistant sait faire
 
 | Demande de l'employé | Ce que fait l'assistant |
 |---|---|
@@ -39,32 +61,92 @@ Toutes les données et toutes les politiques sont fictives.
 | « Et si je pars un jour plus tôt ? » | Reprend la demande précédente et recalcule |
 | « Quelle sera l'augmentation l'an prochain ? » | Dit qu'il ne trouve pas et oriente vers le service RH |
 
-## Architecture
+## 3. Technologies
+
+![Technologies utilisées, de l'interface aux outils de qualité](docs/images/technologies.svg)
+
+Tout est gratuit et tourne sur un PC portable. Les versions exactes sont dans [ia/uv.lock](ia/uv.lock).
+
+| Technologie | Rôle dans le projet | Pourquoi ce choix |
+|---|---|---|
+| **Python 3.12** | Langage de la partie IA | Les outils d'IA utilisés existent tous en Python |
+| **LangGraph** | Étapes de l'agent | Une vraie pause, qui survit à un redémarrage |
+| **LangChain** | Prompts, outils, documents | Relie le modèle, l'index et le serveur MCP |
+| **Qwen3.5 9B** | Modèle de langage | Comprend le français et sait appeler des outils |
+| **Ollama** | Fait tourner le modèle | Les données de l'employé restent sur le PC |
+| **multilingual-e5-small** | Embeddings | Comprend le français et reste léger |
+| **ONNX Runtime** | Exécute E5 | Pas besoin de PyTorch ni de carte graphique |
+| **ChromaDB** | Index des documents | Enregistré sur le disque, avec des filtres |
+| **MCP et FastMCP** | Outils métier | L'agent découvre les outils du serveur |
+| **FastAPI et Pydantic** | Routes du service | Chaque donnée reçue est contrôlée |
+| **PyJWT** | Lecture du jeton | L'identité est signée |
+| **pypdf et python-docx** | Lecture des PDF et Word | Simples, sans autre logiciel |
+| **pytest et Ruff** | Tests et style du code | Trouvent les erreurs avant chaque commit |
+| **React, TypeScript, Vite** | Interface (à faire) | React est demandé par le sujet |
+
+## 4. Architecture
 
 ![Architecture : l'interface appelle le backend, qui appelle le service IA, qui utilise le modèle, l'index et le serveur MCP](docs/images/architecture.svg)
 
 - L'interface n'appelle que le backend.
 - Le service IA ne lit jamais la base : il passe par le serveur MCP.
-- Le modèle de langage tourne sur le PC. Aucune donnée ne part vers un service payant.
+- Avec Ollama, le modèle tourne sur le PC et les questions ne sont pas envoyées sur Internet.
 
-| Brique | Choix | Pourquoi |
-|---|---|---|
-| Agent | LangChain et LangGraph | Une vraie pause avant chaque demande, même après un redémarrage |
-| Modèle | Qwen3.5 9B avec Ollama | Gratuit, local, et il sait appeler des outils |
-| Embeddings | multilingual-e5-small, avec ONNX | Comprend le français sans carte graphique |
-| Index | ChromaDB | Gratuit, sur le disque, avec filtres |
-| Outils métier | MCP, transport Streamable HTTP | L'agent découvre les outils du serveur |
-| Service | FastAPI | Routes simples, contrôlées par Pydantic |
+<details>
+<summary><b>Voir les outils MCP et les routes du service IA</b></summary>
 
-## Le RAG
+<br>
+
+| Outil MCP | Ce qu'il fait |
+|---|---|
+| `consulter_dossier_employe` | Lit le contrat, les soldes, les demandes ou les formations |
+| `rechercher_formations` | Cherche une session par sujet, dates, durée et modalité |
+| `calculer_conges` | Compte les jours et le solde restant |
+| `verifier_demande_rh` | Contrôle une demande sans la créer |
+| `creer_demande_rh` | Crée la demande, seulement après le « oui » |
+
+| Route | Rôle |
+|---|---|
+| `POST /ia/messages` | Envoyer une phrase à l'assistant |
+| `POST /ia/confirmations` | Accepter ou refuser une demande |
+| `GET /ia/documents` | Lister les documents |
+| `POST /ia/documents` | Ajouter un document |
+| `POST /ia/documents/reindexer` | Recréer l'index |
+| `GET /ia/sante` | Voir l'état du modèle, de l'index et du serveur MCP |
+
+Les formats complets sont dans [CONTRAT.md](CONTRAT.md).
+
+</details>
+
+## 5. Le corpus
+
+![Douze documents en quatre familles, 99 fragments, et une ancienne version écartée](docs/images/corpus.svg)
+
+Les documents sont en PDF, Word et texte. Les valeurs communes, comme les 15 jours de préavis, sont écrites une seule fois dans [corpus/regles.json](corpus/regles.json). Deux documents ne peuvent donc pas donner deux valeurs différentes pour ces règles.
+
+## 6. Le RAG
 
 ![Les documents sont extraits, nettoyés, découpés et indexés ; chaque question retrouve ensuite les bons passages](docs/images/rag.svg)
 
-- **Découpage par règle :** la règle, le public visé et les exceptions restent ensemble.
-- **Une seule version :** la politique de congés existe en deux versions. L'ancienne n'entre jamais dans l'index.
-- **Qualité mesurée :** sur 94 questions, la bonne section est la première 69 fois, et parmi les 7 passages 93 fois.
+Le découpage suit les règles, et non un nombre fixe de caractères. Une règle n'est donc pas séparée de son exception :
 
-## L'agent
+![Un fragment contient la règle, le public visé, l'exception et les métadonnées](docs/images/fragment.svg)
+
+| Réglage | Valeur | Raison |
+|---|---|---|
+| Taille d'un fragment | 1 section, 800 caractères par partie au maximum | E5 lit au plus 512 morceaux de mots |
+| Vecteur | 384 nombres | Taille donnée par E5-small |
+| Passages cherchés | 7 | Meilleur résultat de nos mesures |
+| Score minimum | 0,80 | Écarte les passages sans rapport |
+| Écart avec le meilleur | 0,02 | Le modèle lit environ 4 passages et répond plus vite |
+
+### Qualité de la recherche
+
+![Bonne section trouvée 69 fois avec un passage et 93 fois sur 94 avec sept passages](docs/images/recherche.svg)
+
+Pour répondre plus vite, l'agent ne garde que les passages proches du meilleur. Il garde alors la bonne section dans 91 questions sur 94.
+
+## 7. L'agent
 
 ![Le modèle choisit un outil, le code contrôle, puis l'employé confirme ou refuse](docs/images/agent.svg)
 
@@ -74,17 +156,17 @@ Le modèle peut se tromper. Le code vérifie donc ses choix :
 - Il bloque une réponse donnée sans recherche, puis lance la vérification.
 - Il écrit lui-même le récapitulatif, avec les nombres calculés par le serveur.
 
-## Sécurité
+### Une demande, étape par étape
 
-| Risque | Protection |
-|---|---|
-| Lire le dossier d'un collègue | L'identité vient du jeton signé. Aucun outil ne permet de choisir l'employé |
-| Créer une demande sans accord | Le serveur exige un identifiant de confirmation, ajouté par le code après le « oui » |
-| Un document qui donne des ordres à l'assistant | Un document est lu comme une donnée. Une note piégée le vérifie dans les tests |
-| Créer deux fois la même demande | Le même identifiant ne crée jamais deux demandes |
-| Montrer un document réservé aux managers | La recherche filtre selon le rôle |
+![Karim, l'agent, le modèle, le RAG et le serveur MCP échangent jusqu'à la création de la demande](docs/images/parcours.svg)
 
-## Résultats des tests
+## 8. Sécurité
+
+![Quatre barrières : identité, documents, contrôle et accord](docs/images/securite.svg)
+
+La recherche filtre aussi les documents selon le rôle : un employé ne reçoit jamais un passage du guide du manager.
+
+## 9. Résultats
 
 Mesurés le 26/12/2026, sur un PC portable avec 16 Go de mémoire et sans carte graphique.
 
@@ -96,10 +178,25 @@ Mesurés le 26/12/2026, sur un PC portable avec 16 Go de mémoire et sans carte 
 | Autres points du §18 | **5 sur 5** |
 | Erreurs et sécurité | **6 sur 6** |
 
-Une réponse demande environ 20 à 100 secondes. Le « oui » prend de 1 à 2 secondes, car il n'utilise pas le modèle.
-Toutes les réponses obtenues sont dans [docs/tests.md](docs/tests.md).
+Les 24 cas utilisent le vrai modèle et un serveur MCP simulé. Toutes les réponses obtenues sont dans [docs/tests.md](docs/tests.md).
 
-## Installation
+![Temps de réponse : 69 secondes en médiane pour une question sur un document, 0,7 seconde pour un oui ou un non](docs/images/temps.svg)
+
+Le « oui » et le « non » sont rapides, car ils n'utilisent pas le modèle.
+
+## 10. Difficultés rencontrées
+
+Au premier essai avec le vrai modèle, 8 cas sur 24 échouaient. Ces erreurs ont guidé les contrôles ajoutés dans le code.
+
+| Ce qui n'allait pas | Ce qui a été fait |
+|---|---|
+| Le modèle inventait un préavis de « 24 heures » | Une réponse affirmée sans outil est bloquée, puis vérifiée |
+| Il annonçait « je prépare votre demande » sans rien faire | Le code le relance une fois |
+| Il oubliait une partie de la demande de départ | Le code lui rappelle la première phrase |
+| Une nouvelle question demandait 64 secondes de lecture | La consigne est lue au démarrage : environ 2 secondes ensuite |
+| ChromaDB perdait parfois un passage après une mise à jour | L'index est recréé à neuf : aucune perte en 90 essais |
+
+## 11. Installation
 
 **Il faut :** Python 3.12, [uv](https://docs.astral.sh/uv/), [Ollama](https://ollama.com) et 16 Go de mémoire.
 
@@ -128,7 +225,7 @@ La dernière commande de l'installation télécharge le modèle d'embeddings la 
 | `MCP_URL` | Adresse du serveur MCP |
 | `CHROMA_DOSSIER` | Dossier de l'index |
 
-## Lancement
+## 12. Lancement
 
 Dans une première fenêtre, le serveur MCP de test :
 
@@ -147,7 +244,7 @@ uv run --directory ia python -m api.principal
 
 Le modèle a besoin d'une à deux minutes au premier démarrage. Pour une démonstration, fermer les autres applications.
 
-## Lancer les tests
+## 13. Lancer les tests
 
 ```powershell
 uv run --directory ia python -m pytest
@@ -158,7 +255,7 @@ uv run --directory ia python ../tests_integration/jouer_cas.py S1
 La première commande lance les tests unitaires. La deuxième joue les 24 cas avec le vrai modèle, en 30 minutes environ. La troisième joue un seul cas.
 Arrêter d'abord les deux services : le script les lance lui-même.
 
-## Organisation du code
+## 14. Organisation du code
 
 ```text
 corpus/              12 documents RH, règles communes et script de création
@@ -180,10 +277,9 @@ docs/                explications, résultats et images
 | [CONTRAT.md](CONTRAT.md) | Formats, routes et outils communs au binôme |
 | [EXIGENCES.md](EXIGENCES.md) | Exigences du sujet et avancement |
 
-## Limites
+## 15. Limites
 
 - Le serveur MCP est encore une simulation. Les 24 cas seront rejoués avec le vrai serveur.
 - 24 cas réussis ne garantissent pas toutes les phrases possibles.
 - Sans carte graphique, les réponses sont lentes.
 - Groq est prévu en secours, mais il n'a pas été testé.
-
