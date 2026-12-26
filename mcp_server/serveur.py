@@ -217,7 +217,8 @@ def main() -> None:
     lire_secret()
     if not lire_chemin().exists():
         raise SystemExit("La base n'existe pas. Lancez d'abord : uv run python -m base.creer_base")
-    mcp.run(transport="http", host=ADRESSE, port=PORT)
+    # Chaque appel porte son jeton et se suffit à lui-même : aucune session à garder en mémoire.
+    mcp.run(transport="http", host=ADRESSE, port=PORT, stateless_http=True)
 
 
 if __name__ == "__main__":

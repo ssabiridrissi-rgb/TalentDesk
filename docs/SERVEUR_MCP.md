@@ -11,6 +11,8 @@ uv run python -m mcp_server.serveur
 
 `SECRET_JWT` doit contenir au moins 32 caractères dans `.env`, sinon le serveur refuse de démarrer.
 
+Pour lancer toute l'application d'un coup : `uv run python lancer.py`.
+
 ## Ce qui se passe quand Karim dit « oui »
 
 ```mermaid
