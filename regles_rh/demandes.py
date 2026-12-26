@@ -232,6 +232,18 @@ def trouver_demande(session: Session, demande_id: int) -> Demande:
     return demande
 
 
+def refuser_annulation(demande: Demande, aujourdhui: date) -> ErreurRH | None:
+    """Dit pourquoi une demande ne peut plus être annulée, ou None si c'est possible."""
+    if demande.statut not in STATUTS_ACTIFS:
+        return ErreurRH("DEMANDE_DEJA_TRAITEE", "Cette demande est déjà refusée ou annulée.")
+    if demande.statut == "validee":
+        if demande.type == "attestation":
+            return ErreurRH("NON_AUTORISE", "Cette attestation est déjà délivrée. Contactez le service RH.")
+        if demande.date_debut and demande.date_debut <= aujourdhui:
+            return ErreurRH("NON_AUTORISE", "La période a déjà commencé. Contactez le service RH.")
+    return None
+
+
 def annuler(session: Session, employe: Employe, demande_id: int, aujourdhui: date | None = None) -> Demande:
     """Annule une demande de l'employé et rend les jours déjà retirés du solde."""
     aujourdhui = aujourdhui or date.today()
@@ -239,13 +251,10 @@ def annuler(session: Session, employe: Employe, demande_id: int, aujourdhui: dat
     if demande.employe_id != employe.id:
         # Même message que pour un numéro inconnu : on ne révèle pas la demande d'un collègue.
         raise ErreurRH("INTROUVABLE", "Cette demande n'existe pas.")
-    if demande.statut not in STATUTS_ACTIFS:
-        raise ErreurRH("DEMANDE_DEJA_TRAITEE", "Cette demande est déjà refusée ou annulée.")
+    refus = refuser_annulation(demande, aujourdhui)
+    if refus:
+        raise refus
     if demande.statut == "validee":
-        if demande.type == "attestation":
-            raise ErreurRH("NON_AUTORISE", "Cette attestation est déjà délivrée. Contactez le service RH.")
-        if demande.date_debut and demande.date_debut <= aujourdhui:
-            raise ErreurRH("NON_AUTORISE", "La période a déjà commencé. Contactez le service RH.")
         if retire_du_solde(session, demande.type, demande.sous_type):
             lire_solde(session, employe.id).jours += demande.nombre_jours
     demande.statut = "annulee"
