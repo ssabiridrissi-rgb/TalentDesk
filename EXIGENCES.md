@@ -126,18 +126,18 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 | Frontend, backend et services d'IA séparés | tous | en cours |
 | `.env.example` fourni, aucun secret dans le dépôt | socle | fait |
 | Droits contrôlés pour chaque utilisateur et chaque outil | B2, B3 | à faire |
-| Un document importé n'est jamais une instruction (note piégée testée) | A2, A5 | fait côté agent (`ia/tests/test_agent.py`) |
+| Un document importé n'est jamais une instruction (note piégée testée) | A2, A5 | fait (`ia/tests/test_agent.py`, cas E5 de `docs/tests.md`) |
 
 ## Tests (§17 et §18)
 
 | Exigence | Lot | État |
 |---|---|---|
-| Les 10 requêtes du §17 | A5 | à faire |
-| Scénario 1 : semaine de congé de Karim | A5 | à faire |
-| Scénario 2 : formation de Nadia | A5 | à faire |
-| Scénario 3 : télétravail et congé de Mehdi | A5 | à faire |
-| Les 10 points du §18 | A5 | à faire |
-| Au moins 10 cas de test dans le rapport, avec le résultat obtenu | A5 | à faire |
+| Les 10 requêtes du §17 | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
+| Scénario 1 : semaine de congé de Karim | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
+| Scénario 2 : formation de Nadia | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
+| Scénario 3 : télétravail et congé de Mehdi | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
+| Les 10 points du §18 | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
+| Au moins 10 cas de test dans le rapport, avec le résultat obtenu | A5 | 24 cas prêts (`docs/tests.md`), rapport à écrire |
 
 ## Livrables (§19 et §20)
 
