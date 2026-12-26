@@ -187,12 +187,3 @@ docs/                explications, résultats et images
 - Sans carte graphique, les réponses sont lentes.
 - Groq est prévu en secours, mais il n'a pas été testé.
 
-## Ce qui reste à faire
-
-- [x] Corpus, RAG, agent et tests de la partie IA (Saad)
-- [ ] Base de données, serveur MCP et backend (Mohamed)
-- [ ] Interface : connexion, assistant, demandes, espace manager et RH (Mohamed)
-- [ ] Fusion, puis 24 cas rejoués avec les vrais services
-- [ ] Captures d'écran de l'application
-- [ ] Mini-rapport (Mohamed) : à compléter
-- [ ] Vidéo de démonstration : à compléter
