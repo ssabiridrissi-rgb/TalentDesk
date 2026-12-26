@@ -362,9 +362,18 @@ def test_une_question_sur_une_regle_utilise_le_prompt_expliquer(agent) -> None:
     recherche = appel("rechercher_documents", question="préavis pour une semaine de congé")
     reponse = agent.dire("Quel préavis ?", recherche, AIMessage("Il faut 15 jours [Source 1]."))
     prompt = agent.modele.recus[-1][-1].text
-    assert "Explique la règle" in prompt and "CDI" in prompt and "5 an(s)" in prompt
+    assert "« Quel préavis ? »" in prompt and "Explique la règle" in prompt and "CDI" in prompt and "5 an(s)" in prompt
     assert "en vigueur depuis le 1er septembre 2026" in reponse.reponse
     assert [source.version for source in reponse.sources] == [2]
+
+
+def test_la_recherche_utilise_aussi_la_phrase_de_l_employe(agent) -> None:
+    # Vraie erreur de Qwen : sa recherche ne parlait pas du nombre de jours.
+    recherche = appel("rechercher_documents", question="télétravail ancienneté droit")
+    question = "Selon la charte et mon ancienneté, ai-je droit à deux jours de télétravail par semaine ?"
+    agent.dire(question, recherche, AIMessage("Oui."))
+    prompt = agent.modele.recus[-1][-1].text
+    assert "section 2. Ancienneté minimale" in prompt and "section 3. Nombre de jours par semaine" in prompt
 
 
 def test_une_comparaison_utilise_le_prompt_comparer(agent) -> None:
@@ -472,15 +481,18 @@ def test_un_conge_d_un_jour_a_deux_dates() -> None:
 
 
 @pytest.mark.parametrize(
-    ("demande", "sections"),
+    ("demande", "codes", "sections"),
     [
-        ({"type": "conge", "sous_type": "annuel"}, ["5. Préavis à respecter"]),
-        ({"type": "conge", "sous_type": "exceptionnel"}, ["11. Congé exceptionnel"]),
-        ({"type": "conge", "sous_type": "sans_solde"}, ["12. Congé sans solde"]),
-        ({"type": "teletravail"}, ["2. Ancienneté minimale", "3. Nombre de jours par semaine"]),
-        ({"type": "attestation", "sous_type": "travail"}, ["3. Faire une demande"]),
+        ({"type": "conge", "sous_type": "annuel"}, [], ["5. Préavis à respecter"]),
+        ({"type": "conge", "sous_type": "annuel"}, ["SOLDE_INSUFFISANT"], ["6. Solde nécessaire"]),
+        ({"type": "conge", "sous_type": "annuel"}, ["CHEVAUCHEMENT"], ["7. Absence de chevauchement"]),
+        ({"type": "conge", "sous_type": "exceptionnel"}, [], ["11. Congé exceptionnel"]),
+        ({"type": "conge", "sous_type": "sans_solde"}, ["NON_ELIGIBLE"], ["12. Congé sans solde"]),
+        ({"type": "teletravail"}, [], ["2. Ancienneté minimale", "3. Nombre de jours par semaine"]),
+        ({"type": "formation"}, ["SESSION_COMPLETE"], ["5. Places disponibles"]),
+        ({"type": "attestation", "sous_type": "travail"}, [], ["3. Faire une demande"]),
     ],
 )
-def test_chaque_demande_cite_les_bonnes_regles(index, demande: dict, sections: list[str]) -> None:
-    passages = chercher_regles(DemandeRH(**demande), "employe")
+def test_chaque_demande_cite_les_bonnes_regles(index, demande: dict, codes: list[str], sections: list[str]) -> None:
+    passages = chercher_regles(DemandeRH(**demande), "employe", codes)
     assert [fragment.metadata["section"] for fragment, _score in passages] == sections

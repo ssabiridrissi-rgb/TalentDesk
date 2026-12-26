@@ -234,7 +234,27 @@ modele → outils → modele → réponse
 - L'agent garde seulement les passages proches du meilleur : environ 4 au lieu de 7, avec le bon passage dans 91 questions sur 94.
 - Une demande utilise un seul appel au modèle. Le « oui » et le « non » n'en utilisent aucun.
 
-Les temps mesurés sont dans le tableau du lot A5.
+Temps réels mesurés le 26/12/2026 par le service complet, sur le PC de Saad :
+
+| Phrase | Avant | Après |
+|---|---|---|
+| Karim : « Je veux être en congé du 5 au 9 avril… » | 132 s | 40 s |
+| « oui » | | 0,5 à 1,3 s |
+| Nadia : attestation de travail | | 24 s |
+| Télétravail selon la charte et l'ancienneté, réponse complète | 168 s | 84 s |
+| Différence entre deux congés | | 76 s |
+
+Ces temps changent beaucoup avec la mémoire libre. Quand Windows utilise le disque comme mémoire, tout devient 2 à 4 fois plus lent. Avant une démonstration, il faut fermer Docker, les navigateurs inutiles et les autres applications.
+
+**Modèle allégé, facultatif.** Qwen3.5 contient une partie pour lire les images, inutile ici. La retirer libère environ 0,9 Go. Les poids du texte sont les mêmes, et rien n'est téléchargé. Dans PowerShell :
+
+```powershell
+$poids = (ollama show qwen3.5:9b --modelfile | Select-String '^FROM').Line[0]
+"$poids`nTEMPLATE {{ .Prompt }}`nRENDERER qwen3.5`nPARSER qwen3.5" | Out-File -Encoding ascii Modelfile
+ollama create talentdesk-qwen3.5:9b -f Modelfile
+```
+
+Mettre ensuite `LLM_MODELE=talentdesk-qwen3.5:9b` dans le fichier `.env`.
 
 ### 5. Les fichiers importants
 
@@ -263,6 +283,8 @@ uv run --directory ia python -m api.principal
 - Une réponse reste lente sur ce PC. Un modèle plus petit serait plus rapide, mais moins fiable.
 - Le premier démarrage demande environ une minute de préchauffage. Une question posée avant attend plus longtemps.
 - Le modèle peut choisir un mauvais outil ou mal comprendre une phrase. Le récapitulatif montre toujours ce qui sera créé.
+- Le modèle oubliait un mot dans sa recherche et répondait « non précisé » à tort. Le code cherche donc aussi avec la phrase de l'employé.
+- Le modèle disait parfois « je ne trouve pas » sans avoir cherché. Dans ce cas, le code lance la recherche.
 - Le modèle peut mal résumer un passage. La source affichée permet de vérifier.
 - Serveur MCP arrêté : l'agent le dit et répond encore aux questions sur les documents.
 - Ollama arrêté : le service renvoie l'erreur `MODELE_INDISPONIBLE`.

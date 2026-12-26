@@ -20,6 +20,14 @@ REGLES_A_CITER = {
     "attestation": ["faire une demande d'attestation"],
 }
 
+# Règles à citer quand une demande est refusée pour une raison précise.
+REGLES_PAR_PROBLEME = {
+    "PREAVIS_NON_RESPECTE": "préavis à respecter pour poser un congé",
+    "SOLDE_INSUFFISANT": "solde nécessaire pour un congé annuel",
+    "CHEVAUCHEMENT": "congé : absence de chevauchement avec une autre demande",
+    "SESSION_COMPLETE": "formation : places disponibles dans une session",
+}
+
 
 @tool
 def rechercher_documents(question: str) -> str:
@@ -63,9 +71,12 @@ def chercher_passages(questions: list[str], role: str) -> list:
     return passages
 
 
-def chercher_regles(demande: DemandeRH, role: str) -> list:
-    """Trouve les sections à citer pour une demande."""
-    regles = REGLES_A_CITER.get(demande.sous_type or "") or REGLES_A_CITER.get(demande.type, REGLES_A_CITER["annuel"])
+def chercher_regles(demande: DemandeRH, role: str, codes: list[str]) -> list:
+    """Trouve les sections à citer : celles du problème trouvé, ou celles du type de demande."""
+    regles = [REGLES_PAR_PROBLEME[code] for code in codes if code in REGLES_PAR_PROBLEME]
+    # Les autres problèmes, comme l'ancienneté, sont expliqués dans les règles du type de demande.
+    if len(regles) < len(codes) or not codes:
+        regles += REGLES_A_CITER.get(demande.sous_type or "") or REGLES_A_CITER[demande.type]
     passages = []
     for regle in regles:
         passages += rechercher(regle, role, nombre=1)

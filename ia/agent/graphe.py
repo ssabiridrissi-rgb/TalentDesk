@@ -121,8 +121,9 @@ def tracer_recherche(nom: str, parametres: dict, passages: list) -> dict:
     return tracer(nom, parametres, {"ok": True, "donnees": {"passages": trouves}})
 
 
-async def lire_documents(appel: dict, sources: list[dict], traces: list[dict], contexte: Contexte) -> str:
+async def lire_documents(appel: dict, question: str, listes: dict[str, list], contexte: Contexte) -> str:
     """Cherche dans les documents et prépare le prompt « expliquer » ou « comparer »."""
+    sources, traces = listes["sources"], listes["traces"]
     nom, parametres = appel["name"], appel["args"]
     comparer = nom == "comparer_dispositifs"
     champs = ("premier", "deuxieme") if comparer else ("question",)
@@ -132,8 +133,11 @@ async def lire_documents(appel: dict, sources: list[dict], traces: list[dict], c
         traces.append(tracer(nom, parametres, {"ok": False, "erreur": erreur}))
         return message
 
-    questions = [str(parametres[champ]) for champ in champs]
-    passages = await asyncio.to_thread(chercher_passages, questions, contexte.role)
+    recherches = [str(parametres[champ]) for champ in champs]
+    if not comparer and question not in recherches:
+        # Le modèle oublie parfois un mot important : on cherche aussi avec la phrase de l'employé.
+        recherches.append(question)
+    passages = await asyncio.to_thread(chercher_passages, recherches, contexte.role)
     valeurs = {
         "contexte": construire_contexte(passages, debut=len(sources) + 1) or "Aucun passage trouvé.",
         "date_du_jour": ecrire_date(date.today()),
@@ -142,19 +146,20 @@ async def lire_documents(appel: dict, sources: list[dict], traces: list[dict], c
     sources += lister_sources(passages)
     traces.append(tracer_recherche(nom, parametres, passages))
     if comparer:
-        return COMPARER.format(premier=questions[0], deuxieme=questions[1], **valeurs)
-    return EXPLIQUER.format(question=questions[0], **valeurs)
+        return COMPARER.format(premier=recherches[0], deuxieme=recherches[1], **valeurs)
+    # Le modèle cherche avec ses mots, mais il répond à la vraie phrase de l'employé.
+    return EXPLIQUER.format(question=question, **valeurs)
 
 
-async def controler_demande(demande: DemandeRH, traces: list[dict], contexte: Contexte) -> tuple[dict, list[str]]:
+async def controler_demande(demande: DemandeRH, traces: list[dict], contexte: Contexte) -> tuple[dict, list[dict]]:
     """Demande au serveur de contrôler sans créer. Renvoie le calcul et la liste des problèmes."""
     parametres = demande.parametres()
     resultat = await appeler_outil(contexte.outils, OUTIL_CONTROLE, parametres)
     trace = tracer(OUTIL_CONTROLE, parametres, resultat)
     traces.append(trace)
     if not resultat["ok"]:
-        return {}, [resultat["erreur"]["message"]]
-    problemes = [anomalie["message"] for anomalie in resultat["donnees"]["anomalies"]]
+        return {}, [resultat["erreur"]]
+    problemes = resultat["donnees"]["anomalies"]
     trace["succes"] = not problemes
     return resultat["donnees"], problemes
 
@@ -185,22 +190,25 @@ async def preparer_demande(appel: dict, listes: dict[str, list], contexte: Conte
     calcul, problemes = await controler_demande(demande, listes["traces"], contexte)
     if not calcul:
         # Le contrôle n'a pas eu lieu : on ne donne aucune règle, pour que le modèle n'invente pas une autre raison.
-        listes["bilan"].append(f"Rien n'a été créé : {demande.ecrire()}. {problemes[0]}")
-        return f"Rien n'a été créé. Seule raison : {problemes[0]} Dis-le à l'employé et demande ce qui manque."
+        listes["bilan"].append(f"Rien n'a été créé : {demande.ecrire()}. {problemes[0]['message']}")
+        return (
+            f"Rien n'a été créé. Seule raison : {problemes[0]['message']} Dis-le à l'employé et demande ce qui manque."
+        )
     texte, dates = demande.ecrire(), [jour.isoformat() for jour in demande.dates]
     if demande.type == "formation":
         texte, dates = await decrire_session(demande, contexte)
-    passages = await asyncio.to_thread(chercher_regles, demande, contexte.role)
+    passages = await asyncio.to_thread(chercher_regles, demande, contexte.role, [p["code"] for p in problemes])
     numero = len(listes["sources"]) + 1
     listes["sources"] += lister_sources(passages)
     listes["traces"].append(
         tracer_recherche("rechercher_documents", {"question": f"règles : {demande.type}"}, passages)
     )
     if problemes:
-        listes["bilan"].append(f"Demande non conforme, rien n'a été créé : {texte}. {' '.join(problemes)}")
+        raisons = " ".join(probleme["message"] for probleme in problemes)
+        listes["bilan"].append(f"Demande non conforme, rien n'a été créé : {texte}. {raisons}")
         return RESUMER.format(
             demande=texte,
-            problemes=" ".join(problemes),
+            problemes=raisons,
             contexte=construire_contexte(passages, debut=numero),
             date_du_jour=ecrire_date(date.today()),
             **contexte.profil,
@@ -247,7 +255,7 @@ async def executer_outils(etat: Etat, runtime: Runtime[Contexte]) -> dict:
     for appel in etat["messages"][-1].tool_calls:
         corriger_annee(appel, question)
         if appel["name"] in OUTILS_DOCUMENTS:
-            texte = await lire_documents(appel, listes["sources"], listes["traces"], contexte)
+            texte = await lire_documents(appel, question, listes, contexte)
         elif appel["name"] == OUTIL_CREATION:
             texte = await preparer_demande(appel, listes, contexte)
         else:

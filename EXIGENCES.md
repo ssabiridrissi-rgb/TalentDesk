@@ -23,21 +23,21 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 
 | Exigence | Lot | État |
 |---|---|---|
-| Expliquer une politique en citant document, section et date d'effet | A1, A2 | à faire |
-| Adapter la réponse au type de contrat et à l'ancienneté | A2 | à faire |
-| Comparer deux dispositifs | A2 | à faire |
-| Transformer une phrase libre en demande structurée | A2 | à faire |
-| Relever les éléments non conformes avant soumission | A2, B2 | à faire |
+| Expliquer une politique en citant document, section et date d'effet | A1, A2 | fait (`ia/tests/test_agent.py`) |
+| Adapter la réponse au type de contrat et à l'ancienneté | A2 | fait (`ia/tests/test_agent.py`) |
+| Comparer deux dispositifs | A2 | fait (`ia/tests/test_agent.py`) |
+| Transformer une phrase libre en demande structurée | A2 | fait (`ia/tests/test_agent.py`) |
+| Relever les éléments non conformes avant soumission | A2, B2 | partie IA faite avec le serveur simulé |
 
 ## LangChain (§9)
 
 | Exigence | Lot | État |
 |---|---|---|
-| Trois Prompt Templates distincts : expliquer, comparer, résumer | A2 | à faire |
-| Prompts paramétrés par contrat, ancienneté et date du jour | A2 | à faire |
-| Réponse structurée : type, dates, nombre de jours, motif, validateur | A2 | à faire |
-| Contexte conservé : « Et si je repars un jour plus tôt ? » | A2 | à faire |
-| Modèle et clés réglés par variables d'environnement, Tool Calling vérifié | A2 | à faire |
+| Trois Prompt Templates distincts : expliquer, comparer, résumer | A2 | fait (`ia/tests/test_agent.py`) |
+| Prompts paramétrés par contrat, ancienneté et date du jour | A2 | fait (`ia/tests/test_agent.py`) |
+| Réponse structurée : type, dates, nombre de jours, motif, validateur | A2 | fait (`ia/tests/test_agent.py`) |
+| Contexte conservé : « Et si je repars un jour plus tôt ? » | A2 | fait (`ia/tests/test_agent.py`) |
+| Modèle et clés réglés par variables d'environnement, Tool Calling vérifié | A2 | fait pour Ollama ; Groq non testé |
 
 ## RAG (§10)
 
@@ -48,30 +48,30 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 | Découpage par disposition : règle, public visé et exceptions ensemble | A1 | fait (`ia/tests/test_rag.py`) |
 | Embeddings et indexation dans une base vectorielle | A1 | fait (`ia/tests/test_rag.py`) |
 | Recherche sémantique, sélection des passages, contexte | A1 | fait (`ia/tests/test_rag.py`) |
-| Réponse contextualisée avec affichage des sources | A2, A3 | à faire |
+| Réponse contextualisée avec affichage des sources | A2, A3 | partie IA faite, écran à faire |
 | Métadonnées : type, catégorie de personnel, date d'effet, version, section | A1, A4 | fait (`ia/tests/test_rag.py`) |
 | Versions concurrentes : seule la plus récente fait foi | A1 | fait (`ia/tests/test_rag.py`) |
-| Question sans réponse : le dire et orienter vers le service RH | A1, A2 | à faire |
-| Ajouter un document et mettre à jour l'index depuis l'interface | A1, A3 | en cours (fonctions prêtes, écran à faire) |
+| Question sans réponse : le dire et orienter vers le service RH | A1, A2 | fait (`ia/tests/test_agent.py`) |
+| Ajouter un document et mettre à jour l'index depuis l'interface | A1, A3 | en cours (route faite, écran à faire) |
 
 ## Agent (§11)
 
 | Exigence | Lot | État |
 |---|---|---|
-| Au moins quatre outils métier, en plus de la recherche documentaire | A2, B2 | à faire |
-| Comprendre l'intention, choisir et enchaîner les outils | A2 | à faire |
-| Un scénario complexe avec plusieurs outils et la base documentaire | A2 | à faire |
-| Demander des précisions si une information manque | A2 | à faire |
-| Confirmation avant soumission d'une demande ou inscription | A2, B4 | à faire |
+| Au moins quatre outils métier, en plus de la recherche documentaire | A2, B2 | partie IA faite avec le serveur simulé |
+| Comprendre l'intention, choisir et enchaîner les outils | A2 | fait (`ia/tests/test_agent.py`) |
+| Un scénario complexe avec plusieurs outils et la base documentaire | A2 | fait (`ia/tests/test_agent.py`) |
+| Demander des précisions si une information manque | A2 | fait (`ia/tests/test_agent.py`) |
+| Confirmation avant soumission d'une demande ou inscription | A2, B4 | partie IA faite avec le serveur simulé |
 | Confirmation avant annulation d'une demande | B4 | à faire |
 | Confirmation avant validation ou refus par le manager | B4 | à faire |
 | Confirmation avant remplacement d'une politique | A3 | à faire |
-| Erreur : solde insuffisant | A2, B2 | à faire |
-| Erreur : date de fin antérieure à la date de début | A2, B2 | à faire |
-| Erreur : chevauchement avec un congé existant | A2, B2 | à faire |
-| Erreur : session de formation complète | A2, B2 | à faire |
-| Erreur : préavis non respecté | A2, B2 | à faire |
-| Erreur : serveur MCP indisponible | A2 | à faire |
+| Erreur : solde insuffisant | A2, B2 | partie IA faite avec le serveur simulé |
+| Erreur : date de fin antérieure à la date de début | A2, B2 | partie IA faite avec le serveur simulé |
+| Erreur : chevauchement avec un congé existant | A2, B2 | partie IA faite avec le serveur simulé |
+| Erreur : session de formation complète | A2, B2 | partie IA faite avec le serveur simulé |
+| Erreur : préavis non respecté | A2, B2 | partie IA faite avec le serveur simulé |
+| Erreur : serveur MCP indisponible | A2 | fait (`ia/tests/test_agent.py`) |
 
 ## Serveur MCP (§12)
 
@@ -80,9 +80,9 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 | Serveur MCP personnalisé, distinct du client | B2 | à faire |
 | Au moins trois outils, dont deux de lecture et un d'écriture | B2 | à faire |
 | Outils et paramètres décrits, entrées validées, erreurs exploitables | B2 | à faire |
-| Client MCP qui découvre les outils et les donne à l'agent | A2 | à faire |
-| Identité et rôle issus de la session, jamais du modèle ni du message | A2, B2, B3 | à faire |
-| Serveur MCP réellement utilisé pendant l'exécution | A2, B2 | à faire |
+| Client MCP qui découvre les outils et les donne à l'agent | A2 | fait (`ia/tests/test_agent.py`) |
+| Identité et rôle issus de la session, jamais du modèle ni du message | A2, B2, B3 | partie IA faite avec le serveur simulé |
+| Serveur MCP réellement utilisé pendant l'exécution | A2, B2 | partie IA faite avec le serveur simulé |
 
 ## Backend (§13)
 
@@ -90,7 +90,7 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 |---|---|---|
 | Ressources : dossiers, formations, cycle de vie des demandes | B3 | à faire |
 | Règles côté serveur : solde, chevauchement, manager de l'équipe | B3 | à faire |
-| Aucun accès au dossier ou au salaire d'un collègue, même par l'agent | B2, B3, A2 | à faire |
+| Aucun accès au dossier ou au salaire d'un collègue, même par l'agent | B2, B3, A2 | partie IA faite avec le serveur simulé |
 | Authentification, utilisateurs, conversations, documents | B3 | à faire |
 | Validation des données, erreurs centralisées, Swagger | B3 | à faire |
 
@@ -103,7 +103,7 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 | Dossier et catalogue filtrable | B4 | à faire |
 | Espace manager avec commentaire | B4 | à faire |
 | Assistant : chat, historique, sources, outils et résultats | A3 | à faire |
-| Le raisonnement interne du modèle n'est jamais affiché | A2, A3 | à faire |
+| Le raisonnement interne du modèle n'est jamais affiché | A2, A3 | partie IA faite, écran à faire |
 | Connexion | B4 | à faire |
 | Documents : importation, liste, réindexation | A3 | à faire |
 | Chargement, confirmation et erreurs compréhensibles | A3, B4 | à faire |
@@ -126,7 +126,7 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 | Frontend, backend et services d'IA séparés | tous | en cours |
 | `.env.example` fourni, aucun secret dans le dépôt | socle | fait |
 | Droits contrôlés pour chaque utilisateur et chaque outil | B2, B3 | à faire |
-| Un document importé n'est jamais une instruction (note piégée testée) | A2, A5 | à faire |
+| Un document importé n'est jamais une instruction (note piégée testée) | A2, A5 | fait côté agent (`ia/tests/test_agent.py`) |
 
 ## Tests (§17 et §18)
 
