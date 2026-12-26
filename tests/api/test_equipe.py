@@ -62,13 +62,11 @@ def test_les_collegues_deja_absents_sont_signales(connecter):
     ]
 
 
-def test_le_teletravail_n_est_pas_une_absence(karim, salma):
-    conge = karim.get("/api/demandes", params={"type": "teletravail"}).json()["demandes"][0]
-    jour = conge["dates"][0]
-    # Omar demande le même jour que le télétravail de Karim : Karim n'est pas absent.
-    assert jour
-    for demande in a_decider(salma):
-        assert "Karim Alaoui" not in [absent["nom"] for absent in demande["absents"]]
+def test_le_teletravail_n_est_pas_une_absence(karim, connecter, salma):
+    jour = karim.get("/api/demandes", params={"type": "teletravail"}).json()["demandes"][0]["dates"][0]
+    conge = {"type": "conge", "sous_type": "annuel", "dates": [jour, jour]}
+    numero = connecter("nadia").post("/api/demandes", json=conge).json()["demande"]["id"]
+    assert next(demande for demande in a_decider(salma) if demande["id"] == numero)["absents"] == []
 
 
 def test_le_manager_ne_recoit_aucune_donnee_confidentielle(salma, base):

@@ -8,16 +8,16 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 
 | Exigence | Lot | État |
 |---|---|---|
-| Consulter ses informations contractuelles et ses soldes | B3, B4 | à faire |
+| Consulter ses informations contractuelles et ses soldes | B3, B4 | en cours (routes faites, écran à faire) |
 | Estimer les jours décomptés par une absence | B2, B4 | à faire |
-| Soumettre une demande de congé et suivre sa validation | B3, B4 | à faire |
-| Demander des jours de télétravail selon la politique | B3, B4 | à faire |
+| Soumettre une demande de congé et suivre sa validation | B3, B4 | en cours (routes faites, écran à faire) |
+| Demander des jours de télétravail selon la politique | B3, B4 | en cours (routes faites, écran à faire) |
 | Rechercher une session de formation selon plusieurs critères | B2, B4 | à faire |
-| Demander une inscription à une session avec des places | B3, B4 | à faire |
-| Demander une attestation de travail ou de salaire | B3, B4 | à faire |
-| Valider ou refuser avec commentaire et historique | B3, B4 | à faire |
-| Le RH gère dossiers, sessions, comptes et documents, et lit le journal | B3, B4, A3 | à faire |
-| Le manager ne voit pas les données contractuelles confidentielles | B3 | à faire |
+| Demander une inscription à une session avec des places | B3, B4 | en cours (routes faites, écran à faire) |
+| Demander une attestation de travail ou de salaire | B3, B4 | en cours (routes faites, écran à faire) |
+| Valider ou refuser avec commentaire et historique | B3, B4 | en cours (routes faites, écran à faire) |
+| Le RH gère dossiers, sessions, comptes et documents, et lit le journal | B3, B4, A3 | en cours (routes faites, écran à faire) |
+| Le manager ne voit pas les données contractuelles confidentielles | B3 | fait (`tests/api/test_equipe.py`) |
 
 ## Intelligence artificielle (§8)
 
@@ -88,11 +88,11 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 
 | Exigence | Lot | État |
 |---|---|---|
-| Ressources : dossiers, formations, cycle de vie des demandes | B3 | à faire |
-| Règles côté serveur : solde, chevauchement, manager de l'équipe | B3 | à faire |
+| Ressources : dossiers, formations, cycle de vie des demandes | B3 | fait (`tests/api/test_employe.py`) |
+| Règles côté serveur : solde, chevauchement, manager de l'équipe | B3 | fait (`tests/api/test_equipe.py`, `tests/test_demandes.py`) |
 | Aucun accès au dossier ou au salaire d'un collègue, même par l'agent | B2, B3, A2 | partie IA faite avec le serveur simulé |
-| Authentification, utilisateurs, conversations, documents | B3 | à faire |
-| Validation des données, erreurs centralisées, Swagger | B3 | à faire |
+| Authentification, utilisateurs, conversations, documents | B3 | fait (`tests/api`) |
+| Validation des données, erreurs centralisées, Swagger | B3 | fait (`tests/api/test_connexion.py`) |
 
 ## Interface (§14)
 

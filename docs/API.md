@@ -114,6 +114,7 @@ sont ceux du service IA.
 
 - `duree_ms` est `null` après un clic sur « Confirmer » ou « Annuler » : le modèle n'est pas utilisé.
 - Un « oui » écrit dans le chat confirme aussi la demande. Après chaque réponse, relire la conversation pour mettre à jour `confirmation_etat`.
+- `outils` ne contient que les nouveaux outils : après un « oui », seulement `creer_demande_rh`.
 - Si l'assistant est en panne, rien n'est enregistré : l'interface garde le texte pour pouvoir le renvoyer.
 - Sans `apres`, l'activité renvoie les 50 derniers appels. Les appels sont toujours du plus ancien au plus récent.
 

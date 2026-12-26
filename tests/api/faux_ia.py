@@ -128,7 +128,14 @@ def message(entree: dict, authorization: str = Header("")):
 
 
 def conclure(conversation: str, accepte: bool) -> dict:
-    EN_ATTENTE.pop(conversation)
+    demande = EN_ATTENTE.pop(conversation)
+    if "suite" in demande:
+        # Deux demandes dans la même phrase : elles se confirment l'une après l'autre.
+        EN_ATTENTE[conversation] = suite = demande["suite"]
+        outils = [LECTURE, CONTROLE, CREATION] if accepte else [LECTURE, CONTROLE]
+        return repondre("Et la deuxième demande ?", [SOURCE], outils, suite)
+    if demande.get("deuxieme"):
+        return repondre("Deux demandes créées.", [SOURCE], [LECTURE, CONTROLE, CREATION, CREATION])
     if accepte:
         return repondre("Demande DEM-0021 créée.", [SOURCE], [LECTURE, CONTROLE, CREATION])
     return repondre("Demande annulée, rien n'a été créé.", [SOURCE], [LECTURE, CONTROLE])

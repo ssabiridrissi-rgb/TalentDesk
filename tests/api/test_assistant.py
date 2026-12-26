@@ -77,6 +77,18 @@ def test_oui_ou_non_ecrit_dans_le_chat(karim, ia):
         assert lire(karim, conversation)[1]["confirmation_etat"] == etat, texte
 
 
+def test_deux_demandes_confirmees_l_une_apres_l_autre(karim, ia, base):
+    premiere = dire(karim, CONGE).json()
+    conversation = premiere["conversation_id"]
+    ia.EN_ATTENTE[conversation]["suite"] = {**ia.EN_ATTENTE[conversation], "id": "deux", "deuxieme": True}
+    suite = cliquer(karim, conversation, premiere["message"]["confirmation"]["id"], True).json()["message"]
+    assert (suite["confirmation"]["id"], suite["confirmation_etat"]) == ("deux", "en_attente")
+    fin = cliquer(karim, conversation, "deux", True).json()["message"]
+    assert fin["outils"] == [ia.CREATION]
+    assert outils_du_journal(base).count("creer_demande_rh") == 2
+    assert outils_du_journal(base).count("verifier_demande_rh") == 1
+
+
 def test_une_confirmation_perdue_par_le_service_ia_n_est_plus_proposee(karim, ia):
     premiere = dire(karim, CONGE).json()
     ia.EN_ATTENTE.clear()
