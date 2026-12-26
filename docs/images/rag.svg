@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1224 484" width="1224" height="484" role="img" aria-label="Pipeline RAG : préparation des documents puis réponse à une question" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>Pipeline RAG : préparation des documents puis réponse à une question</title>
+<defs><marker id="m-bleu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d55a8"/></marker><marker id="m-ambre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker><marker id="m-vert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6b45"/></marker><marker id="m-rouge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a93412"/></marker><marker id="m-gris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#586079"/></marker></defs>
+<rect width="1224" height="484" rx="14" fill="#f2f3f8"/>
+<text x="40" y="48" font-size="25" fill="#1b2233" font-weight="700" text-anchor="start">Le RAG : chercher dans les documents avant de répondre</text>
+<text x="40" y="92" font-size="18" fill="#1f6b45" font-weight="700" text-anchor="start">Une seule fois : préparer les documents</text>
+<rect x="40" y="112" width="200" height="104" rx="9" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2"/>
+<text x="140.0" y="149.0" font-size="19" fill="#1f6b45" font-weight="700" text-anchor="middle">Extraction</text>
+<text x="140.0" y="171.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">lire PDF, Word</text>
+<text x="140.0" y="192.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">et texte</text>
+<path d="M242 164H272" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<rect x="276" y="112" width="200" height="104" rx="9" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2"/>
+<text x="376.0" y="149.0" font-size="19" fill="#1f6b45" font-weight="700" text-anchor="middle">Nettoyage</text>
+<text x="376.0" y="171.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">retirer les pieds</text>
+<text x="376.0" y="192.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">de page</text>
+<path d="M478 164H508" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<rect x="512" y="112" width="200" height="104" rx="9" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2"/>
+<text x="612.0" y="149.0" font-size="19" fill="#1f6b45" font-weight="700" text-anchor="middle">Découpage</text>
+<text x="612.0" y="171.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">une règle et ses</text>
+<text x="612.0" y="192.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">exceptions ensemble</text>
+<path d="M714 164H744" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<rect x="748" y="112" width="200" height="104" rx="9" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2"/>
+<text x="848.0" y="149.0" font-size="19" fill="#1f6b45" font-weight="700" text-anchor="middle">Embeddings</text>
+<text x="848.0" y="171.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">le sens devient</text>
+<text x="848.0" y="192.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">384 nombres</text>
+<path d="M950 164H980" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)"/>
+<rect x="984" y="112" width="200" height="104" rx="9" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2"/>
+<text x="1084.0" y="149.0" font-size="19" fill="#1f6b45" font-weight="700" text-anchor="middle">Index</text>
+<text x="1084.0" y="171.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">99 fragments</text>
+<text x="1084.0" y="192.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">dans ChromaDB</text>
+<text x="40" y="282" font-size="18" fill="#1d55a8" font-weight="700" text-anchor="start">À chaque question : trouver la bonne règle</text>
+<rect x="40" y="302" width="200" height="104" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="140.0" y="339.0" font-size="19" fill="#1d55a8" font-weight="700" text-anchor="middle">Question</text>
+<text x="140.0" y="361.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">« Quel préavis pour</text>
+<text x="140.0" y="382.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">une semaine ? »</text>
+<path d="M242 354H272" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="276" y="302" width="200" height="104" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="376.0" y="339.0" font-size="19" fill="#1d55a8" font-weight="700" text-anchor="middle">Recherche</text>
+<text x="376.0" y="361.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">comparer le sens,</text>
+<text x="376.0" y="382.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">version en vigueur</text>
+<path d="M478 354H508" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="512" y="302" width="200" height="104" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="612.0" y="339.0" font-size="19" fill="#1d55a8" font-weight="700" text-anchor="middle">Passages</text>
+<text x="612.0" y="361.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">7 au maximum,</text>
+<text x="612.0" y="382.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">les plus proches</text>
+<path d="M714 354H744" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="748" y="302" width="200" height="104" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="848.0" y="339.0" font-size="19" fill="#1d55a8" font-weight="700" text-anchor="middle">Qwen3.5</text>
+<text x="848.0" y="361.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">lit seulement</text>
+<text x="848.0" y="382.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">ces passages</text>
+<path d="M950 354H980" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<rect x="984" y="302" width="200" height="104" rx="9" fill="#e7edf9" stroke="#1d55a8" stroke-width="2"/>
+<text x="1084.0" y="339.0" font-size="19" fill="#1d55a8" font-weight="700" text-anchor="middle">Réponse</text>
+<text x="1084.0" y="361.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">« 15 jours »</text>
+<text x="1084.0" y="382.0" font-size="15.5" fill="#1b2233" font-weight="400" text-anchor="middle">avec sa source</text>
+<path d="M1084 218V250H452V298" fill="none" stroke="#1f6b45" stroke-width="2.2" marker-end="url(#m-vert)" stroke-dasharray="6 5" />
+<text x="40" y="452" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Source citée : Politique de congés, section 5. Préavis à respecter, en vigueur depuis le 1er septembre 2026</text>
+
+</svg>

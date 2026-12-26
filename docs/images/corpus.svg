@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1224 472" width="1224" height="472" role="img" aria-label="Douze documents en quatre familles, 99 fragments, une ancienne version écartée" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>Douze documents en quatre familles, 99 fragments, une ancienne version écartée</title>
+<defs><marker id="m-bleu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d55a8"/></marker><marker id="m-ambre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker><marker id="m-vert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6b45"/></marker><marker id="m-rouge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a93412"/></marker><marker id="m-gris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#586079"/></marker></defs>
+<rect width="1224" height="472" rx="14" fill="#f2f3f8"/>
+<text x="40" y="48" font-size="25" fill="#1b2233" font-weight="700" text-anchor="start">Les 12 documents que l’assistant peut lire</text>
+<text x="40" y="76" font-size="16.5" fill="#586079" font-weight="400" text-anchor="start">Un carré représente un fragment de l’index. Il y en a 99.</text>
+<rect x="40" y="98" width="274" height="268" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
+<text x="58" y="130" font-size="20" fill="#1d55a8" font-weight="700" text-anchor="start">Politiques</text>
+<text x="58" y="162" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Politique de congés, version 2</text>
+<rect x="58" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="76" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="94" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="112" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="130" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="148" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="166" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="184" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="202" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="220" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="238" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="256" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="274" y="173" width="14" height="14" rx="3" fill="#1d55a8" />
+<text x="58" y="230" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Charte de télétravail</text>
+<rect x="58" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="76" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="94" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="112" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="130" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="148" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="166" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="184" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="202" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="220" y="241" width="14" height="14" rx="3" fill="#1d55a8" />
+<text x="58" y="298" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Politique de formation</text>
+<rect x="58" y="309" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="76" y="309" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="94" y="309" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="112" y="309" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="130" y="309" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="148" y="309" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="166" y="309" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="184" y="309" width="14" height="14" rx="3" fill="#1d55a8" />
+<rect x="330" y="98" width="274" height="268" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
+<text x="348" y="130" font-size="20" fill="#1f6b45" font-weight="700" text-anchor="start">Règles</text>
+<text x="348" y="162" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Règlement intérieur</text>
+<rect x="348" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="366" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="384" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="402" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="420" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="438" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="456" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="474" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="492" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="510" y="173" width="14" height="14" rx="3" fill="#1f6b45" />
+<text x="348" y="230" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Code de conduite</text>
+<rect x="348" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="366" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="384" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="402" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="420" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="438" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="456" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="474" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="492" y="241" width="14" height="14" rx="3" fill="#1f6b45" />
+<text x="348" y="298" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Protection des données</text>
+<rect x="348" y="309" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="366" y="309" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="384" y="309" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="402" y="309" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="420" y="309" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="438" y="309" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="456" y="309" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="474" y="309" width="14" height="14" rx="3" fill="#1f6b45" />
+<rect x="620" y="98" width="274" height="268" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
+<text x="638" y="130" font-size="20" fill="#8a5a00" font-weight="700" text-anchor="start">Procédures</text>
+<text x="638" y="162" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Remboursement des frais</text>
+<rect x="638" y="173" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="656" y="173" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="674" y="173" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="692" y="173" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="710" y="173" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="728" y="173" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="746" y="173" width="14" height="14" rx="3" fill="#8a5a00" />
+<text x="638" y="230" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Demande d&#x27;attestation</text>
+<rect x="638" y="241" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="656" y="241" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="674" y="241" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="692" y="241" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="710" y="241" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="728" y="241" width="14" height="14" rx="3" fill="#8a5a00" />
+<text x="638" y="298" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Entretien annuel</text>
+<rect x="638" y="309" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="656" y="309" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="674" y="309" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="692" y="309" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="710" y="309" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="728" y="309" width="14" height="14" rx="3" fill="#8a5a00" />
+<rect x="910" y="98" width="274" height="268" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
+<text x="928" y="130" font-size="20" fill="#1b2233" font-weight="700" text-anchor="start">Guides</text>
+<text x="928" y="162" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">FAQ RH</text>
+<rect x="928" y="173" width="14" height="14" rx="3" fill="#586079" />
+<rect x="946" y="173" width="14" height="14" rx="3" fill="#586079" />
+<rect x="964" y="173" width="14" height="14" rx="3" fill="#586079" />
+<rect x="982" y="173" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1000" y="173" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1018" y="173" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1036" y="173" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1054" y="173" width="14" height="14" rx="3" fill="#586079" />
+<text x="928" y="230" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Livret d&#x27;accueil</text>
+<rect x="928" y="241" width="14" height="14" rx="3" fill="#586079" />
+<rect x="946" y="241" width="14" height="14" rx="3" fill="#586079" />
+<rect x="964" y="241" width="14" height="14" rx="3" fill="#586079" />
+<rect x="982" y="241" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1000" y="241" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1018" y="241" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1036" y="241" width="14" height="14" rx="3" fill="#586079" />
+<text x="928" y="298" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Guide du manager</text>
+<rect x="928" y="309" width="14" height="14" rx="3" fill="#586079" />
+<rect x="946" y="309" width="14" height="14" rx="3" fill="#586079" />
+<rect x="964" y="309" width="14" height="14" rx="3" fill="#586079" />
+<rect x="982" y="309" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1000" y="309" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1018" y="309" width="14" height="14" rx="3" fill="#586079" />
+<rect x="1036" y="309" width="14" height="14" rx="3" fill="#586079" />
+<rect x="40" y="384" width="1144" height="64" rx="10" fill="#fbe8e1" stroke="#a93412" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="60" y="411" font-size="17" fill="#a93412" font-weight="700" text-anchor="start">Écartée : Politique de congés, version 1</text>
+<text x="60" y="434" font-size="16" fill="#1b2233" font-weight="400" text-anchor="start">Elle annonce 10 jours de préavis. La version 2 la remplace, donc elle n’entre jamais dans l’index.</text>
+
+</svg>

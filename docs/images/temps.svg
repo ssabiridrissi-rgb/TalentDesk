@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1224 450" width="1224" height="450" role="img" aria-label="Temps de réponse mesurés par type de demande" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>Temps de réponse mesurés par type de demande</title>
+<defs><marker id="m-bleu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d55a8"/></marker><marker id="m-ambre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker><marker id="m-vert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6b45"/></marker><marker id="m-rouge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a93412"/></marker><marker id="m-gris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#586079"/></marker></defs>
+<rect width="1224" height="450" rx="14" fill="#f2f3f8"/>
+<text x="40" y="48" font-size="25" fill="#1b2233" font-weight="700" text-anchor="start">Le temps se joue dans le modèle, pas dans la confirmation</text>
+<text x="40" y="76" font-size="16.5" fill="#586079" font-weight="400" text-anchor="start">Un point représente une réponse mesurée (40 réponses). Le trait montre la médiane.</text>
+<path d="M320.0 100L320.0 404" stroke="#d5d8e3" stroke-width="1.5" fill="none"/>
+<text x="320.0" y="428" font-size="15" fill="#586079" font-weight="400" text-anchor="middle">0 s</text>
+<path d="M484.0 100L484.0 404" stroke="#d5d8e3" stroke-width="1.5" fill="none"/>
+<text x="484.0" y="428" font-size="15" fill="#586079" font-weight="400" text-anchor="middle">20 s</text>
+<path d="M648.0 100L648.0 404" stroke="#d5d8e3" stroke-width="1.5" fill="none"/>
+<text x="648.0" y="428" font-size="15" fill="#586079" font-weight="400" text-anchor="middle">40 s</text>
+<path d="M812.0 100L812.0 404" stroke="#d5d8e3" stroke-width="1.5" fill="none"/>
+<text x="812.0" y="428" font-size="15" fill="#586079" font-weight="400" text-anchor="middle">60 s</text>
+<path d="M976.0 100L976.0 404" stroke="#d5d8e3" stroke-width="1.5" fill="none"/>
+<text x="976.0" y="428" font-size="15" fill="#586079" font-weight="400" text-anchor="middle">80 s</text>
+<path d="M1140.0 100L1140.0 404" stroke="#d5d8e3" stroke-width="1.5" fill="none"/>
+<text x="1140.0" y="428" font-size="15" fill="#586079" font-weight="400" text-anchor="middle">100 s</text>
+<text x="40" y="138" font-size="17.5" fill="#1b2233" font-weight="700" text-anchor="start">Question sur un document</text>
+<circle cx="733.3" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="887.4" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="1129.3" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="917.8" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="962.9" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="1017.0" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="510.2" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="579.1" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="864.5" cy="132" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<path d="M887.4399999999999 115L887.4399999999999 149" stroke="#1b2233" stroke-width="3" fill="none"/>
+<text x="1184" y="138" font-size="17" fill="#1b2233" font-weight="700" text-anchor="end">69 s</text>
+<text x="40" y="198" font-size="17.5" fill="#1b2233" font-weight="700" text-anchor="start">Dossier ou formations</text>
+<circle cx="536.5" cy="192" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="684.9" cy="192" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="731.6" cy="192" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="763.6" cy="192" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="527.5" cy="192" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="666.9" cy="192" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="575.0" cy="192" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<path d="M666.8599999999999 175L666.8599999999999 209" stroke="#1b2233" stroke-width="3" fill="none"/>
+<text x="1184" y="198" font-size="17" fill="#1b2233" font-weight="700" text-anchor="end">42 s</text>
+<text x="40" y="258" font-size="17.5" fill="#1b2233" font-weight="700" text-anchor="start">Préparer une demande</text>
+<circle cx="608.6" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="598.0" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="783.3" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="1042.4" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="764.4" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="478.3" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="781.7" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="502.9" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="530.7" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="562.7" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="896.5" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="713.6" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="542.2" cy="252" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<path d="M608.64 235L608.64 269" stroke="#1b2233" stroke-width="3" fill="none"/>
+<text x="1184" y="258" font-size="17" fill="#1b2233" font-weight="700" text-anchor="end">35 s</text>
+<text x="40" y="318" font-size="17.5" fill="#1b2233" font-weight="700" text-anchor="start">Sans outil</text>
+<circle cx="435.6" cy="312" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="492.2" cy="312" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<path d="M463.90999999999997 295L463.90999999999997 329" stroke="#1b2233" stroke-width="3" fill="none"/>
+<text x="1184" y="318" font-size="17" fill="#1b2233" font-weight="700" text-anchor="end">18 s</text>
+<text x="40" y="378" font-size="17.5" fill="#1b2233" font-weight="700" text-anchor="start">« Oui » ou « non »</text>
+<circle cx="338.9" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="335.6" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="322.5" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="325.7" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="325.7" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="324.9" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="332.3" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="321.6" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<circle cx="321.6" cy="372" r="7" fill="#1d55a8" fill-opacity=".72" stroke="#f2f3f8" stroke-width="1.5"/>
+<path d="M325.74 355L325.74 389" stroke="#1b2233" stroke-width="3" fill="none"/>
+<text x="1184" y="378" font-size="17" fill="#1b2233" font-weight="700" text-anchor="end">0,7 s</text>
+<text x="1184" y="100" font-size="15" fill="#586079" font-weight="400" text-anchor="end">médiane</text>
+
+</svg>

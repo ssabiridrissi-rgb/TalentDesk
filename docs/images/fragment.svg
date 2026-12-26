@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1224 488" width="1224" height="488" role="img" aria-label="Contenu d’un fragment : règle, public visé, exception et métadonnées" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>Contenu d’un fragment : règle, public visé, exception et métadonnées</title>
+<defs><marker id="m-bleu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d55a8"/></marker><marker id="m-ambre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker><marker id="m-vert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6b45"/></marker><marker id="m-rouge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a93412"/></marker><marker id="m-gris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#586079"/></marker></defs>
+<rect width="1224" height="488" rx="14" fill="#f2f3f8"/>
+<text x="40" y="48" font-size="25" fill="#1b2233" font-weight="700" text-anchor="start">Un fragment : une règle complète avec sa carte d’identité</text>
+<rect x="40" y="78" width="690" height="350" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
+<text x="66" y="116" font-size="21" fill="#1b2233" font-weight="700" text-anchor="start">5. Préavis à respecter</text>
+<rect x="60" y="136" width="650" height="122" rx="7" fill="#e7edf9" />
+<rect x="60" y="136" width="7" height="122" rx="3" fill="#1d55a8" />
+<text x="84" y="163" font-size="17" fill="#1d55a8" font-weight="700" text-anchor="start">Règle</text>
+<text x="84" y="187" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">3 jours calendaires pour un congé de moins de 5 jours décomptés.</text>
+<text x="84" y="211" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">15 jours calendaires pour 5 jours décomptés ou plus,</text>
+<text x="84" y="235" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">par exemple une semaine complète.</text>
+<rect x="60" y="268" width="650" height="64" rx="7" fill="#e2f3e9" />
+<rect x="60" y="268" width="7" height="64" rx="3" fill="#1f6b45" />
+<text x="84" y="295" font-size="17" fill="#1f6b45" font-weight="700" text-anchor="start">Public visé</text>
+<text x="84" y="319" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Tous les salariés, congé annuel et congé sans solde.</text>
+<rect x="60" y="342" width="650" height="66" rx="7" fill="#fbe8e1" />
+<rect x="60" y="342" width="7" height="66" rx="3" fill="#a93412" />
+<text x="84" y="369" font-size="17" fill="#a93412" font-weight="700" text-anchor="start">Exception</text>
+<text x="84" y="393" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Le congé exceptionnel n’a pas de préavis.</text>
+<rect x="780" y="78" width="404" height="350" rx="10" fill="#1b2233" />
+<text x="806" y="116" font-size="21" fill="#fff" font-weight="700" text-anchor="start">Métadonnées</text>
+<text x="806" y="156" font-size="16" fill="#b9c6e4" font-weight="400" text-anchor="start">Document</text>
+<text x="930" y="156" font-size="17" fill="#fff" font-weight="700" text-anchor="start">Politique de congés</text>
+<text x="806" y="195" font-size="16" fill="#b9c6e4" font-weight="400" text-anchor="start">Section</text>
+<text x="930" y="195" font-size="17" fill="#fff" font-weight="700" text-anchor="start">5. Préavis à respecter</text>
+<text x="806" y="234" font-size="16" fill="#b9c6e4" font-weight="400" text-anchor="start">Version</text>
+<text x="930" y="234" font-size="17" fill="#fff" font-weight="700" text-anchor="start">2</text>
+<text x="806" y="273" font-size="16" fill="#b9c6e4" font-weight="400" text-anchor="start">Date d&#x27;effet</text>
+<text x="930" y="273" font-size="17" fill="#fff" font-weight="700" text-anchor="start">1er septembre 2026</text>
+<text x="806" y="312" font-size="16" fill="#b9c6e4" font-weight="400" text-anchor="start">Type</text>
+<text x="930" y="312" font-size="17" fill="#fff" font-weight="700" text-anchor="start">politique</text>
+<text x="806" y="351" font-size="16" fill="#b9c6e4" font-weight="400" text-anchor="start">Personnel</text>
+<text x="930" y="351" font-size="17" fill="#fff" font-weight="700" text-anchor="start">tous</text>
+<text x="806" y="390" font-size="16" fill="#b9c6e4" font-weight="400" text-anchor="start">Code</text>
+<text x="930" y="390" font-size="17" fill="#fff" font-weight="700" text-anchor="start">POL-CONGES</text>
+<path d="M732 253H776" fill="none" stroke="#1d55a8" stroke-width="2.2" marker-end="url(#m-bleu)"/>
+<text x="40" y="464" font-size="15.5" fill="#586079" font-weight="400" text-anchor="start">La règle est résumée ici. Dans l’index, le texte du document est gardé en entier.</text>
+
+</svg>

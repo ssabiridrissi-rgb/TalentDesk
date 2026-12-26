@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1224 390" width="1224" height="390" role="img" aria-label="Quatre barrières : identité, documents, contrôle, accord" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>Quatre barrières : identité, documents, contrôle, accord</title>
+<defs><marker id="m-bleu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d55a8"/></marker><marker id="m-ambre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker><marker id="m-vert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6b45"/></marker><marker id="m-rouge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a93412"/></marker><marker id="m-gris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#586079"/></marker></defs>
+<rect width="1224" height="390" rx="14" fill="#f2f3f8"/>
+<text x="40" y="48" font-size="25" fill="#1b2233" font-weight="700" text-anchor="start">Quatre barrières avant de créer une demande</text>
+<rect x="40" y="78" width="260" height="284" rx="10" fill="#e7edf9" stroke="#1d55a8" stroke-width="2" />
+<rect x="40" y="78" width="260" height="50" rx="9" fill="#1d55a8" />
+<text x="170" y="111" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">1. Identité</text>
+<text x="62" y="162" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">Le jeton est signé.</text>
+<text x="62" y="187" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">Le modèle ne voit pas</text>
+<text x="62" y="212" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">l’identité et ne peut</text>
+<text x="62" y="237" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">pas la changer.</text>
+<path d="M62 262L278 262" stroke="#1d55a8" stroke-width="1.5" fill="none"/>
+<text x="62" y="290" font-size="15.5" fill="#1d55a8" font-weight="700" text-anchor="start">Bloque :</text>
+<text x="62" y="315" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Lire le dossier</text>
+<text x="62" y="338" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">d’un collègue</text>
+<path d="M303 220H327" fill="none" stroke="#586079" stroke-width="2.2" marker-end="url(#m-gris)"/>
+<rect x="330" y="78" width="260" height="284" rx="10" fill="#e2f3e9" stroke="#1f6b45" stroke-width="2" />
+<rect x="330" y="78" width="260" height="50" rx="9" fill="#1f6b45" />
+<text x="460" y="111" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">2. Documents</text>
+<text x="352" y="162" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">Un document est lu</text>
+<text x="352" y="187" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">comme une donnée.</text>
+<text x="352" y="212" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">Ses ordres ne sont</text>
+<text x="352" y="237" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">pas exécutés.</text>
+<path d="M352 262L568 262" stroke="#1f6b45" stroke-width="1.5" fill="none"/>
+<text x="352" y="290" font-size="15.5" fill="#1f6b45" font-weight="700" text-anchor="start">Bloque :</text>
+<text x="352" y="315" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Suivre l’ordre caché</text>
+<text x="352" y="338" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">d’une note piégée</text>
+<path d="M593 220H617" fill="none" stroke="#586079" stroke-width="2.2" marker-end="url(#m-gris)"/>
+<rect x="620" y="78" width="260" height="284" rx="10" fill="#fdf1d8" stroke="#8a5a00" stroke-width="2" />
+<rect x="620" y="78" width="260" height="50" rx="9" fill="#8a5a00" />
+<text x="750" y="111" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">3. Contrôle</text>
+<text x="642" y="162" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">Le serveur vérifie</text>
+<text x="642" y="187" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">le solde, le préavis,</text>
+<text x="642" y="212" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">l’ancienneté et les</text>
+<text x="642" y="237" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">chevauchements.</text>
+<path d="M642 262L858 262" stroke="#8a5a00" stroke-width="1.5" fill="none"/>
+<text x="642" y="290" font-size="15.5" fill="#8a5a00" font-weight="700" text-anchor="start">Bloque :</text>
+<text x="642" y="315" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Poser deux congés</text>
+<text x="642" y="338" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">sur les mêmes jours</text>
+<path d="M883 220H907" fill="none" stroke="#586079" stroke-width="2.2" marker-end="url(#m-gris)"/>
+<rect x="910" y="78" width="260" height="284" rx="10" fill="#fbe8e1" stroke="#a93412" stroke-width="2" />
+<rect x="910" y="78" width="260" height="50" rx="9" fill="#a93412" />
+<text x="1040" y="111" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">4. Accord</text>
+<text x="932" y="162" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">Sans le « oui » de</text>
+<text x="932" y="187" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">l’employé, le code</text>
+<text x="932" y="212" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">ne crée rien. Un seul</text>
+<text x="932" y="237" font-size="17" fill="#1b2233" font-weight="400" text-anchor="start">« oui », une demande.</text>
+<path d="M932 262L1148 262" stroke="#a93412" stroke-width="1.5" fill="none"/>
+<text x="932" y="290" font-size="15.5" fill="#a93412" font-weight="700" text-anchor="start">Bloque :</text>
+<text x="932" y="315" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">Créer deux fois</text>
+<text x="932" y="338" font-size="16.5" fill="#1b2233" font-weight="400" text-anchor="start">la même demande</text>
+
+</svg>

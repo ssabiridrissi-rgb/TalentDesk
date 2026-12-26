@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640" role="img" aria-label="Conversation réelle : Karim demande une semaine de congé" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>Conversation réelle : Karim demande une semaine de congé</title>
+<defs><marker id="m-bleu" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d55a8"/></marker><marker id="m-ambre" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8a5a00"/></marker><marker id="m-vert" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f6b45"/></marker><marker id="m-rouge" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a93412"/></marker><marker id="m-gris" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#586079"/></marker></defs>
+<rect width="1000" height="640" rx="14" fill="#f2f3f8"/>
+<rect x="0" y="0" width="1000" height="62" rx="14" fill="#1b2233"/><rect x="0" y="40" width="1000" height="22" fill="#1b2233"/><text x="28" y="39" font-size="19" fill="#fff" font-weight="700" text-anchor="start">Conversation de Karim</text>
+<text x="972" y="39" font-size="16" fill="#b9c6e4" font-weight="400" text-anchor="end">solde : 12 jours, CDI, 5 ans</text>
+<rect x="330" y="86" width="642" height="76" rx="14" fill="#1d55a8"/><text x="352" y="120" font-size="17.5" fill="#fff" font-weight="400" text-anchor="start">Je veux être en congé du 5 au 9 avril. Est-ce possible ?</text>
+<text x="352" y="146" font-size="17.5" fill="#fff" font-weight="400" text-anchor="start">Si oui, fais la demande.</text>
+<rect x="28" y="182" width="800" height="216" rx="14" fill="#fff"/><text x="50" y="216" font-size="17.5" fill="#1b2233" font-weight="400" text-anchor="start">Voici la demande : congé annuel du lundi 5 avril 2027 au vendredi 9 avril 2027.</text>
+<text x="50" y="242" font-size="17.5" fill="#1b2233" font-weight="400" text-anchor="start">Jours décomptés : 5.</text>
+<text x="50" y="268" font-size="17.5" fill="#1b2233" font-weight="400" text-anchor="start">Solde de congé annuel après validation : 7 jours.</text>
+<text x="50" y="294" font-size="17.5" fill="#1b2233" font-weight="400" text-anchor="start">Validation par : Salma (manager).</text>
+<text x="50" y="320" font-size="17.5" fill="#1b2233" font-weight="400" text-anchor="start">Règles contrôlées (Politique de congés, section 5. Préavis à respecter,</text>
+<text x="50" y="346" font-size="17.5" fill="#1b2233" font-weight="400" text-anchor="start">en vigueur depuis le 1er septembre 2026).</text>
+<text x="50" y="372" font-size="17.5" fill="#1b2233" font-weight="400" text-anchor="start">Confirmez-vous cette demande ?</text>
+<rect x="886" y="418" width="86" height="52" rx="14" fill="#1d55a8"/><text x="908" y="452" font-size="17.5" fill="#fff" font-weight="400" text-anchor="start">Oui</text>
+<rect x="28" y="490" width="800" height="84" rx="14" fill="#e2f3e9"/><text x="50" y="524" font-size="17.5" fill="#1f6b45" font-weight="400" text-anchor="start">Demande DEM-0003 créée : congé annuel du lundi 5 avril 2027 au vendredi</text>
+<text x="50" y="550" font-size="17.5" fill="#1f6b45" font-weight="400" text-anchor="start">9 avril 2027. Elle est en attente de validation par : Salma (manager).</text>
+<text x="28" y="618" font-size="15" fill="#586079" font-weight="400" text-anchor="start">Réponses réelles du test S1, le 26/12/2026. Dessin : l&#x27;écran sera réalisé dans la partie interface.</text>
+
+</svg>
