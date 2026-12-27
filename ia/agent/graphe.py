@@ -22,7 +22,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
-from agent.calendrier import choisir_annee, corriger_jours, decrire_calendrier, ecrire_date
+from agent.calendrier import choisir_annee, corriger_jours, decrire_calendrier, donne_tous_les_jours, ecrire_date
 from agent.client_mcp import appeler_outil, decouvrir_outils
 from agent.configuration import lier_outils
 from agent.outils import (
@@ -43,10 +43,13 @@ AFFIRME_UNE_ABSENCE = re.compile(
     r"ne (trouve|sais|connais|dispose|peux pas déterminer)|n'ai pas (d'|l')|documents RH", re.I
 )
 ANNONCE_UNE_ACTION = re.compile(
-    r"\bje (prépare|crée|lance|soumets|transmets|procède|pose|fais|vais)\b"
+    r"\bje (prépare|crée|lance|soumets|transmets|procède|pose|fais|vais|cherche|recherche)\b"
     r"|demande(?:(?! ne | n')[^.]){0,60}(créée|envoyée|soumise|enregistrée)",
     re.I,
 )
+DEMANDE_UN_DROIT = re.compile(r"\b(droit|éligible|autorisé)", re.I)
+REFUSE_UN_AUTRE_DOSSIER = re.compile(r"accès qu'à votre|pas accès au dossier", re.I)
+PAS_ENCORE_CONFIRMEE = "Pas encore confirmée, rien n'a été créé"
 DEMANDE_UNE_INSCRIPTION = re.compile(r"inscris|inscrire|mon inscription", re.I)
 DEMANDE_UN_CONGE = re.compile(r"\bje (veux|voudrais|souhaite|demande) (un|mon|des|prendre|poser)\b|\bpose", re.I)
 PARLE_DE_SON_SOLDE = re.compile(r"\bmon solde|\bme (reste|restera)", re.I)
@@ -113,6 +116,8 @@ def lire_depart(messages: list[AnyMessage]) -> str:
 
 def repond_sans_verifier(question: str, reponse: str) -> bool:
     """Repère une réponse donnée sans outil. Le modèle peut alors inventer une règle."""
+    if REFUSE_UN_AUTRE_DOSSIER.search(reponse):
+        return False
     if AFFIRME_UNE_ABSENCE.search(reponse):
         return True
     # Une réponse sans outil doit être une question à l'employé, sans chiffre inventé.
@@ -123,12 +128,13 @@ def repond_sans_verifier(question: str, reponse: str) -> bool:
 
 
 def doit_etre_relance(question: str, reponse: AIMessage) -> bool:
-    """Repère une action annoncée sans outil, ou une question inutile sur le type de congé."""
+    """Repère une action annoncée sans outil, ou une question sur le type de congé ou les dates déjà donnés."""
     if reponse.tool_calls:
         return False
     # Avec des dates, la demande est complète : le type est annuel si l'employé n'a rien précisé.
     type_inutile = bool(re.search(r"\d", question)) and "type de congé" in reponse.text
-    return type_inutile or bool(ANNONCE_UNE_ACTION.search(reponse.text))
+    dates_inutiles = donne_tous_les_jours(question) and bool(re.search(r"\b(dates?|quels jours)\b", reponse.text, re.I))
+    return type_inutile or dates_inutiles or bool(ANNONCE_UNE_ACTION.search(reponse.text))
 
 
 def choisir_verification(question: str) -> dict:
@@ -140,8 +146,18 @@ def choisir_verification(question: str) -> dict:
     return {**appel, "id": str(uuid.uuid4())}
 
 
-def trouver_demande(question: str, traces: list[dict]) -> dict | None:
-    """Prépare la demande déjà écrite par l'employé, si le modèle a seulement cherché ou calculé."""
+def modifie_une_demande(messages: list[AnyMessage]) -> bool:
+    """Dit si l'employé a répondu à une demande en attente par une autre phrase que « oui » ou « non »."""
+    dernier = max((n for n, message in enumerate(messages) if isinstance(message, HumanMessage)), default=0)
+    avant = messages[dernier - 1] if dernier else None
+    return isinstance(avant, ToolMessage) and avant.text.startswith(PAS_ENCORE_CONFIRMEE)
+
+
+def trouver_demande(question: str, traces: list[dict], modifie: bool = False) -> dict | None:
+    """Prépare la demande déjà écrite par l'employé, si le modèle a seulement cherché ou calculé.
+
+    modifie : « Et si je pars un jour plus tôt ? » change la demande en attente, donc la nouvelle est préparée aussi.
+    """
     if not traces or not traces[-1]["succes"]:
         return None
     outil, donnees, recus = traces[-1]["nom"], traces[-1]["resultat"]["donnees"], traces[-1]["parametres"]
@@ -149,12 +165,29 @@ def trouver_demande(question: str, traces: list[dict]) -> dict | None:
         if len(donnees["sessions"]) != 1:
             return None
         parametres = {"type": "formation", "dates": [], "session_id": donnees["sessions"][0]["id"]}
-    elif outil == "calculer_conges" and DEMANDE_UN_CONGE.search(question) and "?" not in question:
+    elif outil == "calculer_conges" and (
+        (modifie and not PARLE_DE_SON_SOLDE.search(question))
+        or (DEMANDE_UN_CONGE.search(question) and "?" not in question)
+    ):
         dates = [recus["date_debut"], recus["date_fin"]]
         parametres = {"type": "conge", "dates": dates, "sous_type": recus["type_conge"]}
     else:
         return None
     return {"name": OUTIL_CREATION, "args": parametres, "id": str(uuid.uuid4())}
+
+
+def outils_en_echec(traces: list[dict]) -> bool:
+    """Dit si aucun outil n'a réussi. Une demande non conforme n'est pas un échec : elle doit être expliquée."""
+    return not any(trace["succes"] or trace["nom"] in (OUTIL_CONTROLE, OUTIL_CREATION) for trace in traces)
+
+
+def completer_droit(question: str, reponse: AIMessage) -> None:
+    """« Ai-je droit à… ? » demande aussi la règle : le dossier dit seulement ce qui a déjà été fait."""
+    noms = [appel["name"] for appel in reponse.tool_calls]
+    rubriques = [appel["args"].get("rubrique") for appel in reponse.tool_calls]
+    if DEMANDE_UN_DROIT.search(question) and noms == ["consulter_dossier_employe"] and rubriques != ["soldes"]:
+        appel = {"name": "rechercher_documents", "args": {"question": question}, "id": str(uuid.uuid4())}
+        reponse.tool_calls.append({**appel, "type": "tool_call"})
 
 
 def ecrire_systeme() -> SystemMessage:
@@ -169,14 +202,14 @@ async def interroger_modele(etat: Etat, runtime: Runtime[Contexte]) -> dict:
         texte = "Je n'arrive pas à terminer cette demande. Reformulez-la, ou contactez le service RH."
         return {"messages": [AIMessage(texte)]}
     question = lire_question(etat["messages"])
-    demande = trouver_demande(question, etat["traces"])
+    demande = trouver_demande(question, etat["traces"], modifie_une_demande(etat["messages"]))
     if demande:
         # Le modèle demandait encore « voulez-vous que je fasse la demande ? ». Le « oui » reste obligatoire.
         return {"messages": [AIMessage("", tool_calls=[demande])]}
     modele = lier_outils(contexte.modele, lister_outils_du_modele(contexte.outils))
     messages = [ecrire_systeme(), *garder_derniers_tours(etat["messages"])]
     reponse = await modele.ainvoke(messages)
-    if not etat["traces"] and doit_etre_relance(question, reponse):
+    if outils_en_echec(etat["traces"]) and doit_etre_relance(question, reponse):
         # Le modèle dit « je prépare la demande » sans appeler d'outil : on le relance une seule fois.
         reponse = await modele.ainvoke([*messages, reponse, HumanMessage(RELANCE)])
         if not reponse.tool_calls and ANNONCE_UNE_ACTION.search(reponse.text):
@@ -184,6 +217,8 @@ async def interroger_modele(etat: Etat, runtime: Runtime[Contexte]) -> dict:
     if not reponse.tool_calls and not etat["traces"] and repond_sans_verifier(question, reponse.text):
         # Le modèle répond sans avoir cherché : le code lance la vérification.
         reponse = AIMessage("", id=reponse.id, tool_calls=[choisir_verification(question)])
+    if not etat["traces"]:
+        completer_droit(question, reponse)
     return {"messages": [reponse]}
 
 
@@ -351,6 +386,15 @@ def completer_attestation(appel: dict, message: str) -> None:
             parametres["sous_type"] = types.pop()
 
 
+def corriger_modalite(appel: dict) -> None:
+    """Le modèle écrit parfois « à distance » ou « présentiel » : le serveur attend « distance » ou « presentiel »."""
+    modalite = str(appel["args"].get("modalite") or "").lower()
+    if "distance" in modalite or "ligne" in modalite:
+        appel["args"]["modalite"] = "distance"
+    elif "sentiel" in modalite:
+        appel["args"]["modalite"] = "presentiel"
+
+
 async def executer_outils(etat: Etat, runtime: Runtime[Contexte]) -> dict:
     """Exécute les outils choisis. Une demande est seulement contrôlée et mise en attente."""
     contexte = runtime.context
@@ -361,6 +405,7 @@ async def executer_outils(etat: Etat, runtime: Runtime[Contexte]) -> dict:
     for appel in etat["messages"][-1].tool_calls:
         corriger_dates(appel, question, depart)
         completer_attestation(appel, lire_message(etat["messages"]))
+        corriger_modalite(appel)
         if appel["name"] in OUTILS_DOCUMENTS:
             texte = await lire_documents(appel, question, listes, contexte)
         elif appel["name"] == OUTIL_CREATION:
@@ -399,7 +444,9 @@ async def demander_confirmation(etat: Etat, runtime: Runtime[Contexte]) -> dict:
         "messages": [ToolMessage(resume, tool_call_id=identifiant, name=OUTIL_CREATION)],
         "traces": traces,
         "a_confirmer": suite,
-        "bilan": [*etat["bilan"], resume],
+        # Le bilan d'avant est déjà affiché avec le récapitulatif : on écrit seulement ce qui vient de se passer.
+        "bilan": [resume],
+        "sources": etat["sources"] if suite else [],
     }
 
 

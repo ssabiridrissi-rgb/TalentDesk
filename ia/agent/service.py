@@ -16,7 +16,7 @@ from ollama import ResponseError
 from agent.calendrier import ecrire_anciennete, ecrire_date, ecrire_semaine, mois_complets, trouver_semaine
 from agent.client_mcp import appeler_outil, decouvrir_outils
 from agent.configuration import charger_modele, lier_outils
-from agent.graphe import OUTIL_CREATION, Contexte, ecrire_systeme, lire_question
+from agent.graphe import OUTIL_CREATION, PAS_ENCORE_CONFIRMEE, Contexte, ecrire_systeme, lire_question
 from agent.outils import lister_outils_du_modele
 from agent.prompts import ABSENT, QUESTION, RAPPEL, SEMAINE
 from agent.schemas import AppelOutil, Confirmation, ReponseIA, Source
@@ -87,23 +87,30 @@ def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
 
     def remplacer(trouve: re.Match) -> str:
         noms = []
+        avant = trouve.string[: trouve.start()]
+        phrase = re.split(r"[.!?\n] ?", avant)[-1].lower()
         for numero in map(int, re.findall(r"\d+", trouve.group(1))):
             if 1 <= numero <= len(sources):
                 source = sources[numero - 1]
+                # « Selon la Politique de congés [Source 1] » : le nom du document est déjà dans la phrase.
+                document = "" if source["document"].lower() in phrase else f"{source['document']}, "
                 if numero in citees:
-                    noms.append(f"{source['document']}, section {source['section'].split('.')[0]}")
+                    noms.append(f"{document}section {source['section'].split('.')[0]}")
                     continue
                 citees.append(numero)
                 effet = ecrire_date(date.fromisoformat(source["date_effet"])).split(" ", 1)[1]
-                noms.append(f"{source['document']}, section {source['section']}, en vigueur depuis le {effet}")
-        if noms and DANS_LA_PHRASE.search(trouve.string[: trouve.start()]):
+                noms.append(f"{document}section {source['section']}, en vigueur depuis le {effet}")
+        if noms and DANS_LA_PHRASE.search(avant):
             return f" {' ; '.join(noms)}"
         return f" ({' ; '.join(noms)})" if noms else ""
 
     texte = CITATION.sub(remplacer, texte)
     # Sans numéro dans la réponse, on montre tous les passages lus par le modèle.
     gardees = [sources[numero - 1] for numero in citees] or sources
-    return texte.strip(), gardees
+    uniques: dict[tuple, dict] = {}
+    for source in gardees:
+        uniques.setdefault((source["document"], source["section"]), source)
+    return texte.strip(), list(uniques.values())
 
 
 def ecrire_recapitulatif(demande: dict, bilan: list[str]) -> str:
@@ -117,7 +124,7 @@ def ecrire_recapitulatif(demande: dict, bilan: list[str]) -> str:
         lignes.append(f"Motif : {recapitulatif['motif']}.")
     lignes.append(f"Validation par : {recapitulatif['validateur']}.")
     if demande["regles"]:
-        lignes.append(f"Règles contrôlées [Source {', '.join(map(str, demande['regles']))}].")
+        lignes.append(f"Toutes les règles sont respectées [Source {', '.join(map(str, demande['regles']))}].")
     lignes.append("Confirmez-vous cette demande ?")
     return "\n".join(lignes)
 
@@ -184,7 +191,7 @@ async def envoyer_message(graphe, identite: Identite, conversation_id: str, mess
     # Un nouveau message remplace la demande en attente : elle n'est pas créée.
     abandons = [
         ToolMessage(
-            f"Pas encore confirmée, rien n'a été créé : {demande['texte']}.",
+            f"{PAS_ENCORE_CONFIRMEE} : {demande['texte']}.",
             tool_call_id=demande["appel_id"],
             name=OUTIL_CREATION,
         )

@@ -47,6 +47,14 @@ def choisir_annee(dates: list[str], message: str, aujourdhui: date) -> list[str]
     return [jour.isoformat() for jour in jours]
 
 
+def donne_tous_les_jours(phrase: str) -> bool:
+    """Dit si la phrase nomme les jours et la semaine : il n'y a alors rien à redemander."""
+    semaine = SEMAINE_CITEE.search(phrase) or re.search(r"semaine prochaine|cette semaine", phrase, re.I)
+    # « Deux jours et le vendredi » ne dit pas quels sont les deux jours.
+    nombre = re.search(r"\b(un|une|deux|trois|quatre|\d) (jour|journée)", phrase, re.I)
+    return bool(semaine and JOUR_NOMME.search(SEMAINE_CITEE.sub("", phrase)) and not nombre)
+
+
 def corriger_jours(dates: list[str], message: str, contexte: str = "") -> list[str]:
     """Replace les dates sur les jours nommés par l'employé : le modèle décale parfois « mardi » au mercredi.
 

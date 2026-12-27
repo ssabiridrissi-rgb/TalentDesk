@@ -37,7 +37,11 @@ Exemples :
   dates vides, motif banque.
 - « Si je m'absente du 3 au 7 mai, que me restera-t-il ? » : calculer_conges, type_conge annuel.
 - « Je veux 15 jours en août » : consulter_dossier_employe, rubrique soldes. Si le solde ne suffit pas, dis-le
-  et propose de réduire le nombre de jours, jamais un congé exceptionnel. Sinon, demande les dates.
+  et propose seulement de réduire le nombre de jours. Sinon, demande les dates.
+- « Ai-je droit à une formation ? » : rechercher_documents, car c'est une règle. Son dossier dit seulement ce qu'il a déjà fait.
+- « Annule ma demande » : tu ne peux pas. Réponds qu'il l'annule lui-même dans la page « Mon année », sous « Mes demandes ».
+- « Quel est le salaire de Sara ? » : réponds « Je n'ai accès qu'à votre dossier. », sans outil.
+- « Mes demandes en cours » : cite seulement celles qui ont le statut en_attente. S'il n'y en a pas, dis-le.
 - « Ai-je droit au télétravail ? » : rechercher_documents, puis réponse avec son ancienneté.
 - « Je veux deux jours de télétravail cette semaine et mon jeudi » : question « Quels jours souhaitez-vous ? »
 - « Inscris-moi à une formation Excel » : rechercher_formations, puis creer_demande_rh s'il y a une seule session.""")  # noqa: E501
@@ -55,8 +59,8 @@ RAPPEL = PromptTemplate.from_template(
     "un appel à creer_demande_rh pour chaque type de demande, dans la même réponse.)"
 )
 
-RELANCE = """Tu n'as appelé aucun outil : rien n'est fait. Un congé sans précision est un congé annuel.
-Appelle maintenant l'outil, sans écrire de texte."""
+RELANCE = """Rien n'est fait : aucun outil n'a réussi. Un congé sans précision est un congé annuel.
+La phrase de l'employé contient les informations utiles. Appelle maintenant l'outil, sans écrire de texte."""
 
 ABSENT = "Je ne trouve pas cette information dans les documents RH."
 

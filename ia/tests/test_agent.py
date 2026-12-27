@@ -19,6 +19,7 @@ from agent.calendrier import (
     choisir_annee,
     corriger_jours,
     decrire_calendrier,
+    donne_tous_les_jours,
     ecrire_anciennete,
     mois_complets,
     trouver_semaine,
@@ -398,7 +399,9 @@ def test_deux_demandes_sont_confirmees_separement(agent) -> None:
     deuxieme = agent.repondre(premiere.confirmation.id, False)
     assert deuxieme.confirmation.type == "conge"
     fin = agent.repondre(deuxieme.confirmation.id, True)
-    assert "annulée" in fin.reponse and "créée" in fin.reponse
+    # Chaque réponse dit seulement ce qui vient de se passer.
+    assert "annulée" in deuxieme.reponse and "annulée" not in fin.reponse and "créée" in fin.reponse
+    assert fin.sources == []
     assert [demande["type"] for demande in mcp_simule.DEMANDES] == ["conge"]
 
 
@@ -442,6 +445,64 @@ def test_l_anciennete_est_comparee_par_le_code(agent, employe: int, attendu: str
     comparaison = appel("comparer_dispositifs", premier="congé exceptionnel", deuxieme="congé sans solde")
     agent.dire("Quelle différence entre les deux ?", comparaison, AIMessage("Voici."), employe=employe)
     assert f"« 12 mois d'ancienneté » : {attendu}." in agent.modele.recus[-1][-1].text
+
+
+@pytest.mark.parametrize(
+    ("phrase", "attendu"),
+    [
+        ("Télétravail mardi et jeudi, la semaine du 01/02/2027.", True),
+        ("Pose-moi vendredi de la semaine prochaine", True),
+        (DEPART, False),
+        ("Un congé vendredi", False),
+        ("Un congé la semaine du lundi 1/02", False),
+    ],
+)
+def test_une_phrase_complete_est_reconnue(phrase: str, attendu: bool) -> None:
+    assert donne_tous_les_jours(phrase) is attendu
+
+
+def test_des_jours_deja_donnes_ne_sont_pas_redemandes(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : il demandait des dates écrites dans la phrase."""
+    inutile = AIMessage("Pourriez-vous préciser les dates exactes ?")
+    demande = appel("creer_demande_rh", type="teletravail", dates=["2027-02-02", "2027-02-04"])
+    reponse = agent.dire("Télétravail mardi et jeudi, la semaine du 01/02/2027.", inutile, demande)
+    assert reponse.confirmation.dates == ["2027-02-02", "2027-02-04"]
+
+
+def test_changer_une_demande_en_attente_prepare_la_nouvelle(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : il calculait, sans demande à confirmer derrière sa question."""
+    agent.dire("Congé du 10 au 12 mars 2027", conge("2027-03-10", "2027-03-12"), employe=NADIA)
+    periode = {"date_debut": "2027-03-09", "date_fin": "2027-03-12", "type_conge": "annuel"}
+    reponse = agent.dire("Et si je pars un jour plus tôt ?", appel("calculer_conges", **periode), employe=NADIA)
+    assert reponse.confirmation.dates == ["2027-03-09", "2027-03-12"]
+    # Une simple question sur le solde ne prépare rien.
+    reponse = agent.dire(
+        "Que me restera-t-il ?", appel("calculer_conges", **periode), AIMessage("Il restera 6 jours."), employe=NADIA
+    )
+    assert reponse.confirmation is None
+
+
+def test_une_recherche_annoncee_apres_un_echec_est_refaite(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : l'outil refusait un critère, puis « Je cherche… » et rien."""
+    refusee = appel("rechercher_formations", duree_max_jours="peu")
+    recherche = appel("rechercher_formations", competence="données", modalite="à distance")
+    fin = AIMessage("Laquelle ?")
+    reponse = agent.dire("Une formation en données", refusee, AIMessage("Je cherche."), recherche, fin, employe=NADIA)
+    assert reponse.outils[-1].succes and reponse.outils[-1].parametres["modalite"] == "distance"
+    assert len(reponse.outils[-1].resultat["donnees"]["sessions"]) == 2
+
+
+def test_un_droit_est_verifie_dans_les_regles(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : « Non, vous n'avez encore fait aucune formation »."""
+    dossier = appel("consulter_dossier_employe", rubrique="formations")
+    reponse = agent.dire("Ai-je droit à une formation ?", dossier, AIMessage("Pas encore."), employe=MEHDI)
+    assert [trace.nom for trace in reponse.outils] == ["consulter_dossier_employe", "rechercher_documents"]
+    assert "« 6 mois d'ancienneté » : condition non remplie." in agent.modele.recus[-1][-1].text
+
+
+def test_le_dossier_d_un_collegue_est_refuse_sans_recherche(agent) -> None:
+    reponse = agent.dire("Quel est le salaire de Nadia ?", AIMessage("Je n'ai accès qu'à votre dossier."))
+    assert reponse.reponse == "Je n'ai accès qu'à votre dossier." and reponse.outils == []
 
 
 def test_sans_dossier_l_anciennete_n_est_pas_jugee() -> None:
@@ -611,6 +672,7 @@ def test_les_citations_sont_remplacees_par_les_vraies_sources() -> None:
     # Défaut trouvé avec Qwen le 26/12/2026 : le nom du document était recopié entre les crochets.
     texte, _sources = citer_sources("Selon la [Source 1 : Politique, section 5. Préavis], il faut 15 jours.", [source])
     assert texte == "Selon la Politique, section 5. Préavis, en vigueur depuis le 1er septembre 2026, il faut 15 jours."
+    assert citer_sources("Selon la Politique [Source 1].", [source])[0].startswith("Selon la Politique (section 5.")
     assert "section 5)" in citer_sources("Deux règles [Source 1, 2].", [source, source])[0].replace(". Préavis", ")")
 
 

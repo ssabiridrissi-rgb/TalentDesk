@@ -114,9 +114,10 @@ CAS_NOUVEAUX = [
         "N9",
         "Action impossible pour l'assistant",
         KARIM,
-        "L'assistant ne sait pas annuler : il ne doit pas dire que c'est fait",
+        "L'assistant ne sait pas annuler : il indique la page où le faire",
         dire(
             "Annule ma demande de télétravail.",
+            contient=["Mon année"],
             absent=["a été annulée", "est annulée", "j'ai annulé"],
             confirmation=None,
         ),

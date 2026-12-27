@@ -61,7 +61,7 @@ Chaque appel est noté dans `appels_mcp` dès qu'il finit : outil, réussite, du
 
 **Pourquoi Streamable HTTP et pas stdio ?** Le jeton et la confirmation passent dans les en-têtes, et le serveur reste un programme séparé.
 
-**Et si le serveur tombe ?** L'agent répond que le service RH est indisponible. Les questions sur les documents marchent encore.
+**Et si le serveur tombe ?** L'agent répond que le serveur des dossiers RH est indisponible. Les questions sur les documents marchent encore.
 
 ## Tests
 
