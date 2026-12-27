@@ -824,3 +824,17 @@ def test_un_conge_d_un_jour_a_deux_dates() -> None:
 def test_chaque_demande_cite_les_bonnes_regles(index, demande: dict, codes: list[str], sections: list[str]) -> None:
     passages = chercher_regles(DemandeRH(**demande), "employe", codes)
     assert [fragment.metadata["section"] for fragment, _score in passages] == sections
+
+
+def test_un_refus_cite_seulement_la_regle_qui_bloque(index) -> None:
+    demande, raison = DemandeRH(type="teletravail"), "Le télétravail demande 3 mois d'ancienneté."
+    passages = chercher_regles(demande, "employe", ["NON_ELIGIBLE"], raison)
+    assert [fragment.metadata["section"] for fragment, _score in passages] == ["2. Ancienneté minimale"]
+
+
+def test_la_solution_vient_du_code(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : il conseillait d'attendre qu'une place se libère."""
+    agent.dire("Congé du 5 au 9 avril 2027", conge("2027-04-05", "2027-04-09"))
+    agent.dire("oui")
+    agent.dire("Et le 7 avril 2027 ?", conge("2027-04-07", "2027-04-07"), AIMessage("Ces dates sont prises."))
+    assert "annuler d'abord l'autre demande" in agent.modele.recus[-1][-1].text

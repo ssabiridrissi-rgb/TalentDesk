@@ -75,7 +75,8 @@ EXPLIQUER = PromptTemplate.from_template(
 {contexte}
 </documents>
 Réponds à chaque point de cette question : « {question} »
-Explique la règle, avec les montants, les délais et les justificatifs utiles écrits dans les passages.
+Explique la règle, avec les montants, les délais et le justificatif demandé, s'ils sont écrits dans les passages.
+Chaque passage parle d'un seul sujet : n'attribue jamais à l'un la condition ou le justificatif d'un autre.
 Applique-la ensuite à cet employé : contrat {type_contrat}, ancienneté {anciennete}, le {date_du_jour}.
 Ne parle pas de son contrat ni de son ancienneté si la règle n'en dépend pas.
 {conditions}"""
@@ -98,10 +99,12 @@ Dis ensuite lequel est possible pour un employé en {type_contrat}, ancienneté 
 RESUMER = PromptTemplate.from_template("""Résultat du contrôle, le {date_du_jour} : cette demande n'est pas conforme. Rien n'a été créé.
 Demande : {demande}
 Problèmes : {problemes}
+Solution : {solutions}.
 <documents>
 {contexte}
 </documents>
 Employé : contrat {type_contrat}, ancienneté {anciennete}.
-En 3 phrases courtes : résume la demande, explique le problème et propose une solution écrite dans les passages.
+En 3 phrases courtes : résume la demande, explique le problème et propose la solution écrite ci-dessus, sans en ajouter.
+Dis que la demande n'est pas possible, jamais qu'elle est refusée : personne ne l'a encore reçue.
 Les problèmes écrits ci-dessus sont les seuls : n'en ajoute pas. Cite la règle avec [Source 1], avec le bon numéro.
 Ne calcule aucune date et ne promets rien.""")  # noqa: E501

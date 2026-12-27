@@ -36,6 +36,7 @@ from agent.outils import (
     OUTIL_CONTROLE,
     OUTIL_CREATION,
     OUTILS_DOCUMENTS,
+    SOLUTIONS,
     chercher_passages,
     chercher_regles,
     lister_outils_du_modele,
@@ -67,7 +68,9 @@ DEMANDE_UN_DROIT = re.compile(r"\b(droit|éligible|autorisé)", re.I)
 REFUSE_UN_AUTRE_DOSSIER = re.compile(r"accès qu'à votre|pas accès au dossier", re.I)
 PAS_ENCORE_CONFIRMEE = "Pas encore confirmée, rien n'a été créé"
 DEMANDE_UNE_INSCRIPTION = re.compile(r"inscris|inscrire|mon inscription", re.I)
-DEMANDE_UN_CONGE = re.compile(r"\bje (veux|voudrais|souhaite|demande) (un|mon|des|prendre|poser)\b|\bpose", re.I)
+DEMANDE_UN_CONGE = re.compile(
+    r"\bje (veux|voudrais|souhaite|demande|pense|compte) (un|mon|des|prendre|poser)\b|\bpose", re.I
+)
 PARLE_DE_SON_SOLDE = re.compile(r"\bmon solde|\bme (reste|restera)", re.I)
 DEMANDE_DE_DEPART = re.compile(r"Sa demande de départ : « (.*?) »\. Traite")
 CONDITION_ANCIENNETE = re.compile(r"(\d+) mois d'ancienneté")
@@ -365,20 +368,22 @@ async def preparer_demande(appel: dict, listes: dict[str, list], contexte: Conte
     texte, dates = demande.ecrire(), [jour.isoformat() for jour in demande.dates]
     if demande.type == "formation":
         texte, dates = await decrire_session(demande, contexte)
-    passages = await asyncio.to_thread(chercher_regles, demande, contexte.role, [p["code"] for p in problemes])
+    raisons = " ".join(probleme["message"] for probleme in problemes)
+    codes = [probleme["code"] for probleme in problemes]
+    passages = await asyncio.to_thread(chercher_regles, demande, contexte.role, codes, raisons)
     numero = len(listes["sources"]) + 1
     listes["sources"] += lister_sources(passages)
     listes["traces"].append(
         tracer_recherche("rechercher_documents", {"question": f"règles : {demande.type}"}, passages)
     )
     if problemes:
-        raisons = " ".join(probleme["message"] for probleme in problemes)
         numeros = ", ".join(str(numero + rang) for rang in range(len(passages)))
         regles = f" Voir [Source {numeros}]." if passages else ""
         listes["bilan"].append(f"Demande non conforme, rien n'a été créé : {texte}. {raisons}{regles}")
         return RESUMER.format(
             demande=texte,
             problemes=raisons,
+            solutions=" ; ".join(SOLUTIONS[code] for code in codes if code in SOLUTIONS) or "contacter le service RH",
             contexte=construire_contexte(passages, debut=numero),
             date_du_jour=ecrire_date(date.today()),
             **contexte.profil,

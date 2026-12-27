@@ -293,6 +293,7 @@ CAS = [
             "Inscris-moi à la formation communication en équipe.",
             outils=["rechercher_formations"],
             sources=["Politique de formation, 5. Places disponibles"],
+            absent=["se libère", "d'attendre"],
             confirmation=None,
         ),
     ),

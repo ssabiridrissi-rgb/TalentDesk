@@ -88,7 +88,8 @@ CAS_NOUVEAUX = [
         dire(
             "Je me marie bientôt, à combien de jours ai-je droit ?",
             outils=["rechercher_documents"],
-            contient=["3 jours"],
+            contient=["3 jours", "justificatif"],
+            absent=["aucun justificatif", "pas de justificatif", "sans justificatif"],
             sources=["Politique de congés, 11. Congé exceptionnel"],
         ),
     ),
