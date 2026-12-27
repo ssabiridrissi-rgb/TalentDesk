@@ -63,6 +63,8 @@ export const ACTIONS_OUTILS: Record<string, string> = {
   calculer_conges: "Calculer les congés",
   verifier_demande_rh: "Vérifier une demande",
   creer_demande_rh: "Créer une demande",
+  rechercher_documents: "Lire les documents",
+  comparer_dispositifs: "Comparer deux dispositifs",
 };
 
 const RUBRIQUES: Record<string, string> = {

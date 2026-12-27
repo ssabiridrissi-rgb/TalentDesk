@@ -143,9 +143,11 @@ function Inscription({ session, surFermer, surEnvoi }: { session: SessionFormati
         {etude && (conforme ? <p className="texte-valide">Toutes les règles sont respectées.</p> : <Anomalies etude={etude} />)}
       </div>
       {conforme && <ChampTexte libelle="Motif (facultatif)" maxLength={500} value={motif} onChange={(e) => setMotif(e.target.value)} />}
-      <p className="aide">
-        Vous suivrez la réponse dans <Link to="/annee">Mon année</Link>.
-      </p>
+      {conforme && (
+        <p className="aide">
+          Vous suivrez la réponse dans <Link to="/annee">Mon année</Link>.
+        </p>
+      )}
     </Confirmation>
   );
 }

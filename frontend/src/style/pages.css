@@ -276,6 +276,7 @@ button.demande[aria-pressed="true"] { background: #fff; }
   .tableau tr { display: block; padding-block: 0.625rem; border-top: 1px solid var(--trait); }
   .tableau td, .tableau [data-nombre] { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; border: 0; text-align: right; overflow-wrap: anywhere; }
   .tableau td::before { content: attr(data-titre); flex: none; color: var(--encre-douce); font-size: 0.9375rem; }
+  .tableau td:empty { display: none; }
   .tableau td:first-child::before { content: none; }
   .tableau td:first-child { text-align: left; }
   .jours-restants .rangee { justify-content: end; }
