@@ -6,7 +6,7 @@
 <rect x="40" y="76" width="1144" height="74" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
 <rect x="40" y="76" width="184" height="74" rx="10" fill="#8a5a00" />
 <text x="60" y="109" font-size="19" fill="#fff" font-weight="700" text-anchor="start">Interface</text>
-<text x="60" y="132" font-size="15" fill="#fff" font-weight="400" text-anchor="start">prévue</text>
+<text x="60" y="132" font-size="15" fill="#fff" font-weight="400" text-anchor="start">port 5173</text>
 <rect x="240" y="86" width="222" height="54" rx="7" fill="#fdf1d8" />
 <text x="254" y="108" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">React 19</text>
 <text x="254" y="129" font-size="15" fill="#586079" font-weight="400" text-anchor="start">les écrans</text>
@@ -19,7 +19,7 @@
 <rect x="40" y="160" width="1144" height="74" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
 <rect x="40" y="160" width="184" height="74" rx="10" fill="#8a5a00" />
 <text x="60" y="193" font-size="19" fill="#fff" font-weight="700" text-anchor="start">Backend</text>
-<text x="60" y="216" font-size="15" fill="#fff" font-weight="400" text-anchor="start">prévu</text>
+<text x="60" y="216" font-size="15" fill="#fff" font-weight="400" text-anchor="start">port 8000</text>
 <rect x="240" y="170" width="222" height="54" rx="7" fill="#fdf1d8" />
 <text x="254" y="192" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">FastAPI</text>
 <text x="254" y="213" font-size="15" fill="#586079" font-weight="400" text-anchor="start">les routes</text>
@@ -32,7 +32,7 @@
 <rect x="40" y="244" width="1144" height="74" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
 <rect x="40" y="244" width="184" height="74" rx="10" fill="#1d55a8" />
 <text x="60" y="277" font-size="19" fill="#fff" font-weight="700" text-anchor="start">Service IA</text>
-<text x="60" y="300" font-size="15" fill="#fff" font-weight="400" text-anchor="start">fait</text>
+<text x="60" y="300" font-size="15" fill="#fff" font-weight="400" text-anchor="start">port 8001</text>
 <rect x="240" y="254" width="222" height="54" rx="7" fill="#e7edf9" />
 <text x="254" y="276" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">FastAPI 0.168</text>
 <text x="254" y="297" font-size="15" fill="#586079" font-weight="400" text-anchor="start">les routes</text>
@@ -48,7 +48,7 @@
 <rect x="40" y="328" width="1144" height="74" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
 <rect x="40" y="328" width="184" height="74" rx="10" fill="#1d55a8" />
 <text x="60" y="361" font-size="19" fill="#fff" font-weight="700" text-anchor="start">Agent</text>
-<text x="60" y="384" font-size="15" fill="#fff" font-weight="400" text-anchor="start">fait</text>
+<text x="60" y="384" font-size="15" fill="#fff" font-weight="400" text-anchor="start">les décisions</text>
 <rect x="240" y="338" width="222" height="54" rx="7" fill="#e7edf9" />
 <text x="254" y="360" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">LangGraph 1.3</text>
 <text x="254" y="381" font-size="15" fill="#586079" font-weight="400" text-anchor="start">étapes et pause</text>
@@ -64,7 +64,7 @@
 <rect x="40" y="412" width="1144" height="74" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
 <rect x="40" y="412" width="184" height="74" rx="10" fill="#1d55a8" />
 <text x="60" y="445" font-size="19" fill="#fff" font-weight="700" text-anchor="start">RAG</text>
-<text x="60" y="468" font-size="15" fill="#fff" font-weight="400" text-anchor="start">fait</text>
+<text x="60" y="468" font-size="15" fill="#fff" font-weight="400" text-anchor="start">la recherche</text>
 <rect x="240" y="422" width="222" height="54" rx="7" fill="#e7edf9" />
 <text x="254" y="444" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">ChromaDB 1.5</text>
 <text x="254" y="465" font-size="15" fill="#586079" font-weight="400" text-anchor="start">index sur le disque</text>
@@ -80,7 +80,7 @@
 <rect x="40" y="496" width="1144" height="74" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
 <rect x="40" y="496" width="184" height="74" rx="10" fill="#1f6b45" />
 <text x="60" y="529" font-size="19" fill="#fff" font-weight="700" text-anchor="start">Modèle</text>
-<text x="60" y="552" font-size="15" fill="#fff" font-weight="400" text-anchor="start">fait</text>
+<text x="60" y="552" font-size="15" fill="#fff" font-weight="400" text-anchor="start">sur le PC</text>
 <rect x="240" y="506" width="222" height="54" rx="7" fill="#e2f3e9" />
 <text x="254" y="528" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">Qwen3.5 9B</text>
 <text x="254" y="549" font-size="15" fill="#586079" font-weight="400" text-anchor="start">modèle de langage</text>
@@ -93,7 +93,7 @@
 <rect x="40" y="580" width="1144" height="74" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
 <rect x="40" y="580" width="184" height="74" rx="10" fill="#8a5a00" />
 <text x="60" y="613" font-size="19" fill="#fff" font-weight="700" text-anchor="start">Outils MCP</text>
-<text x="60" y="636" font-size="15" fill="#fff" font-weight="400" text-anchor="start">simulés</text>
+<text x="60" y="636" font-size="15" fill="#fff" font-weight="400" text-anchor="start">port 8002</text>
 <rect x="240" y="590" width="222" height="54" rx="7" fill="#fdf1d8" />
 <text x="254" y="612" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">FastMCP 3.4</text>
 <text x="254" y="633" font-size="15" fill="#586079" font-weight="400" text-anchor="start">serveur d’outils</text>
@@ -106,10 +106,10 @@
 <rect x="40" y="664" width="1144" height="74" rx="10" fill="#fff" stroke="#d5d8e3" stroke-width="1.5" />
 <rect x="40" y="664" width="184" height="74" rx="10" fill="#586079" />
 <text x="60" y="697" font-size="19" fill="#fff" font-weight="700" text-anchor="start">Qualité</text>
-<text x="60" y="720" font-size="15" fill="#fff" font-weight="400" text-anchor="start">fait</text>
+<text x="60" y="720" font-size="15" fill="#fff" font-weight="400" text-anchor="start">les outils</text>
 <rect x="240" y="674" width="222" height="54" rx="7" fill="#f2f3f8" />
 <text x="254" y="696" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">pytest 9.2</text>
-<text x="254" y="717" font-size="15" fill="#586079" font-weight="400" text-anchor="start">213 tests</text>
+<text x="254" y="717" font-size="15" fill="#586079" font-weight="400" text-anchor="start">446 tests</text>
 <rect x="476" y="674" width="222" height="54" rx="7" fill="#f2f3f8" />
 <text x="490" y="696" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">Ruff 0.17</text>
 <text x="490" y="717" font-size="15" fill="#586079" font-weight="400" text-anchor="start">style du code</text>
