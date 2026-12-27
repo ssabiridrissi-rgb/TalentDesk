@@ -5,7 +5,7 @@ import type { AppelOutil, Confirmation, Message as Donnees, Source } from "../..
 import { Carreau, Frise, type Matiere } from "../../composants/Carreau";
 import { ResultatOutil, Valeurs } from "../../composants/Valeurs";
 import { ecrireJour } from "../../outils/dates";
-import { compter, ecrireDates, ecrireDuree, ETATS_CONFIRMATION, nommerEtape, resumerOutil, TYPES_DEMANDE, viserValidateur } from "../../outils/libelles";
+import { compter, ecrireDates, ecrireDuree, ETATS_CONFIRMATION, lierPonctuation, nommerEtape, resumerOutil, TYPES_DEMANDE, viserValidateur } from "../../outils/libelles";
 
 type Props = {
   message: Donnees;
@@ -22,7 +22,7 @@ export function Question({ texte }: { texte: string }) {
   return (
     <article className="question" data-longue={texte.length > 140 || undefined}>
       <h2 className="masque">Vous</h2>
-      <p>« {texte} »</p>
+      <p>{lierPonctuation(`« ${texte} »`)}</p>
     </article>
   );
 }
@@ -154,7 +154,7 @@ export function Texte({ texte }: { texte: string }) {
 }
 
 const mettreEnGras = (texte: string) =>
-  texte.split(/\*\*(.+?)\*\*/).map((morceau, n) => (n % 2 ? <strong key={n}>{morceau}</strong> : <Fragment key={n}>{morceau}</Fragment>));
+  lierPonctuation(texte).split(/\*\*(.+?)\*\*/).map((morceau, n) => (n % 2 ? <strong key={n}>{morceau}</strong> : <Fragment key={n}>{morceau}</Fragment>));
 
 /** Chaque politique garde la couleur du sujet qu'elle traite. */
 const choisirCouleur = ({ document }: Source): Matiere =>

@@ -1,6 +1,9 @@
 import type { Demande, EtatConfirmation, Modalite, Role, SousType, Statut, TypeDemande } from "../api/types";
 import { ecrireListe, ecrirePeriode } from "./dates";
 
+/** Espaces insécables du français : un « ? » ou un « » » ne passe jamais seul à la ligne. */
+export const lierPonctuation = (texte: string) => texte.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+
 /** Mots affichés pour les valeurs de l'API. */
 
 export const ROLES: Record<Role, string> = { employe: "Employé", manager: "Manager", rh: "Gestionnaire RH" };
