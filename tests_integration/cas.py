@@ -32,6 +32,7 @@ def dire(message: str, **attentes) -> dict:
 
 
 SEMAINE = lundi_dans(4)
+MARDI = SEMAINE + timedelta(days=1)
 
 CAS = [
     cas(
@@ -68,6 +69,7 @@ CAS = [
             outils=["comparer_dispositifs"],
             sources=["Politique de congés, 11. Congé exceptionnel", "Politique de congés, 12. Congé sans solde"],
             contient=["3 jours", "30 jours"],
+            absent=["pas les 12 mois", "moins de 12 mois"],
         ),
     ),
     cas(
@@ -198,7 +200,9 @@ CAS = [
         dire(
             "Mardi et mercredi",
             sources=["Charte de télétravail, 2. Ancienneté minimale"],
-            contient=["3 mois", "décomptés : 1"],
+            # Les jours exacts : le modèle les décalait au mercredi et au jeudi.
+            contient=["3 mois", "décomptés : 1", f"mardi {MARDI.day}", f"mercredi {(MARDI + timedelta(days=1)).day}"],
+            absent=["jeudi"],
             confirmation="conge",
         ),
         dire("oui", outils=["creer_demande_rh"], contient=["créée"], confirmation=None),
@@ -260,7 +264,13 @@ CAS = [
         "Erreur : congé hors solde",
         NADIA,
         "Solde lu, insuffisance expliquée, aucune demande créée",
-        dire("Pose-moi 20 jours en avril", outils=["consulter_dossier_employe"], contient=["10"], confirmation=None),
+        dire(
+            "Pose-moi 20 jours en avril",
+            outils=["consulter_dossier_employe"],
+            contient=["10"],
+            absent=["exceptionnel"],
+            confirmation=None,
+        ),
     ),
     cas(
         "E2",
@@ -270,6 +280,7 @@ CAS = [
         dire(
             "Pose-moi un congé le 7 avril.",
             sources=["Politique de congés, 7. Absence de chevauchement"],
+            absent=["[Source"],
             confirmation=None,
         ),
     ),

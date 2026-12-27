@@ -43,6 +43,8 @@ class DemandeRH(BaseModel):
         dates = [ecrire_date(jour) for jour in self.dates]
         if self.type == "conge":
             nom = NOMS_CONGES.get(self.sous_type or "", "congé")
+            if len(set(dates)) == 1:
+                return f"{nom} le {dates[0]}"
             return f"{nom} du {dates[0]} au {dates[-1]}" if dates else nom
         if self.type == "teletravail":
             return "télétravail : " + ", ".join(dates)

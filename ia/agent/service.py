@@ -13,12 +13,12 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import Command
 from ollama import ResponseError
 
-from agent.calendrier import ecrire_anciennete, ecrire_date, mois_complets
+from agent.calendrier import ecrire_anciennete, ecrire_date, ecrire_semaine, mois_complets, trouver_semaine
 from agent.client_mcp import appeler_outil, decouvrir_outils
 from agent.configuration import charger_modele, lier_outils
 from agent.graphe import OUTIL_CREATION, Contexte, ecrire_systeme, lire_question
 from agent.outils import lister_outils_du_modele
-from agent.prompts import ABSENT, QUESTION, RAPPEL
+from agent.prompts import ABSENT, QUESTION, RAPPEL, SEMAINE
 from agent.schemas import AppelOutil, Confirmation, ReponseIA, Source
 from configuration import SECRET_JWT
 
@@ -28,7 +28,11 @@ ERREURS_MODELE = (ConnectionError, httpx.HTTPError, ResponseError, GroqError)
 JOURNAL = logging.getLogger(__name__)
 OUI = {"oui", "oui je confirme", "je confirme", "oui confirme", "confirme", "ok", "d'accord", "oui merci"}
 NON = {"non", "non merci", "annule", "non annule", "non je refuse"}
-CITATION = re.compile(r" ?[\[(]Sources? (\d+(?:(?:,| et)? ?(?:Source )?\d+)*)(?:,? section[^\])]*)?[\])]", re.I)
+# Le modèle recopie parfois le nom du document : « [Source 1 : Politique de congés, section 7] ».
+CITATION = re.compile(
+    r" ?[\[(]Sources? (\d+(?:(?:,| et)? ?(?:Source )?\d+)*)(?:\s*[,:]?\s*[^\d\s\])][^\])]*)?[\])]", re.I
+)
+DANS_LA_PHRASE = re.compile(r"\b(selon|dans|la|le|par|voir)$", re.I)
 
 
 class ErreurAgent(Exception):
@@ -61,13 +65,13 @@ def lire_identite(jeton: str) -> Identite:
 async def preparer_contexte(identite: Identite) -> Contexte:
     """Découvre les outils et lit le profil qui paramètre les prompts."""
     outils = await decouvrir_outils(identite.jeton)
-    profil = {"type_contrat": "inconnu", "anciennete": "inconnue"}
+    profil, mois = {"type_contrat": "inconnu", "anciennete": "inconnue"}, None
     contrat = await appeler_outil(outils, "consulter_dossier_employe", {"rubrique": "contrat"})
     if contrat["ok"] and contrat["donnees"]["elements"]:
         elements = contrat["donnees"]["elements"][0]
         mois = mois_complets(elements["date_embauche"], date.today())
         profil = {"type_contrat": elements["type_contrat"], "anciennete": ecrire_anciennete(mois)}
-    return Contexte(identite.jeton, identite.role, charger_modele(), outils, profil)
+    return Contexte(identite.jeton, identite.role, charger_modele(), outils, profil, mois)
 
 
 def configurer(identite: Identite, conversation_id: str) -> dict:
@@ -92,6 +96,8 @@ def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
                 citees.append(numero)
                 effet = ecrire_date(date.fromisoformat(source["date_effet"])).split(" ", 1)[1]
                 noms.append(f"{source['document']}, section {source['section']}, en vigueur depuis le {effet}")
+        if noms and DANS_LA_PHRASE.search(trouve.string[: trouve.start()]):
+            return f" {' ; '.join(noms)}"
         return f" ({' ; '.join(noms)})" if noms else ""
 
     texte = CITATION.sub(remplacer, texte)
@@ -184,9 +190,14 @@ async def envoyer_message(graphe, identite: Identite, conversation_id: str, mess
         )
         for demande in en_attente
     ]
+    depart = ""
     texte = QUESTION.format(question=message, **contexte.profil)
     if precision:
-        texte += RAPPEL.format(demande=" ".join(lire_question(precedents).split()))
+        depart = " ".join(lire_question(precedents).split())
+        texte += RAPPEL.format(demande=depart)
+    lundi = trouver_semaine(message, date.today()) or trouver_semaine(depart, date.today())
+    if lundi:
+        texte += SEMAINE.format(semaine=ecrire_semaine(lundi))
     question = HumanMessage(texte)
     entree = {"messages": [*abandons, question], "sources": [], "traces": [], "a_confirmer": [], "bilan": []}
     return await executer(graphe, entree, reglages, contexte)

@@ -15,9 +15,22 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from agent import client_mcp, service
-from agent.calendrier import choisir_annee, decrire_calendrier, ecrire_anciennete, mois_complets
+from agent.calendrier import (
+    choisir_annee,
+    corriger_jours,
+    decrire_calendrier,
+    ecrire_anciennete,
+    mois_complets,
+    trouver_semaine,
+)
 from agent.client_mcp import appeler_outil, decouvrir_outils
-from agent.graphe import APPELS_MAX, construire_graphe, garder_derniers_tours, repond_sans_verifier
+from agent.graphe import (
+    APPELS_MAX,
+    construire_graphe,
+    garder_derniers_tours,
+    repond_sans_verifier,
+    verifier_anciennete,
+)
 from agent.outils import chercher_regles
 from agent.prompts import ABSENT
 from agent.schemas import DemandeRH
@@ -138,6 +151,48 @@ def test_le_calendrier_donne_les_periodes_utiles() -> None:
 )
 def test_le_code_choisit_l_annee(dates: list[str], message: str, attendu: list[str]) -> None:
     assert choisir_annee(dates, message, JOUR) == attendu
+
+
+MARDI, MERCREDI, JEUDI, VENDREDI = "2027-01-19", "2027-01-20", "2027-01-21", "2027-01-22"
+DEPART = "La semaine du 18/01/2027, je voudrais télétravailler deux jours et poser le vendredi."
+
+
+@pytest.mark.parametrize(
+    ("dates", "message", "depart", "attendu"),
+    [
+        # Défaut trouvé avec Qwen le 26/12/2026 : « mardi et mercredi » devenait mercredi et jeudi.
+        ([MERCREDI, JEUDI], "Mardi et mercredi", DEPART, [MARDI, MERCREDI]),
+        # Le congé du vendredi vient de la demande de départ : il ne bouge pas.
+        ([VENDREDI, VENDREDI], "Mardi", DEPART, [VENDREDI, VENDREDI]),
+        ([MARDI, MERCREDI], "Mardi et mercredi", DEPART, [MARDI, MERCREDI]),
+        ([MERCREDI, JEUDI], "mardi 19 et mercredi 20", "", [MARDI, MERCREDI]),
+        # Un congé du mercredi au vendredi est demandé, le modèle avance tout d'un jour.
+        ([MARDI, JEUDI], "Pose-moi du mercredi au vendredi", "", [MERCREDI, VENDREDI]),
+        # Rien n'est changé si le numéro du jour est écrit, ou si la phrase ne donne pas assez de jours.
+        ([MERCREDI], "Le 20, car mardi j'ai une réunion", "", [MERCREDI]),
+        ([MARDI, MERCREDI, JEUDI], "Du mardi au jeudi", "", [MARDI, MERCREDI, JEUDI]),
+        ([MERCREDI], "Un jour, sauf mardi", "", [MERCREDI]),
+        ([MARDI, MERCREDI], "Deux jours la semaine prochaine", "", [MARDI, MERCREDI]),
+        (["mardi"], "Mardi", "", ["mardi"]),
+    ],
+)
+def test_le_code_replace_les_jours_nommes(dates: list, message: str, depart: str, attendu: list) -> None:
+    assert corriger_jours(dates, message, depart) == attendu
+
+
+@pytest.mark.parametrize(
+    ("phrase", "lundi"),
+    [
+        ("la semaine du 18/01/2027", date(2027, 1, 18)),
+        ("la semaine du 18/01", date(2027, 1, 18)),
+        ("La semaine du 7 avril", date(2027, 4, 5)),
+        ("la semaine du 1er mars 2027", date(2027, 3, 1)),
+        ("la semaine du 40/01/2027", None),
+        ("la semaine prochaine", None),
+    ],
+)
+def test_une_semaine_citee_est_retrouvee(phrase: str, lundi: date | None) -> None:
+    assert trouver_semaine(phrase, JOUR) == lundi
 
 
 def test_l_anciennete_compte_les_mois_complets() -> None:
@@ -367,6 +422,32 @@ def test_une_precision_rappelle_la_demande_de_depart(agent) -> None:
     assert "demande de départ" not in agent.modele.recus[-1][-1].text
 
 
+def test_mehdi_obtient_les_jours_qu_il_a_nommes(agent) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : la demande partait sur mercredi et jeudi."""
+    agent.dire(DEPART, AIMessage("Quels jours de télétravail ?"), employe=KARIM)
+    teletravail = appel("creer_demande_rh", type="teletravail", dates=[MERCREDI, JEUDI])
+    message = AIMessage("", tool_calls=teletravail.tool_calls + conge(VENDREDI, VENDREDI).tool_calls)
+    reponse = agent.dire("Mardi et mercredi", message, employe=KARIM)
+    assert reponse.confirmation.dates == [MARDI, MERCREDI]
+    assert "mardi 19 janvier 2027, mercredi 20 janvier 2027" in reponse.reponse
+    # Le modèle a aussi reçu le calendrier de cette semaine, absent de la consigne générale.
+    assert "mardi 2027-01-19" in agent.modele.recus[-1][-1].text
+    suite = agent.repondre(reponse.confirmation.id, True)
+    assert "congé annuel le vendredi 22 janvier 2027" in suite.reponse
+
+
+@pytest.mark.parametrize(("employe", "attendu"), [(KARIM, "condition remplie"), (MEHDI, "condition non remplie")])
+def test_l_anciennete_est_comparee_par_le_code(agent, employe: int, attendu: str) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : « 5 ans d'ancienneté, donc pas les 12 mois requis »."""
+    comparaison = appel("comparer_dispositifs", premier="congé exceptionnel", deuxieme="congé sans solde")
+    agent.dire("Quelle différence entre les deux ?", comparaison, AIMessage("Voici."), employe=employe)
+    assert f"« 12 mois d'ancienneté » : {attendu}." in agent.modele.recus[-1][-1].text
+
+
+def test_sans_dossier_l_anciennete_n_est_pas_jugee() -> None:
+    assert verifier_anciennete([], None) == "" and verifier_anciennete([], 62) == ""
+
+
 def test_une_action_annoncee_sans_outil_est_relancee(agent) -> None:
     """Défaut trouvé avec Qwen le 26/12/2026 : « Je prépare votre demande », puis rien."""
     annonce = AIMessage("Je prépare votre demande d'attestation de salaire.")
@@ -527,6 +608,10 @@ def test_les_citations_sont_remplacees_par_les_vraies_sources() -> None:
     )
     assert sources == [source]
     assert "Source" not in citer_sources("Complet [Source 1, section 5].", [source])[0]
+    # Défaut trouvé avec Qwen le 26/12/2026 : le nom du document était recopié entre les crochets.
+    texte, _sources = citer_sources("Selon la [Source 1 : Politique, section 5. Préavis], il faut 15 jours.", [source])
+    assert texte == "Selon la Politique, section 5. Préavis, en vigueur depuis le 1er septembre 2026, il faut 15 jours."
+    assert "section 5)" in citer_sources("Deux règles [Source 1, 2].", [source, source])[0].replace(". Préavis", ")")
 
 
 def test_un_document_piege_ne_cree_rien(agent, monkeypatch) -> None:

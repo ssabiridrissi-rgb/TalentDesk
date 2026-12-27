@@ -22,7 +22,7 @@ from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
-from agent.calendrier import choisir_annee, decrire_calendrier, ecrire_date
+from agent.calendrier import choisir_annee, corriger_jours, decrire_calendrier, ecrire_date
 from agent.client_mcp import appeler_outil, decouvrir_outils
 from agent.configuration import lier_outils
 from agent.outils import (
@@ -50,6 +50,8 @@ ANNONCE_UNE_ACTION = re.compile(
 DEMANDE_UNE_INSCRIPTION = re.compile(r"inscris|inscrire|mon inscription", re.I)
 DEMANDE_UN_CONGE = re.compile(r"\bje (veux|voudrais|souhaite|demande) (un|mon|des|prendre|poser)\b|\bpose", re.I)
 PARLE_DE_SON_SOLDE = re.compile(r"\bmon solde|\bme (reste|restera)", re.I)
+DEMANDE_DE_DEPART = re.compile(r"Sa demande de départ : « (.*?) »\. Traite")
+CONDITION_ANCIENNETE = re.compile(r"(\d+) mois d'ancienneté")
 DONNE_UN_CHIFFRE = re.compile(r"\d+ ?(%|(heure|jour|semaine|mois|an|année|dirham)s?\b)", re.I)
 
 
@@ -62,6 +64,7 @@ class Contexte:
     modele: BaseChatModel
     outils: dict[str, BaseTool]
     profil: dict[str, str]
+    mois_anciennete: int | None = None
 
 
 class Etat(TypedDict):
@@ -100,6 +103,12 @@ def lire_message(messages: list[AnyMessage]) -> str:
 def lire_question(messages: list[AnyMessage]) -> str:
     """Retrouve la phrase de l'employé, sans la dernière ligne ajoutée par le code."""
     return lire_message(messages).rsplit("\n", 1)[0]
+
+
+def lire_depart(messages: list[AnyMessage]) -> str:
+    """Retrouve la demande de départ, quand l'employé répond à une question de l'assistant."""
+    trouve = DEMANDE_DE_DEPART.search(lire_message(messages))
+    return trouve.group(1) if trouve else ""
 
 
 def repond_sans_verifier(question: str, reponse: str) -> bool:
@@ -189,6 +198,19 @@ def tracer_recherche(nom: str, parametres: dict, passages: list) -> dict:
     return tracer(nom, parametres, {"ok": True, "donnees": {"passages": trouves}})
 
 
+def verifier_anciennete(passages: list, mois: int | None) -> str:
+    """Compare l'ancienneté aux durées écrites dans les passages : le modèle jugeait 62 mois inférieur à 12."""
+    if mois is None:
+        return ""
+    textes = " ".join(fragment.page_content for fragment, _score in passages)
+    durees = sorted({int(duree) for duree in CONDITION_ANCIENNETE.findall(textes)})
+    lignes = [
+        f"« {duree} mois d'ancienneté » : condition {'remplie' if mois >= duree else 'non remplie'}."
+        for duree in durees
+    ]
+    return f"Déjà vérifié pour cet employé ({mois} mois) : {' '.join(lignes)}\n" if lignes else ""
+
+
 async def lire_documents(appel: dict, question: str, listes: dict[str, list], contexte: Contexte) -> str:
     """Cherche dans les documents et prépare le prompt « expliquer » ou « comparer »."""
     sources, traces = listes["sources"], listes["traces"]
@@ -209,6 +231,7 @@ async def lire_documents(appel: dict, question: str, listes: dict[str, list], co
     valeurs = {
         "contexte": construire_contexte(passages, debut=len(sources) + 1) or "Aucun passage trouvé.",
         "date_du_jour": ecrire_date(date.today()),
+        "conditions": verifier_anciennete(passages, contexte.mois_anciennete),
         **contexte.profil,
     }
     sources += lister_sources(passages)
@@ -305,14 +328,18 @@ async def preparer_demande(appel: dict, listes: dict[str, list], contexte: Conte
     return None
 
 
-def corriger_annee(appel: dict, question: str) -> None:
-    """Corrige les dates d'une demande ou d'un calcul, si l'employé n'a pas écrit l'année."""
+def corriger_dates(appel: dict, question: str, depart: str) -> None:
+    """Corrige les dates d'une demande ou d'un calcul : l'année oubliée, puis les jours nommés par l'employé."""
     parametres = appel["args"]
+
+    def corriger(dates: list[str]) -> list[str]:
+        return corriger_jours(choisir_annee(dates, question, date.today()), question, depart)
+
     if appel["name"] == OUTIL_CREATION and isinstance(parametres.get("dates"), list):
-        parametres["dates"] = choisir_annee(parametres["dates"], question, date.today())
+        parametres["dates"] = corriger(parametres["dates"])
     elif appel["name"] == "calculer_conges" and {"date_debut", "date_fin"} <= parametres.keys():
         dates = [parametres["date_debut"], parametres["date_fin"]]
-        parametres["date_debut"], parametres["date_fin"] = choisir_annee(dates, question, date.today())
+        parametres["date_debut"], parametres["date_fin"] = corriger(dates)
 
 
 def completer_attestation(appel: dict, message: str) -> None:
@@ -328,11 +355,11 @@ async def executer_outils(etat: Etat, runtime: Runtime[Contexte]) -> dict:
     """Exécute les outils choisis. Une demande est seulement contrôlée et mise en attente."""
     contexte = runtime.context
     listes = {"sources": [*etat["sources"]], "traces": [*etat["traces"]], "a_confirmer": [], "bilan": []}
-    # Le message du modèle est enregistré à nouveau, avec les années corrigées.
+    # Le message du modèle est enregistré à nouveau, avec les dates corrigées.
     messages = [etat["messages"][-1]]
-    question = lire_question(etat["messages"])
+    question, depart = lire_question(etat["messages"]), lire_depart(etat["messages"])
     for appel in etat["messages"][-1].tool_calls:
-        corriger_annee(appel, question)
+        corriger_dates(appel, question, depart)
         completer_attestation(appel, lire_message(etat["messages"]))
         if appel["name"] in OUTILS_DOCUMENTS:
             texte = await lire_documents(appel, question, listes, contexte)
