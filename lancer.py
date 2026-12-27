@@ -6,6 +6,7 @@ Ctrl+C arrête tout. Les journaux sont dans donnees/journaux/.
 
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -129,6 +130,8 @@ def main() -> None:
     except KeyboardInterrupt:
         print("\nArrêt…")
     finally:
+        # Un deuxième Ctrl+C pendant l'arrêt laisserait des services allumés.
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
         for processus in reversed(lances):
             arreter(processus)
 
