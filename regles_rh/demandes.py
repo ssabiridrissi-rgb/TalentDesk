@@ -96,6 +96,16 @@ def retire_du_solde(session: Session, demande_type: str, sous_type: str | None) 
     return type_conge is not None and type_conge.retire_du_solde
 
 
+def decrire_periode(demande: Demande) -> str:
+    """Nomme une demande et ses dates : « congé du 05/04/2027 au 09/04/2027 (DEM-0021) »."""
+    nom = {"conge": "congé", "teletravail": "télétravail"}.get(demande.type, demande.type)
+    jours = sorted(jour.jour for jour in demande.jours)
+    if not jours:
+        return f"{nom} ({demande.numero})"
+    debut, fin = (f"{jour:%d/%m/%Y}" for jour in (jours[0], jours[-1]))
+    return f"{nom} {f'le {debut}' if debut == fin else f'du {debut} au {fin}'} ({demande.numero})"
+
+
 def lire_situation(session: Session, employe: Employe, aujourdhui: date) -> Situation:
     """Réunit le contrat, le solde et les demandes actives d'un employé."""
     situation = Situation(
@@ -107,7 +117,7 @@ def lire_situation(session: Session, employe: Employe, aujourdhui: date) -> Situ
     actives = select(Demande).where(Demande.employe_id == employe.id, Demande.statut.in_(STATUTS_ACTIFS))
     for demande in session.scalars(actives):
         jours = {jour.jour for jour in demande.jours}
-        situation.jours_occupes |= jours
+        situation.jours_occupes |= dict.fromkeys(jours, decrire_periode(demande))
         if demande.type == "teletravail":
             situation.jours_teletravail |= jours
         if demande.inscription:

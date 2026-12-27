@@ -121,8 +121,10 @@ def test_demande_refusee_ne_cree_rien(base, employe, saisie, code):
 def test_chevauchement_puis_annulation(base):
     numero = faire(base, KARIM, SEMAINE_KARIM)
     un_jour = Saisie("conge", ["2027-04-07", "2027-04-07"], "annuel")
-    with refuse("CHEVAUCHEMENT"):
+    with refuse("CHEVAUCHEMENT") as erreur:
         faire(base, KARIM, un_jour)
+    # L'employé sait quelle demande bloque ses dates.
+    assert f"congé du 05/04/2027 au 09/04/2027 (DEM-00{numero})" in erreur.value.message
     with base.ecrire() as session:
         annuler(session, trouver_employe(session, KARIM), numero, INSTALLATION)
     faire(base, KARIM, un_jour)

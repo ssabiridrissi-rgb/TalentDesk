@@ -22,8 +22,8 @@ class Situation:
     aujourdhui: date
     # Congés annuels déjà demandés, pas encore retirés du solde.
     jours_en_attente: float = 0
-    # Jours couverts par une demande en attente ou validée.
-    jours_occupes: set[date] = field(default_factory=set)
+    # Jours couverts par une demande en attente ou validée, avec le texte qui la décrit.
+    jours_occupes: dict[date, str] = field(default_factory=dict)
     jours_teletravail: set[date] = field(default_factory=set)
     # Année de chaque formation en attente ou validée, par identifiant de session.
     formations: dict[int, int] = field(default_factory=dict)
@@ -48,6 +48,14 @@ def controler_debut(debut: date, situation: Situation) -> list[Anomalie]:
     return []
 
 
+def controler_chevauchement(situation: Situation, jours: list[date]) -> list[Anomalie]:
+    """Refuse un jour déjà pris, et dit par quelle demande."""
+    prises = list(dict.fromkeys(situation.jours_occupes[jour] for jour in jours if jour in situation.jours_occupes))
+    if not prises:
+        return []
+    return [anomalie("CHEVAUCHEMENT", f"Ces dates touchent une demande qui existe déjà : {', '.join(prises)}.")]
+
+
 def controler_conge(situation: Situation, sous_type: str, jours: list[date], motif: str) -> list[Anomalie]:
     """Contrôle un congé : préavis, chevauchement, puis règles propres à son type."""
     problemes = []
@@ -59,9 +67,7 @@ def controler_conge(situation: Situation, sous_type: str, jours: list[date], mot
         if 0 <= delai < preavis:
             message = f"Il faut {preavis} jours de préavis. Le congé commence dans {delai} jours."
             problemes.append(anomalie("PREAVIS_NON_RESPECTE", message))
-    if situation.jours_occupes & set(jours):
-        message = "Une autre demande existe déjà sur au moins un de ces jours."
-        problemes.append(anomalie("CHEVAUCHEMENT", message))
+    problemes += controler_chevauchement(situation, jours)
 
     if sous_type == "annuel" and situation.solde_disponible < nombre:
         message = f"La demande compte {nombre} jours, mais il reste {situation.solde_disponible:g} jours disponibles."
@@ -99,8 +105,7 @@ def controler_teletravail(situation: Situation, jours: list[date], feries: set[s
         problemes.append(anomalie("NON_ELIGIBLE", message))
     if not all(est_travaille(jour, feries) for jour in jours):
         problemes.append(anomalie("DATES_INVALIDES", "Pas de télétravail le week-end ou un jour férié."))
-    if situation.jours_occupes & set(jours):
-        problemes.append(anomalie("CHEVAUCHEMENT", "Une autre demande existe déjà sur un de ces jours."))
+    problemes += controler_chevauchement(situation, jours)
 
     par_semaine: dict[tuple[int, int], int] = {}
     for jour in situation.jours_teletravail | set(jours):
@@ -128,9 +133,7 @@ def controler_formation(
         problemes.append(anomalie("NON_ELIGIBLE", f"La limite est de {maximum} formations par an."))
     if places_restantes < 1:
         problemes.append(anomalie("SESSION_COMPLETE", f"La session « {titre} » est complète."))
-    if situation.jours_occupes & set(jours):
-        problemes.append(anomalie("CHEVAUCHEMENT", "Une autre demande existe déjà sur ces jours."))
-    return problemes
+    return problemes + controler_chevauchement(situation, jours)
 
 
 def controler_attestation(motif: str) -> list[Anomalie]:
