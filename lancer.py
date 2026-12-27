@@ -56,6 +56,13 @@ def verifier_modele() -> None:
         print(f"Attention : le modèle {MODELE} manque. Lancez `ollama pull {MODELE}`, ou changez LLM_MODELE dans .env.")
 
 
+def interface_a_installer() -> bool:
+    """Vrai si l'interface n'est pas installée, ou si ses dépendances ont changé depuis."""
+    frontend = RACINE / "frontend"
+    installees = frontend / "node_modules" / ".package-lock.json"
+    return not installees.exists() or (frontend / "package-lock.json").stat().st_mtime > installees.stat().st_mtime
+
+
 def preparer() -> None:
     """Crée la base et l'index s'ils n'existent pas, et installe l'interface."""
     if len(os.getenv("SECRET_JWT", "")) < 32:
@@ -67,7 +74,7 @@ def preparer() -> None:
         print("Création de l'index des documents (une à deux minutes la première fois)…")
         commande = [trouver("uv"), "run", "--directory", "ia", "python", "-m", "rag.creer_index"]
         subprocess.run(commande, cwd=RACINE, check=True, stdout=subprocess.DEVNULL)
-    if not (RACINE / "frontend" / "node_modules").exists():
+    if interface_a_installer():
         print("Installation de l'interface…")
         subprocess.run([trouver("npm"), "ci"], cwd=RACINE / "frontend", check=True, stdout=subprocess.DEVNULL)
 
