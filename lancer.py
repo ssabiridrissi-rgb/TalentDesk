@@ -3,12 +3,13 @@
 Le jour d'une démonstration : uv run python lancer.py --demo
 Cette option efface la base et la recrée, pour que toutes les dates fictives soient de nouveau à venir.
 
-Le script prépare ce qui manque (base, index), démarre les quatre services dans l'ordre, puis affiche l'adresse.
+Le script prépare ce qui manque (.env, base, index), démarre les quatre services dans l'ordre, puis affiche l'adresse.
 Ctrl+C arrête tout. Les journaux sont dans donnees/journaux/.
 """
 
 import argparse
 import os
+import secrets
 import shutil
 import signal
 import socket
@@ -18,6 +19,7 @@ import time
 from pathlib import Path
 
 import httpx
+from dotenv import load_dotenv
 
 from base.connexion import RACINE, lire_chemin
 
@@ -60,6 +62,18 @@ def verifier_modele() -> None:
         print(f"Attention : le modèle {MODELE} manque. Lancez `ollama pull {MODELE}`, ou changez LLM_MODELE dans .env.")
 
 
+def creer_env() -> None:
+    """Au premier lancement, crée le fichier .env avec une clé au hasard."""
+    fichier = RACINE / ".env"
+    if fichier.exists() or os.getenv("SECRET_JWT"):
+        return
+    texte = (RACINE / ".env.example").read_text(encoding="utf-8")
+    cle = f"SECRET_JWT={secrets.token_hex(32)}"
+    fichier.write_text(texte.replace("SECRET_JWT=a-remplacer", cle), encoding="utf-8")
+    load_dotenv(fichier)
+    print("Fichier .env créé, avec une clé au hasard.")
+
+
 def interface_a_installer() -> bool:
     """Vrai si l'interface n'est pas installée, ou si ses dépendances ont changé depuis."""
     frontend = RACINE / "frontend"
@@ -69,8 +83,9 @@ def interface_a_installer() -> bool:
 
 def preparer(demo: bool) -> None:
     """Crée la base et l'index s'ils n'existent pas, et installe l'interface. demo : repart de données neuves."""
+    creer_env()
     if len(os.getenv("SECRET_JWT", "")) < 32:
-        raise SystemExit("Copiez .env.example vers .env et mettez au moins 32 caractères au hasard dans SECRET_JWT.")
+        raise SystemExit("Dans le fichier .env, mettez au moins 32 caractères au hasard dans SECRET_JWT.")
     if demo or not lire_chemin().exists():
         print("Création de la base…")
         subprocess.run([sys.executable, "-m", "base.creer_base", "--reinitialiser"], cwd=RACINE, check=True)
