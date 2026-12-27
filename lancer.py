@@ -1,9 +1,13 @@
 """Lance toute l'application avec une seule commande : uv run python lancer.py
 
+Le jour d'une démonstration : uv run python lancer.py --demo
+Cette option efface la base et la recrée, pour que toutes les dates fictives soient de nouveau à venir.
+
 Le script prépare ce qui manque (base, index), démarre les quatre services dans l'ordre, puis affiche l'adresse.
 Ctrl+C arrête tout. Les journaux sont dans donnees/journaux/.
 """
 
+import argparse
 import os
 import shutil
 import signal
@@ -63,13 +67,13 @@ def interface_a_installer() -> bool:
     return not installees.exists() or (frontend / "package-lock.json").stat().st_mtime > installees.stat().st_mtime
 
 
-def preparer() -> None:
-    """Crée la base et l'index s'ils n'existent pas, et installe l'interface."""
+def preparer(demo: bool) -> None:
+    """Crée la base et l'index s'ils n'existent pas, et installe l'interface. demo : repart de données neuves."""
     if len(os.getenv("SECRET_JWT", "")) < 32:
         raise SystemExit("Copiez .env.example vers .env et mettez au moins 32 caractères au hasard dans SECRET_JWT.")
-    if not lire_chemin().exists():
+    if demo or not lire_chemin().exists():
         print("Création de la base…")
-        subprocess.run([sys.executable, "-m", "base.creer_base"], cwd=RACINE, check=True)
+        subprocess.run([sys.executable, "-m", "base.creer_base", "--reinitialiser"], cwd=RACINE, check=True)
     if not (RACINE / os.getenv("CHROMA_DOSSIER", "donnees/chroma")).exists():
         print("Création de l'index des documents (une à deux minutes la première fois)…")
         commande = [trouver("uv"), "run", "--directory", "ia", "python", "-m", "rag.creer_index"]
@@ -112,6 +116,9 @@ def arreter(processus: subprocess.Popen) -> None:
 
 
 def main() -> None:
+    parseur = argparse.ArgumentParser(description="Lance TalentDesk.")
+    parseur.add_argument("--demo", action="store_true", help="efface la base et recrée les données de démonstration")
+    options = parseur.parse_args()
     services = [
         ("serveur MCP", [sys.executable, "-m", "mcp_server.serveur"], RACINE, 8002),
         ("service IA", [trouver("uv"), "run", "python", "-m", "api.principal"], RACINE / "ia", 8001),
@@ -121,7 +128,7 @@ def main() -> None:
     occupes = [str(port) for *_reste, port in services if port_ouvert(port)]
     if occupes:
         raise SystemExit(f"Ports déjà utilisés : {', '.join(occupes)}. L'application est peut-être déjà lancée.")
-    preparer()
+    preparer(options.demo)
     verifier_modele()
     JOURNAUX.mkdir(parents=True, exist_ok=True)
 
