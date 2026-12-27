@@ -3,146 +3,162 @@ import { useState } from "react";
 import { avecFiltres } from "../../api/client";
 import { useLecture } from "../../api/requetes";
 import type { EntreeJournal, Sante, Statistiques } from "../../api/types";
+import { Carreau } from "../../composants/Carreau";
 import { ChampListe } from "../../composants/Champ";
 import { EtatVide, Resultat } from "../../composants/Etats";
-import { Page, Section } from "../../composants/Page";
+import { Bascule, Page, Section } from "../../composants/Page";
 import { Tableau } from "../../composants/Tableau";
 import { ResultatOutil, Valeurs } from "../../composants/Valeurs";
 import { ecrireMoment } from "../../outils/dates";
-import { compter, ecrireDuree, nommerEtape, OUTILS } from "../../outils/libelles";
+import { ACTIONS_OUTILS, compter, ecrireDuree, nommerEtape, resumerOutil } from "../../outils/libelles";
 
 const PAR_PAGE = 20;
+/** Au-delà, un carreau représente plusieurs appels : la ligne garde une longueur lisible. */
+const CARREAUX_MAX = 60;
 
-/** Tableau de contrôle de l'assistant : état des services, chiffres et journal des actions. */
+/** Contrôle de l'assistant : ce qu'il a fait, pour qui, et avec quel résultat. */
 export function ControleIA() {
+  const lecture = useLecture<Statistiques>("/api/journal/statistiques");
+  const chiffres = lecture.donnees;
+  const echecs = chiffres?.par_outil.reduce((total, ligne) => total + ligne.echecs, 0) ?? 0;
   return (
-    <Page titre="Contrôle de l'assistant" intro="Ce que l'assistant a fait, pour qui, et avec quel résultat.">
-      <EtatServices />
-      <Chiffres />
-      <Journal />
+    <Page
+      onglet="Contrôle de l'IA"
+      titre={
+        chiffres?.appels
+          ? `${compter(chiffres.appels, "outil utilisé", "outils utilisés")}, ${echecs ? compter(echecs, "échec") : "aucun échec"}.`
+          : "Contrôle de l'IA"
+      }
+      intro={
+        chiffres &&
+        `L'assistant a donné ${compter(chiffres.reponses, "réponse")}.${chiffres.duree_mediane_ms === null ? "" : ` Une réponse prend ${ecrireDuree(chiffres.duree_mediane_ms)} en général.`}`
+      }
+      outils={<EtatServices />}
+    >
+      <Section titre="Ce que l'agent a fait">
+        <Resultat lecture={lecture}>
+          {(chiffres) =>
+            chiffres.par_outil.length ? <Appels chiffres={chiffres} /> : <EtatVide titre="Aucun outil appelé pour le moment" />
+          }
+        </Resultat>
+      </Section>
+      <Journal echecs={echecs} />
     </Page>
   );
 }
 
+/** Les quatre services dont l'assistant a besoin. */
 function EtatServices() {
-  const lecture = useLecture<Sante>("/api/sante");
+  const { donnees, erreur, enCours, relire } = useLecture<Sante>("/api/sante");
+  const services: [string, boolean, string][] = donnees
+    ? [
+        ["Service IA", donnees.service_ia.disponible, ""],
+        ["Modèle", donnees.modele?.disponible ?? false, donnees.modele?.nom ?? ""],
+        ["Index", donnees.index?.disponible ?? false, donnees.index ? compter(donnees.index.fragments, "passage") : ""],
+        ["Serveur MCP", donnees.mcp?.disponible ?? false, donnees.mcp ? compter(donnees.mcp.outils.length, "outil") : ""],
+      ]
+    : [];
   return (
-    <Section
-      titre="État des services"
-      actions={
-        <button type="button" className="lien" onClick={lecture.relire} disabled={lecture.enCours}>
-          Actualiser l'état
-        </button>
-      }
-    >
-      <Resultat lecture={lecture}>
-        {({ service_ia, modele, index, mcp }) => (
-          <ul className="chiffres">
-            <Service nom="Service IA" actif={service_ia.disponible} detail={service_ia.disponible ? "" : "Lancez le service IA, puis actualisez."} />
-            <Service nom="Modèle" actif={modele?.disponible ?? false} detail={modele?.nom ?? ""} />
-            <Service nom="Index des documents" actif={index?.disponible ?? false} detail={index ? compter(index.fragments, "passage") : ""} />
-            <Service nom="Serveur MCP" actif={mcp?.disponible ?? false} detail={mcp ? compter(mcp.outils.length, "outil") : ""} />
-          </ul>
-        )}
-      </Resultat>
-    </Section>
+    <div className="services">
+      {erreur && <p role="alert">{erreur}</p>}
+      <ul aria-label="État des services">
+        {services.map(([nom, actif, detail], n) => (
+          <li key={nom}>
+            <Carreau matiere={actif ? "conge" : "refus"} rang={n} />
+            <span>
+              <strong>
+                {nom} : {actif ? "en marche" : "arrêté"}
+              </strong>
+              <span>{detail}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="lien" onClick={relire} disabled={enCours}>
+        Actualiser l'état
+      </button>
+    </div>
   );
 }
 
-function Service({ nom, actif, detail }: { nom: string; actif: boolean; detail: string }) {
+/** Un carreau par appel. Les échecs sont rouges, au bout de la ligne, et comptés en toutes lettres. */
+function Appels({ chiffres: { par_outil, par_erreur } }: { chiffres: Statistiques }) {
+  const parCarreau = Math.ceil(Math.max(...par_outil.map((ligne) => ligne.appels)) / CARREAUX_MAX);
   return (
-    <li className="carte" data-actif={actif}>
-      <span>{nom}</span>
-      <strong className="chiffre">{actif ? "Disponible" : "Indisponible"}</strong>
-      <span className="aide">{detail}</span>
-    </li>
+    <>
+      <ul className="appels">
+        {par_outil.map(({ outil, appels, echecs }) => {
+          const rouges = Math.ceil(echecs / parCarreau);
+          const total = Math.max(Math.ceil(appels / parCarreau), rouges);
+          return (
+            <li key={outil}>
+              <strong>{ACTIONS_OUTILS[outil] ?? outil}</strong>
+              <span className="rangee" aria-hidden="true">
+                {Array.from({ length: total }, (_, n) => (
+                  <Carreau key={n} petit rang={n} matiere={n < total - rouges ? "conge" : "refus"} />
+                ))}
+              </span>
+              <span>
+                <strong className="chiffre">{appels.toLocaleString("fr-FR")}</strong>
+                <span className="masque"> appels</span>
+                {echecs > 0 && <span className="texte-erreur">{compter(echecs, "échec")}</span>}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <ul className="legende" aria-label="Légende">
+        <li>
+          <Carreau matiere="conge" petit /> {parCarreau > 1 ? `${parCarreau} appels réussis` : "Un appel réussi"}
+        </li>
+        <li>
+          <Carreau matiere="refus" petit /> {parCarreau > 1 ? `Jusqu'à ${parCarreau} échecs` : "Un échec"}
+        </li>
+      </ul>
+      {par_erreur.length > 0 && (
+        <p className="aide">
+          Causes des échecs : {par_erreur.map(({ code, nombre }) => `${code.toLowerCase().replaceAll("_", " ")} (${nombre})`).join(", ")}.
+        </p>
+      )}
+    </>
   );
 }
 
-function Chiffres() {
-  const lecture = useLecture<Statistiques>("/api/journal/statistiques");
-  return (
-    <Section titre="Chiffres">
-      <Resultat lecture={lecture}>
-        {({ reponses, duree_mediane_ms, appels, taux_succes, par_outil, par_erreur }) => (
-          <>
-            <ul className="chiffres">
-              <Chiffre nom="Réponses" valeur={reponses.toLocaleString("fr-FR")} />
-              <Chiffre nom="Durée médiane d'une réponse" valeur={duree_mediane_ms === null ? "–" : ecrireDuree(duree_mediane_ms)} />
-              <Chiffre nom="Appels d'outils" valeur={appels.toLocaleString("fr-FR")} />
-              <Chiffre
-                nom="Appels réussis"
-                valeur={taux_succes === null ? "–" : taux_succes.toLocaleString("fr-FR", { style: "percent", maximumFractionDigits: 1 })}
-              />
-            </ul>
-            {par_outil.length > 0 && (
-              <Tableau
-                legende="Appels par outil"
-                lignes={par_outil}
-                cle={(ligne) => ligne.outil}
-                colonnes={[
-                  { titre: "Outil", valeur: (ligne) => <code>{ligne.outil}</code> },
-                  { titre: "Appels", valeur: (ligne) => ligne.appels, nombre: true },
-                  { titre: "Échecs", valeur: (ligne) => ligne.echecs, nombre: true },
-                ]}
-              />
-            )}
-            {par_erreur.length > 0 && (
-              <Tableau
-                legende="Erreurs rencontrées"
-                lignes={par_erreur}
-                cle={(ligne) => ligne.code}
-                colonnes={[
-                  { titre: "Erreur", valeur: (ligne) => <code>{ligne.code}</code> },
-                  { titre: "Nombre", valeur: (ligne) => ligne.nombre, nombre: true },
-                ]}
-              />
-            )}
-          </>
-        )}
-      </Resultat>
-    </Section>
-  );
-}
-
-function Chiffre({ nom, valeur }: { nom: string; valeur: string }) {
-  return (
-    <li className="carte">
-      <span>{nom}</span>
-      <strong className="chiffre">{valeur}</strong>
-    </li>
-  );
-}
-
-function Journal() {
+function Journal({ echecs }: { echecs: number }) {
   const [outil, setOutil] = useState("");
-  const [succes, setSucces] = useState("");
+  const [succes, setSucces] = useState<"" | "false">("");
   const [page, setPage] = useState(1);
   const lecture = useLecture<{ entrees: EntreeJournal[]; total: number }>(avecFiltres("/api/journal", { outil, succes, page }));
   return (
-    <Section titre="Journal">
-      <div className="filtres" role="search" aria-label="Filtrer le journal">
-        <ChampListe
-          libelle="Outil"
-          vide="Tous les outils"
-          options={Object.fromEntries(Object.keys(OUTILS).map((nom) => [nom, nom]))}
-          value={outil}
-          onChange={(e) => {
-            setOutil(e.target.value);
-            setPage(1);
-          }}
-        />
-        <ChampListe
-          libelle="Résultat"
-          vide="Tous les résultats"
-          options={{ true: "Réussis", false: "Échecs" }}
-          value={succes}
-          onChange={(e) => {
-            setSucces(e.target.value);
-            setPage(1);
-          }}
-        />
-      </div>
+    <Section
+      titre="Journal"
+      actions={
+        <div className="filtres" role="search" aria-label="Filtrer le journal">
+          <ChampListe
+            libelle="Outil"
+            vide="Tous les outils"
+            options={ACTIONS_OUTILS}
+            value={outil}
+            onChange={(e) => {
+              setOutil(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Bascule<"" | "false">
+            libelle="Résultat"
+            valeur={succes}
+            surChoix={(choix) => {
+              setSucces(choix);
+              setPage(1);
+            }}
+            options={[
+              ["", "Tout"],
+              ["false", echecs ? `Seulement ${echecs > 1 ? `les ${echecs} échecs` : "l'échec"}` : "Seulement les échecs"],
+            ]}
+          />
+        </div>
+      }
+    >
       <Resultat lecture={lecture}>
         {({ entrees, total }) => {
           const pages = Math.max(1, Math.ceil(total / PAR_PAGE));
@@ -159,10 +175,20 @@ function Journal() {
                 lignes={entrees}
                 cle={(e) => e.id}
                 colonnes={[
-                  { titre: "Date", valeur: (e) => ecrireMoment(e.cree_le) },
-                  { titre: "Employé", valeur: (e) => `${e.employe.nom} (${e.employe.service})` },
+                  {
+                    titre: "Quand",
+                    valeur: (e) => (
+                      <span className="avec-carreau">
+                        <Carreau matiere={e.succes ? "conge" : "refus"} rang={e.id} petit /> {ecrireMoment(e.cree_le)}
+                      </span>
+                    ),
+                  },
+                  { titre: "Pour", valeur: (e) => <strong>{e.employe.nom}</strong> },
                   { titre: "Action", valeur: (e) => nommerEtape(e.outil, e.parametres.rubrique) },
-                  { titre: "Résultat", valeur: (e) => <span className={e.succes ? "" : "texte-erreur"}>{e.succes ? "Réussi" : "Échec"}</span> },
+                  {
+                    titre: "Résultat",
+                    valeur: (e) => <span className={e.succes ? "" : "texte-erreur"}>{resumerOutil(e.outil, e.resultat) || (e.succes ? "Réussi" : "Échec")}</span>,
+                  },
                   {
                     titre: "Détails",
                     valeur: (e) => (
