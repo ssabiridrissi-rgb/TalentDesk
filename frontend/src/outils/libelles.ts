@@ -52,6 +52,8 @@ export const OUTILS: Record<string, string> = {
   calculer_conges: "Jours calculés",
   verifier_demande_rh: "Règles contrôlées",
   creer_demande_rh: "Demande créée",
+  rechercher_documents: "Documents consultés",
+  comparer_dispositifs: "Dispositifs comparés",
 };
 
 /** Les mêmes outils, vus comme des actions, dans le contrôle de l'IA. */
