@@ -15,6 +15,11 @@ test("l'assistant montre ses étapes, ses sources, puis crée la demande après 
   await expect(page.locator('.mur-mois [data-choisi="true"]')).toHaveCount(5);
   await expect(page.getByText("12 jours, 5 posés, 7 restants")).toBeVisible();
 
+  await expect(page.getByText("5 jours. Il vous restera 7 jours.")).toBeVisible();
+  await expect(page.getByText("Confirmez-vous cette demande ?")).toBeHidden();
+  await page.getByText("Texte complet de l'agent").click();
+  await expect(page.getByText("Confirmez-vous cette demande ?")).toBeVisible();
+
   await expect(page.getByText("Réponse tirée de 2 passages")).toBeVisible();
   await page.getByRole("button", { name: /5\. Préavis à respecter/ }).click();
   await expect(page.getByRole("article", { name: "Passage de Politique de congés" })).toContainText("5. Préavis à respecter");

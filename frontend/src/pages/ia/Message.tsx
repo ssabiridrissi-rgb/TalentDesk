@@ -51,7 +51,7 @@ export function Message({ message, occupe, surReponse, source, surSource }: Prop
       )}
       <div className="carte">
         {confirmation && <h3>{decrire(confirmation)}</h3>}
-        <Texte texte={texte} />
+        {confirmation ? <Recapitulatif confirmation={confirmation} texte={texte} /> : <Texte texte={texte} />}
         {confirmation && confirmation_etat === "en_attente" && (
           <div className="actions">
             <button type="button" className="bouton" disabled={occupe} onClick={() => surReponse(confirmation, true)}>
@@ -72,9 +72,35 @@ export function Message({ message, occupe, surReponse, source, surSource }: Prop
   );
 }
 
-/** « Congé, du 5 au 9 avril 2027 » : le reste du récapitulatif est écrit par le service IA. */
+/** « Congé, du 5 au 9 avril 2027 ». */
 const decrire = ({ type, dates }: Confirmation) =>
   dates.length ? `${TYPES_DEMANDE[type]}, ${ecrireDates(type, dates)}` : TYPES_DEMANDE[type];
+
+/** L'essentiel avant d'accepter. Le texte complet de l'agent reste à portée, dans un détail à ouvrir. */
+function Recapitulatif({ confirmation, texte }: { confirmation: Confirmation; texte: string }) {
+  const { type, nombre_jours, solde_restant, motif, validateur } = confirmation;
+  // Avant « Voici la demande », l'agent peut dire ce qui est arrivé à une autre demande : cela reste visible.
+  const debut = texte.indexOf("Voici la demande");
+  if (debut < 0) return <Texte texte={texte} />;
+  return (
+    <>
+      {debut > 0 && <Texte texte={texte.slice(0, debut)} />}
+      <div className="message-texte">
+        {type !== "attestation" && (
+          <p>
+            {compter(nombre_jours, "jour")}.{type === "conge" && ` Il vous restera ${compter(solde_restant, "jour")}.`}
+          </p>
+        )}
+        {motif && <p>Motif : {motif}</p>}
+        <p>Validation par {validateur}</p>
+      </div>
+      <details className="details">
+        <summary>Texte complet de l'agent</summary>
+        <Texte texte={texte} />
+      </details>
+    </>
+  );
+}
 
 const MATIERES: Record<string, Matiere> = {
   consulter_dossier_employe: "conge",
