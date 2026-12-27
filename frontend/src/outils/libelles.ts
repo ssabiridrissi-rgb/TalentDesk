@@ -1,5 +1,5 @@
 import type { Demande, EtatConfirmation, Modalite, Role, SousType, Statut, TypeDemande } from "../api/types";
-import { ecrireCourt, ecrirePeriode } from "./dates";
+import { ecrireListe, ecrirePeriode } from "./dates";
 
 /** Mots affichés pour les valeurs de l'API. */
 
@@ -54,6 +54,15 @@ export const OUTILS: Record<string, string> = {
   creer_demande_rh: "Demande créée",
 };
 
+/** Les mêmes outils, vus comme des actions, dans le contrôle de l'IA. */
+export const ACTIONS_OUTILS: Record<string, string> = {
+  consulter_dossier_employe: "Consulter le dossier",
+  rechercher_formations: "Chercher une formation",
+  calculer_conges: "Calculer les congés",
+  verifier_demande_rh: "Vérifier une demande",
+  creer_demande_rh: "Créer une demande",
+};
+
 const RUBRIQUES: Record<string, string> = {
   contrat: "Contrat lu",
   soldes: "Solde lu",
@@ -75,8 +84,8 @@ export function nommerDemande(demande: Pick<Demande, "type" | "sous_type" | "ses
 
 /** Les dates d'une demande : une période, ou chaque jour pour le télétravail. */
 export function ecrireDates(type: TypeDemande, dates: string[]): string {
-  if (!dates.length) return "Sans date";
-  if (type === "teletravail" && dates.length > 1) return dates.map(ecrireCourt).join(", ");
+  if (!dates.length) return "sans date";
+  if (type === "teletravail") return ecrireListe(dates);
   return ecrirePeriode(dates[0], dates[dates.length - 1]);
 }
 
@@ -91,8 +100,36 @@ export function ecrireAnciennete(mois: number): string {
   return parties.filter(Boolean).join(" et ");
 }
 
+/** « Karim » pour « Karim Alaoui ». */
+export const donnerPrenom = (nom: string) => nom.split(" ")[0];
+
+/** Celui qui décide, avec sa préposition : « à Salma » ou « au service RH ». */
+export const viserValidateur = (validateur: string) => (validateur === "Service RH" ? "au service RH" : `à ${donnerPrenom(validateur)}`);
+
+export const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1);
+
 export const ecrireSalaire = (montant: number) => `${montant.toLocaleString("fr-FR")} MAD par mois`;
 
 export function ecrireDuree(ms: number): string {
   return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} s`;
+}
+
+/** Ce qu'un outil a trouvé, en quelques mots. Vide si le résultat n'a pas la forme attendue. */
+export function resumerOutil(outil: string, resultat: Record<string, unknown>): string {
+  const erreur = resultat.erreur as { message?: string } | undefined;
+  if (erreur?.message) return erreur.message;
+  const donnees = (resultat.donnees ?? {}) as Record<string, any>;
+  if (outil === "consulter_dossier_employe" && Array.isArray(donnees.elements)) {
+    const [premier] = donnees.elements;
+    if (donnees.rubrique === "soldes" && premier?.solde !== undefined) return compter(premier.solde, "jour de congé", "jours de congé");
+    if (donnees.rubrique === "contrat" && premier?.type_contrat) return `Contrat ${premier.type_contrat}`;
+    return donnees.elements.length ? compter(donnees.elements.length, "élément") : "Rien à signaler";
+  }
+  if (outil === "rechercher_formations" && Array.isArray(donnees.sessions)) return compter(donnees.sessions.length, "session trouvée", "sessions trouvées");
+  if (outil === "calculer_conges" && donnees.jours_decomptes !== undefined)
+    return `${compter(donnees.jours_decomptes, "jour ouvré", "jours ouvrés")}, il en restera ${donnees.solde_restant}`;
+  if (outil === "verifier_demande_rh" && Array.isArray(donnees.anomalies))
+    return donnees.anomalies.length ? compter(donnees.anomalies.length, "règle non respectée", "règles non respectées") : "Toutes les règles sont respectées";
+  if (outil === "creer_demande_rh" && donnees.numero) return `Demande ${donnees.numero}`;
+  return "";
 }

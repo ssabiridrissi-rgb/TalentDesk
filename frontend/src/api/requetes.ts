@@ -5,6 +5,8 @@ import { api, ErreurApi } from "./client";
 export type Lecture<T> = {
   donnees: T | null;
   erreur: string | null;
+  /** Code de l'erreur, par exemple INTROUVABLE. */
+  codeErreur: string | null;
   /** true pendant toute lecture, même si d'anciennes données restent affichées. */
   enCours: boolean;
   relire: () => void;
@@ -22,6 +24,7 @@ export function lireMessage(erreur: unknown): string {
 export function useLecture<T>(chemin: string | null): Lecture<T> {
   const [donnees, setDonnees] = useState<T | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [codeErreur, setCodeErreur] = useState<string | null>(null);
   const [enCours, setEnCours] = useState(chemin !== null);
   const [version, setVersion] = useState(0);
 
@@ -44,6 +47,7 @@ export function useLecture<T>(chemin: string | null): Lecture<T> {
         if (arret.signal.aborted) return;
         setDonnees(null);
         setErreur(lireMessage(e));
+        setCodeErreur(e instanceof ErreurApi ? e.code : null);
       })
       .finally(() => {
         if (!arret.signal.aborted) setEnCours(false);
@@ -52,7 +56,7 @@ export function useLecture<T>(chemin: string | null): Lecture<T> {
   }, [chemin, version]);
 
   const relire = useCallback(() => setVersion((n) => n + 1), []);
-  return { donnees, erreur, enCours, relire };
+  return { donnees, erreur, codeErreur: erreur && codeErreur, enCours, relire };
 }
 
 /** Suit une action de l'utilisateur : attente et erreur. Renvoie true si elle a réussi. */

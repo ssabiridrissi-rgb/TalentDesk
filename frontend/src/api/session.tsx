@@ -9,6 +9,8 @@ type Session = {
   erreur: string | null;
   /** true si la session s'est fermée seule, parce que le jeton a expiré. */
   expiree: boolean;
+  /** true après « Quitter » : la personne suivante ne reprend pas la page de la précédente. */
+  quittee: boolean;
   connecter: (email: string, motDePasse: string) => Promise<void>;
   deconnecter: () => void;
 };
@@ -21,6 +23,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
   const [chargement, setChargement] = useState(lireJeton() !== null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [expiree, setExpiree] = useState(false);
+  const [quittee, setQuittee] = useState(false);
 
   // Au premier affichage, on retrouve l'utilisateur à partir du jeton gardé.
   useEffect(() => {
@@ -48,17 +51,19 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     garderJeton(reponse.jeton);
     setErreur(null);
     setExpiree(false);
+    setQuittee(false);
     setUtilisateur(reponse.utilisateur);
   }
 
   function deconnecter(): void {
     garderJeton(null);
     setExpiree(false);
+    setQuittee(true);
     setUtilisateur(null);
   }
 
   return (
-    <ContexteSession.Provider value={{ utilisateur, chargement, erreur, expiree, connecter, deconnecter }}>
+    <ContexteSession.Provider value={{ utilisateur, chargement, erreur, expiree, quittee, connecter, deconnecter }}>
       {children}
     </ContexteSession.Provider>
   );

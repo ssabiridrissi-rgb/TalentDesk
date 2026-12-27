@@ -11,11 +11,14 @@ export function Tableau<L>({
   colonnes,
   lignes,
   cle,
+  choisie,
 }: {
   legende: string;
   colonnes: Colonne<L>[];
   lignes: L[];
   cle: (ligne: L) => string | number;
+  /** Clé de la ligne ouverte à côté du tableau. */
+  choisie?: string | number;
 }) {
   return (
     <table className="tableau">
@@ -31,7 +34,7 @@ export function Tableau<L>({
       </thead>
       <tbody>
         {lignes.map((ligne) => (
-          <tr key={cle(ligne)}>
+          <tr key={cle(ligne)} aria-current={cle(ligne) === choisie || undefined}>
             {colonnes.map((colonne) => (
               <td key={colonne.titre} data-titre={colonne.titre} data-nombre={colonne.nombre || undefined}>
                 {colonne.valeur(ligne)}
