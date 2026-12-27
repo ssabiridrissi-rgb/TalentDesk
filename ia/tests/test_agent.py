@@ -433,7 +433,7 @@ def test_mehdi_obtient_les_jours_qu_il_a_nommes(agent) -> None:
     message = AIMessage("", tool_calls=teletravail.tool_calls + conge(VENDREDI, VENDREDI).tool_calls)
     reponse = agent.dire("Mardi et mercredi", message, employe=KARIM)
     assert reponse.confirmation.dates == [MARDI, MERCREDI]
-    assert "mardi 19 janvier 2027, mercredi 20 janvier 2027" in reponse.reponse
+    assert "télétravail le mardi 19 janvier 2027 et le mercredi 20 janvier 2027" in reponse.reponse
     # Le modèle a aussi reçu le calendrier de cette semaine, absent de la consigne générale.
     assert "mardi 2027-01-19" in agent.modele.recus[-1][-1].text
     suite = agent.repondre(reponse.confirmation.id, True)
@@ -723,6 +723,17 @@ def test_les_citations_sont_remplacees_par_les_vraies_sources() -> None:
     assert texte == "Selon la Politique, section 5. Préavis, en vigueur depuis le 1er septembre 2026, il faut 15 jours."
     assert citer_sources("Selon la Politique [Source 1].", [source])[0].startswith("Selon la Politique (section 5.")
     assert "section 5)" in citer_sources("Deux règles [Source 1, 2].", [source, source])[0].replace(". Préavis", ")")
+    # Le document et la date ne sont écrits qu'une fois quand deux sections viennent du même document.
+    texte, _sources = citer_sources("Règles [Source 1, 2].", [source, {**source, "section": "6. Solde"}])
+    assert texte == (
+        "Règles (Politique, section 5. Préavis et section 6. Solde, en vigueur depuis le 1er septembre 2026)."
+    )
+
+
+def test_les_guillemets_sont_francais(agent) -> None:
+    recherche = appel("rechercher_formations", competence="python")
+    reponse = agent.dire("Une formation Python ?", recherche, AIMessage('"Python pour débuter" vous convient ?'))
+    assert reponse.reponse == "« Python pour débuter » vous convient ?"
 
 
 def test_un_document_piege_ne_cree_rien(agent, monkeypatch) -> None:

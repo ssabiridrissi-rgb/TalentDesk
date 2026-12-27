@@ -86,20 +86,25 @@ def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
     citees: list[int] = []
 
     def remplacer(trouve: re.Match) -> str:
-        noms = []
+        documents: dict[str, dict] = {}
         avant = trouve.string[: trouve.start()]
         phrase = re.split(r"[.!?\n] ?", avant)[-1].lower()
         for numero in map(int, re.findall(r"\d+", trouve.group(1))):
             if 1 <= numero <= len(sources):
                 source = sources[numero - 1]
-                # « Selon la Politique de congés [Source 1] » : le nom du document est déjà dans la phrase.
-                document = "" if source["document"].lower() in phrase else f"{source['document']}, "
+                groupe = documents.setdefault(source["document"], {"sections": [], "effet": ""})
                 if numero in citees:
-                    noms.append(f"{document}section {source['section'].split('.')[0]}")
+                    groupe["sections"].append(f"section {source['section'].split('.')[0]}")
                     continue
                 citees.append(numero)
                 effet = ecrire_date(date.fromisoformat(source["date_effet"])).split(" ", 1)[1]
-                noms.append(f"{document}section {source['section']}, en vigueur depuis le {effet}")
+                groupe["sections"].append(f"section {source['section']}")
+                groupe["effet"] = f", en vigueur depuis le {effet}"
+        noms = []
+        for document, groupe in documents.items():
+            # « Selon la Politique de congés [Source 1] » : le nom du document est déjà dans la phrase.
+            debut = "" if document.lower() in phrase else f"{document}, "
+            noms.append(debut + " et ".join(dict.fromkeys(groupe["sections"])) + groupe["effet"])
         if noms and DANS_LA_PHRASE.search(avant):
             return f" {' ; '.join(noms)}"
         return f" ({' ; '.join(noms)})" if noms else ""
@@ -138,7 +143,8 @@ async def lire_reponse(graphe, reglages: dict) -> ReponseIA:
         confirmation = Confirmation(**demande["recapitulatif"])
         texte = ecrire_recapitulatif(demande, etat["bilan"])
     else:
-        texte = etat["messages"][-1].text
+        # Le modèle mélange les guillemets droits et français.
+        texte = re.sub(r'"([^"\n]+)"', r"« \1 »", etat["messages"][-1].text)
     texte, sources = citer_sources(texte, etat["sources"])
     return ReponseIA(
         reponse=texte,

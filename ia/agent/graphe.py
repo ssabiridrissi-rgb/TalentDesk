@@ -374,7 +374,7 @@ async def preparer_demande(appel: dict, listes: dict[str, list], contexte: Conte
     if problemes:
         raisons = " ".join(probleme["message"] for probleme in problemes)
         numeros = ", ".join(str(numero + rang) for rang in range(len(passages)))
-        regles = f" Règles [Source {numeros}]." if passages else ""
+        regles = f" Voir [Source {numeros}]." if passages else ""
         listes["bilan"].append(f"Demande non conforme, rien n'a été créé : {texte}. {raisons}{regles}")
         return RESUMER.format(
             demande=texte,
