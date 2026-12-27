@@ -9,6 +9,10 @@ JOUR_NOMME = re.compile(rf"\b({'|'.join(JOURS)})s?\b", re.I)
 SEMAINE_CITEE = re.compile(
     rf"semaine du (?:lundi )?(\d{{1,2}})(?:er)?(?:/(\d{{1,2}})| ({'|'.join(MOIS)}))(?:[/ ](20\d\d))?", re.I
 )
+NOMBRES = {"un": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5}
+DECALAGE = re.compile(rf"\b({'|'.join(NOMBRES)}|\d) jours? plus (tôt|tard)\b", re.I)
+PARLE_DU_DEPART = re.compile(r"\b(pars|part|partir|partais|départ|commence|commencer|début)\b", re.I)
+PARLE_DU_RETOUR = re.compile(r"\b(reviens|revient|revenir|revenais|rentre|rentrer|retour|reprends|finis|fin)\b", re.I)
 
 
 def ecrire_date(jour: date) -> str:
@@ -78,6 +82,26 @@ def corriger_jours(dates: list[str], message: str, contexte: str = "") -> list[s
     lundi = lundis.pop()
     justes = {jour.isoformat(): (lundi + timedelta(days=n)).isoformat() for jour, n in zip(jours, voulus, strict=True)}
     return [justes[texte] for texte in dates]
+
+
+def decaler_periode(debut: date, fin: date, phrase: str) -> tuple[date, date] | None:
+    """Change une période avec « si je pars un jour plus tôt » ou « si je reviens deux jours plus tard ».
+
+    Les samedis et dimanches sont sautés : partir un jour avant le lundi, c'est partir le vendredi.
+    """
+    trouve = DECALAGE.search(phrase)
+    depart, retour = PARLE_DU_DEPART.search(phrase), PARLE_DU_RETOUR.search(phrase)
+    if not trouve or bool(depart) == bool(retour):
+        return None
+    texte, sens = trouve.groups()
+    reste = NOMBRES.get(texte.lower()) or int(texte)
+    pas = timedelta(days=-1 if sens.lower() == "tôt" else 1)
+    jour = debut if depart else fin
+    while reste:
+        jour += pas
+        reste -= jour.weekday() < 5
+    debut, fin = (jour, fin) if depart else (debut, jour)
+    return (debut, fin) if debut <= fin else None
 
 
 def trouver_semaine(phrase: str, aujourdhui: date) -> date | None:

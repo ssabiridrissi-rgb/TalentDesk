@@ -18,6 +18,7 @@ from agent import client_mcp, service
 from agent.calendrier import (
     choisir_annee,
     corriger_jours,
+    decaler_periode,
     decrire_calendrier,
     donne_tous_les_jours,
     ecrire_anciennete,
@@ -279,8 +280,8 @@ def test_un_oui_ecrit_dans_le_chat_confirme(agent) -> None:
 
 def test_un_nouveau_message_remplace_la_demande_en_attente(agent) -> None:
     ancienne = agent.dire("Congé du 5 au 9 avril 2027", conge("2027-04-05", "2027-04-09"))
-    nouvelle = agent.dire("Et si je pars un jour plus tôt ?", conge("2027-04-04", "2027-04-09"))
-    assert nouvelle.confirmation.dates[0] == "2027-04-04"
+    nouvelle = agent.dire("Et si je pars le 6 avril ?", conge("2027-04-06", "2027-04-09"))
+    assert nouvelle.confirmation.dates[0] == "2027-04-06"
     # Le modèle voit la demande précédente : c'est la mémoire de la conversation.
     recus = agent.modele.recus[-1]
     assert any(isinstance(message, ToolMessage) and "Pas encore confirmée" in message.text for message in recus)
@@ -480,6 +481,54 @@ def test_changer_une_demande_en_attente_prepare_la_nouvelle(agent) -> None:
         "Que me restera-t-il ?", appel("calculer_conges", **periode), AIMessage("Il restera 6 jours."), employe=NADIA
     )
     assert reponse.confirmation is None
+
+
+@pytest.mark.parametrize(
+    ("phrase", "attendu"),
+    [
+        ("Et si je pars un jour plus tôt ?", (date(2027, 4, 2), date(2027, 4, 9))),
+        ("Et si je pars deux jours plus tard ?", (date(2027, 4, 7), date(2027, 4, 9))),
+        ("Finalement je reviens 1 jour plus tôt", (date(2027, 4, 5), date(2027, 4, 8))),
+        ("Et si je rentre un jour plus tard ?", (date(2027, 4, 5), date(2027, 4, 12))),
+        ("Décale tout d'un jour plus tard", None),
+        ("Et si je pars cinq jours plus tard ?", None),
+        ("Et si je pars le 6 ?", None),
+    ],
+)
+def test_une_periode_est_decalee_par_le_code(phrase: str, attendu: tuple | None) -> None:
+    """La période va du lundi 5 au vendredi 9 avril 2027. Les week-ends sont sautés."""
+    assert decaler_periode(date(2027, 4, 5), date(2027, 4, 9), phrase) == attendu
+
+
+def test_la_demande_en_attente_est_reprise_sans_le_modele(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : « une demande déjà envoyée ne peut pas être modifiée »."""
+    agent.dire("Congé du 10 au 12 mars 2027", conge("2027-03-10", "2027-03-12", motif="Voyage"), employe=NADIA)
+    reponse = agent.dire("Et si je pars un jour plus tôt ?", employe=NADIA)
+    assert reponse.confirmation.dates == ["2027-03-09", "2027-03-12"]
+    assert reponse.confirmation.motif == "Voyage"
+    reponse = agent.dire("Respecte-t-elle le préavis ? Si oui, soumets-la.", employe=NADIA)
+    assert reponse.confirmation.dates == ["2027-03-09", "2027-03-12"]
+    assert "Politique de congés" in {source.document for source in reponse.sources}
+    assert mcp_simule.DEMANDES == []
+
+
+def test_une_demande_annoncee_apres_une_recherche_est_preparee(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : « Je soumets maintenant votre demande », et rien n'était préparé."""
+    agent.dire("Je pense prendre un congé du 10 au 12 mars.", AIMessage("Voulez-vous faire la demande ?"))
+    regle = appel("rechercher_documents", question="préavis pour un congé")
+    annonce = AIMessage("Je soumets maintenant votre demande de congé annuel.")
+    phrase = "Ma demande respecte-t-elle le préavis ? Si oui, soumets-la."
+    reponse = agent.dire(phrase, regle, annonce, conge("2027-03-10", "2027-03-12"))
+    assert reponse.confirmation.dates == ["2027-03-10", "2027-03-12"]
+    # Si le modèle insiste, l'employé sait que rien n'est parti.
+    reponse = agent.dire(phrase + " Merci", regle, annonce, annonce, employe=NADIA)
+    assert reponse.confirmation is None and reponse.reponse.startswith("Rien n'a été fait")
+
+
+def test_proposer_une_demande_n_est_pas_l_annoncer(agent) -> None:
+    regle = appel("rechercher_documents", question="préavis")
+    fin = AIMessage("Le préavis est de 15 jours [Source 1]. Voulez-vous que je prépare la demande ?")
+    assert agent.dire("Quel est le préavis ?", regle, fin).reponse.startswith("Le préavis est de 15 jours")
 
 
 def test_une_recherche_annoncee_apres_un_echec_est_refaite(agent) -> None:

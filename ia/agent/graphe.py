@@ -22,7 +22,14 @@ from langgraph.runtime import Runtime
 from langgraph.types import interrupt
 from pydantic import ValidationError
 
-from agent.calendrier import choisir_annee, corriger_jours, decrire_calendrier, donne_tous_les_jours, ecrire_date
+from agent.calendrier import (
+    choisir_annee,
+    corriger_jours,
+    decaler_periode,
+    decrire_calendrier,
+    donne_tous_les_jours,
+    ecrire_date,
+)
 from agent.client_mcp import appeler_outil, decouvrir_outils
 from agent.configuration import lier_outils
 from agent.outils import (
@@ -46,6 +53,15 @@ ANNONCE_UNE_ACTION = re.compile(
     r"\bje (prépare|crée|lance|soumets|transmets|procède|pose|fais|vais|cherche|recherche)\b"
     r"|demande(?:(?! ne | n')[^.]){0,60}(créée|envoyée|soumise|enregistrée)",
     re.I,
+)
+ANNONCE_UNE_DEMANDE = re.compile(
+    r"(?<!que )\bje (la |le |les |vous |l')?(prépare|crée|lance|soumets|transmets|enregistre|pose)\b"
+    r"|\bje vais (la |le |les |vous |l')?(préparer|créer|lancer|soumettre|transmettre|enregistrer|poser)\b",
+    re.I,
+)
+CROIT_DEJA_ENVOYEE = re.compile(r"déjà (été )?(envoy|soumi|cré|transmi)|(pas|plus) (être )?(la )?modifi", re.I)
+DEMANDE_UN_ENVOI = re.compile(
+    r"\b(soumets|envoie|transmets|fais|crée|pose)([- ](la|le)\b(?! \w)| (la|ma|cette) demande\b)", re.I
 )
 DEMANDE_UN_DROIT = re.compile(r"\b(droit|éligible|autorisé)", re.I)
 REFUSE_UN_AUTRE_DOSSIER = re.compile(r"accès qu'à votre|pas accès au dossier", re.I)
@@ -127,9 +143,14 @@ def repond_sans_verifier(question: str, reponse: str) -> bool:
     return pose_une_question + affirme + chiffre >= 2
 
 
-def doit_etre_relance(question: str, reponse: AIMessage) -> bool:
+def doit_etre_relance(question: str, reponse: AIMessage, traces: list[dict], modifie: bool = False) -> bool:
     """Repère une action annoncée sans outil, ou une question sur le type de congé ou les dates déjà donnés."""
-    if reponse.tool_calls:
+    if reponse.tool_calls or any(trace["nom"] in (OUTIL_CONTROLE, OUTIL_CREATION) for trace in traces):
+        return False
+    if ANNONCE_UNE_DEMANDE.search(reponse.text) or (modifie and CROIT_DEJA_ENVOYEE.search(reponse.text)):
+        # Aucune demande n'a été préparée pendant ce message : l'employé croirait que la sienne est partie.
+        return True
+    if any(trace["succes"] for trace in traces):
         return False
     # Avec des dates, la demande est complète : le type est annuel si l'employé n'a rien précisé.
     type_inutile = bool(re.search(r"\d", question)) and "type de congé" in reponse.text
@@ -146,11 +167,34 @@ def choisir_verification(question: str) -> dict:
     return {**appel, "id": str(uuid.uuid4())}
 
 
-def modifie_une_demande(messages: list[AnyMessage]) -> bool:
-    """Dit si l'employé a répondu à une demande en attente par une autre phrase que « oui » ou « non »."""
+def lire_demandes_abandonnees(messages: list[AnyMessage]) -> list[dict]:
+    """Retrouve les demandes en attente auxquelles l'employé a répondu autrement que par « oui » ou « non »."""
     dernier = max((n for n, message in enumerate(messages) if isinstance(message, HumanMessage)), default=0)
-    avant = messages[dernier - 1] if dernier else None
-    return isinstance(avant, ToolMessage) and avant.text.startswith(PAS_ENCORE_CONFIRMEE)
+    identifiants = set()
+    for message in reversed(messages[:dernier]):
+        if not isinstance(message, ToolMessage):
+            appels = message.tool_calls if isinstance(message, AIMessage) else []
+            return [appel["args"] for appel in appels if appel["id"] in identifiants]
+        if message.text.startswith(PAS_ENCORE_CONFIRMEE):
+            identifiants.add(message.tool_call_id)
+    return []
+
+
+def reprendre_demande(question: str, abandonnees: list[dict]) -> dict | None:
+    """Prépare à nouveau la demande en attente : « un jour plus tôt » change ses dates, « soumets-la » la garde."""
+    if len(abandonnees) != 1 or PARLE_DE_SON_SOLDE.search(question):
+        return None
+    parametres = dict(abandonnees[0])
+    if parametres["type"] == "conge" and parametres.get("dates"):
+        jours = [date.fromisoformat(jour) for jour in parametres["dates"]]
+        periode = decaler_periode(min(jours), max(jours), question)
+        if periode:
+            parametres["dates"] = [jour.isoformat() for jour in periode]
+            return {"name": OUTIL_CREATION, "args": parametres, "id": str(uuid.uuid4())}
+    # Avec un chiffre, l'employé change peut-être les dates : le modèle doit lire la phrase.
+    if DEMANDE_UN_ENVOI.search(question) and not re.search(r"\d", question):
+        return {"name": OUTIL_CREATION, "args": parametres, "id": str(uuid.uuid4())}
+    return None
 
 
 def trouver_demande(question: str, traces: list[dict], modifie: bool = False) -> dict | None:
@@ -176,11 +220,6 @@ def trouver_demande(question: str, traces: list[dict], modifie: bool = False) ->
     return {"name": OUTIL_CREATION, "args": parametres, "id": str(uuid.uuid4())}
 
 
-def outils_en_echec(traces: list[dict]) -> bool:
-    """Dit si aucun outil n'a réussi. Une demande non conforme n'est pas un échec : elle doit être expliquée."""
-    return not any(trace["succes"] or trace["nom"] in (OUTIL_CONTROLE, OUTIL_CREATION) for trace in traces)
-
-
 def completer_droit(question: str, reponse: AIMessage) -> None:
     """« Ai-je droit à… ? » demande aussi la règle : le dossier dit seulement ce qui a déjà été fait."""
     noms = [appel["name"] for appel in reponse.tool_calls]
@@ -202,14 +241,17 @@ async def interroger_modele(etat: Etat, runtime: Runtime[Contexte]) -> dict:
         texte = "Je n'arrive pas à terminer cette demande. Reformulez-la, ou contactez le service RH."
         return {"messages": [AIMessage(texte)]}
     question = lire_question(etat["messages"])
-    demande = trouver_demande(question, etat["traces"], modifie_une_demande(etat["messages"]))
+    abandonnees = lire_demandes_abandonnees(etat["messages"])
+    demande = trouver_demande(question, etat["traces"], bool(abandonnees))
+    if not etat["traces"]:
+        demande = reprendre_demande(question, abandonnees)
     if demande:
         # Le modèle demandait encore « voulez-vous que je fasse la demande ? ». Le « oui » reste obligatoire.
         return {"messages": [AIMessage("", tool_calls=[demande])]}
     modele = lier_outils(contexte.modele, lister_outils_du_modele(contexte.outils))
     messages = [ecrire_systeme(), *garder_derniers_tours(etat["messages"])]
     reponse = await modele.ainvoke(messages)
-    if outils_en_echec(etat["traces"]) and doit_etre_relance(question, reponse):
+    if doit_etre_relance(question, reponse, etat["traces"], bool(abandonnees)):
         # Le modèle dit « je prépare la demande » sans appeler d'outil : on le relance une seule fois.
         reponse = await modele.ainvoke([*messages, reponse, HumanMessage(RELANCE)])
         if not reponse.tool_calls and ANNONCE_UNE_ACTION.search(reponse.text):

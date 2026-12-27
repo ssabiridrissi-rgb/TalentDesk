@@ -59,8 +59,9 @@ RAPPEL = PromptTemplate.from_template(
     "un appel à creer_demande_rh pour chaque type de demande, dans la même réponse.)"
 )
 
-RELANCE = """Rien n'est fait : aucun outil n'a réussi. Un congé sans précision est un congé annuel.
-La phrase de l'employé contient les informations utiles. Appelle maintenant l'outil, sans écrire de texte."""
+RELANCE = """Rien n'est fait : l'outil n'a pas été appelé, ou il a échoué. Aucune demande n'est partie.
+Un congé sans précision est un congé annuel. Les phrases de l'employé contiennent les informations utiles.
+Appelle maintenant l'outil, sans écrire de texte."""
 
 ABSENT = "Je ne trouve pas cette information dans les documents RH."
 
