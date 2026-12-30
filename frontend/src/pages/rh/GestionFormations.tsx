@@ -8,9 +8,27 @@ import { ChampListe, ChampLong, ChampTexte } from "../../composants/Champ";
 import { Dialogue } from "../../composants/Dialogue";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { Page } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { Tableau, type Colonne } from "../../composants/Tableau";
 import { aujourdhui, ecrirePeriode } from "../../outils/dates";
+import { lireChamp } from "../../outils/formulaires";
 import { compter, MODALITES } from "../../outils/libelles";
+
+const choisirColonnes = (modifier: (s: SessionFormation) => void): Colonne<SessionFormation>[] => [
+  { titre: "Titre", valeur: (s) => s.titre },
+  { titre: "Compétence", valeur: (s) => s.competence },
+  { titre: "Dates", valeur: (s) => ecrirePeriode(s.date_debut, s.date_fin) },
+  { titre: "Durée", valeur: (s) => compter(s.duree_jours, "jour") },
+  { titre: "Modalité", valeur: (s) => MODALITES[s.modalite] },
+  { titre: "Places libres", valeur: (s) => `${s.places_restantes} sur ${s.places}`, nombre: true },
+  {
+    titre: "Action",
+    valeur: (s) => (
+      <button type="button" className="lien" aria-label={`Modifier ${s.titre}`} onClick={() => modifier(s)}>
+        Modifier
+      </button>
+    ),
+  },
+];
 
 /** Le RH ajoute et corrige les sessions du catalogue. */
 export function GestionFormations() {
@@ -32,22 +50,7 @@ export function GestionFormations() {
               legende="Sessions à venir"
               lignes={sessions}
               cle={(s) => s.id}
-              colonnes={[
-                { titre: "Titre", valeur: (s) => s.titre },
-                { titre: "Compétence", valeur: (s) => s.competence },
-                { titre: "Dates", valeur: (s) => ecrirePeriode(s.date_debut, s.date_fin) },
-                { titre: "Durée", valeur: (s) => compter(s.duree_jours, "jour") },
-                { titre: "Modalité", valeur: (s) => MODALITES[s.modalite] },
-                { titre: "Places libres", valeur: (s) => `${s.places_restantes} sur ${s.places}`, nombre: true },
-                {
-                  titre: "Action",
-                  valeur: (s) => (
-                    <button type="button" className="lien" aria-label={`Modifier ${s.titre}`} onClick={() => setOuverte(s)}>
-                      Modifier
-                    </button>
-                  ),
-                },
-              ]}
+              colonnes={choisirColonnes(setOuverte)}
             />
           ) : (
             <EtatVide titre="Aucune session à venir">
@@ -74,18 +77,18 @@ function FormulaireSession({
   session,
   surFermer,
   surEnregistrement,
-}: {
+}: Readonly<{
   session: SessionFormation | null;
   surFermer: () => void;
   surEnregistrement: () => void;
-}) {
+}>) {
   const { enCours, erreur, lancer } = useAction();
   const annoncer = useAnnonce();
   const [debut, setDebut] = useState(session?.date_debut ?? "");
 
   function enregistrer(formulaire: HTMLFormElement) {
     const lire = new FormData(formulaire);
-    const texte = (champ: string) => String(lire.get(champ)).trim();
+    const texte = (champ: string) => lireChamp(lire, champ).trim();
     const saisie: SaisieSession = {
       titre: texte("titre"),
       competence: texte("competence"),

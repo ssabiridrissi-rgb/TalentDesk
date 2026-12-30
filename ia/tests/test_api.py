@@ -1,6 +1,8 @@
 """Tests des routes du service IA, avec un graphe et un index temporaires."""
 
+import asyncio
 import time
+from unittest.mock import AsyncMock
 
 import jwt
 import pytest
@@ -71,6 +73,7 @@ def test_une_confirmation_inconnue_est_refusee(client) -> None:
 
 def test_un_message_a_le_format_du_contrat(client, monkeypatch) -> None:
     async def repondre(_graphe, identite, conversation_id: str, message: str) -> ReponseIA:
+        await asyncio.sleep(0)
         texte = f"{identite.employe_id} {conversation_id} {message}"
         return ReponseIA(reponse=texte, sources=[], outils=[], confirmation=None)
 
@@ -110,10 +113,7 @@ def test_un_mauvais_fichier_est_refuse(client) -> None:
 
 
 def test_la_sante_donne_les_trois_etats(client, monkeypatch) -> None:
-    async def aucun_outil(_jeton: str) -> dict:
-        return {}
-
-    monkeypatch.setattr(routes, "decouvrir_outils", aucun_outil)
+    monkeypatch.setattr(routes, "decouvrir_outils", AsyncMock(return_value={}))
     monkeypatch.setattr(routes, "OLLAMA_URL", "http://127.0.0.1:9")
     etat = client.get("/ia/sante").json()
     assert etat["index"]["disponible"]

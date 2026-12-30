@@ -9,14 +9,43 @@ import { ChampListe, ChampTexte } from "../../composants/Champ";
 import { Confirmation, Dialogue } from "../../composants/Dialogue";
 import { Resultat } from "../../composants/Etats";
 import { Page } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { Tableau, type Colonne } from "../../composants/Tableau";
 import { aujourdhui } from "../../outils/dates";
+import { lireChamp } from "../../outils/formulaires";
 import { ROLES } from "../../outils/libelles";
 import { CONTRATS, useServices } from "./GestionDossiers";
 
 const MOT_DE_PASSE_MIN = 8;
 
 type Fenetre = { action: "creer" } | { action: "modifier" | "activer"; compte: Compte };
+
+const choisirColonnes = (moi: number, ouvrir: (fenetre: Fenetre) => void): Colonne<Compte>[] => [
+  { titre: "Nom", valeur: (c) => c.nom },
+  { titre: "Adresse e-mail", valeur: (c) => c.email },
+  { titre: "Rôle", valeur: (c) => ROLES[c.role] },
+  { titre: "État", valeur: (c) => (c.actif ? "Actif" : "Désactivé") },
+  {
+    titre: "Actions",
+    valeur: (c) =>
+      c.employe_id === moi ? (
+        "Votre compte"
+      ) : (
+        <div className="actions">
+          <button type="button" className="lien" aria-label={`Modifier le compte de ${c.nom}`} onClick={() => ouvrir({ action: "modifier", compte: c })}>
+            Modifier
+          </button>
+          <button
+            type="button"
+            className="lien"
+            aria-label={`${c.actif ? "Désactiver" : "Réactiver"} le compte de ${c.nom}`}
+            onClick={() => ouvrir({ action: "activer", compte: c })}
+          >
+            {c.actif ? "Désactiver" : "Réactiver"}
+          </button>
+        </div>
+      ),
+  },
+];
 
 /** Comptes de connexion : création, rôle, mot de passe et désactivation. */
 export function GestionComptes() {
@@ -44,33 +73,7 @@ export function GestionComptes() {
             legende="Comptes de connexion"
             lignes={utilisateurs}
             cle={(c) => c.employe_id}
-            colonnes={[
-              { titre: "Nom", valeur: (c) => c.nom },
-              { titre: "Adresse e-mail", valeur: (c) => c.email },
-              { titre: "Rôle", valeur: (c) => ROLES[c.role] },
-              { titre: "État", valeur: (c) => (c.actif ? "Actif" : "Désactivé") },
-              {
-                titre: "Actions",
-                valeur: (c) =>
-                  c.employe_id === moi.employe_id ? (
-                    "Votre compte"
-                  ) : (
-                    <div className="actions">
-                      <button type="button" className="lien" aria-label={`Modifier le compte de ${c.nom}`} onClick={() => setFenetre({ action: "modifier", compte: c })}>
-                        Modifier
-                      </button>
-                      <button
-                        type="button"
-                        className="lien"
-                        aria-label={`${c.actif ? "Désactiver" : "Réactiver"} le compte de ${c.nom}`}
-                        onClick={() => setFenetre({ action: "activer", compte: c })}
-                      >
-                        {c.actif ? "Désactiver" : "Réactiver"}
-                      </button>
-                    </div>
-                  ),
-              },
-            ]}
+            colonnes={choisirColonnes(moi.employe_id, setFenetre)}
           />
         )}
       </Resultat>
@@ -101,7 +104,7 @@ export function GestionComptes() {
 
 type Props = { surFermer: () => void; surFin: () => void };
 
-function PiedFormulaire({ erreur, enCours, action, surFermer }: { erreur: string | null; enCours: boolean; action: string; surFermer: () => void }) {
+function PiedFormulaire({ erreur, enCours, action, surFermer }: Readonly<{ erreur: string | null; enCours: boolean; action: string; surFermer: () => void }>) {
   return (
     <>
       {erreur && (
@@ -132,7 +135,7 @@ function ModificationCompte({ compte, surFermer, surFin }: Props & { compte: Com
           e.preventDefault();
           if (enCours) return;
           const lire = new FormData(e.currentTarget);
-          const [role, motDePasse] = [lire.get("role") as Role, String(lire.get("mot_de_passe"))];
+          const [role, motDePasse] = [lire.get("role") as Role, lireChamp(lire, "mot_de_passe")];
           void lancer(async () => {
             await api.modifier(`/api/utilisateurs/${compte.employe_id}`, {
               ...(role !== compte.role && { role }),
@@ -158,7 +161,7 @@ function ModificationCompte({ compte, surFermer, surFin }: Props & { compte: Com
   );
 }
 
-function CreationCompte({ surFermer, surFin }: Props) {
+function CreationCompte({ surFermer, surFin }: Readonly<Props>) {
   const { enCours, erreur, lancer } = useAction();
   const annoncer = useAnnonce();
   const services = useServices();
@@ -167,12 +170,12 @@ function CreationCompte({ surFermer, surFin }: Props) {
 
   function creer(formulaire: HTMLFormElement) {
     const lire = new FormData(formulaire);
-    const texte = (champ: string) => String(lire.get(champ)).trim();
+    const texte = (champ: string) => lireChamp(lire, champ).trim();
     const saisie: SaisieCompte = {
       prenom: texte("prenom"),
       nom: texte("nom"),
       email: texte("email"),
-      mot_de_passe: String(lire.get("mot_de_passe")),
+      mot_de_passe: lireChamp(lire, "mot_de_passe"),
       role: texte("role") as Role,
       service_id: Number(texte("service_id")),
       poste: texte("poste"),

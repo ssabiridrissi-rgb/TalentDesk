@@ -11,6 +11,7 @@ import { ChoixMois, GrilleMois, Legende } from "../../composants/GrilleMois";
 import { Page, Section } from "../../composants/Page";
 import { ajouterJours, aujourdhui, decalerMois, ecrirePeriode, listerPeriode } from "../../outils/dates";
 import { compter, ecrireDates, SOUS_TYPES, TYPES_DEMANDE } from "../../outils/libelles";
+import { avecCles, trierDates } from "../../outils/listes";
 import { marquerAbsences } from "./Calendrier";
 
 const CONGES: Partial<Record<SousType, string>> = {
@@ -54,7 +55,7 @@ export function NouvelleDemande() {
   const saisie = useMemo<Saisie | null>(() => {
     const commun = motif.trim() ? { motif: motif.trim() } : {};
     if (type === "conge") return debut && fin ? { type, sous_type: conge, dates: [debut, fin], ...commun } : null;
-    if (type === "teletravail") return jours.length ? { type, dates: [...jours].sort(), ...commun } : null;
+    if (type === "teletravail") return jours.length ? { type, dates: trierDates(jours), ...commun } : null;
     if (type === "formation") return session ? { type, session_id: Number(session), dates: [], ...commun } : null;
     return { type, sous_type: attestation, dates: [], ...commun };
   }, [type, conge, attestation, debut, fin, jours, session, motif]);
@@ -99,7 +100,7 @@ export function NouvelleDemande() {
           />
           {type === "conge" && (
             <>
-              <ChampListe libelle="Type de congé" options={CONGES as Record<string, string>} value={conge} onChange={(e) => setConge(e.target.value as SousType)} />
+              <ChampListe libelle="Type de congé" options={CONGES} value={conge} onChange={(e) => setConge(e.target.value as SousType)} />
               <div className="champs-cote-a-cote">
                 <ChampTexte
                   libelle="Premier jour"
@@ -128,7 +129,7 @@ export function NouvelleDemande() {
           {type === "attestation" && (
             <ChampListe
               libelle="Document"
-              options={ATTESTATIONS as Record<string, string>}
+              options={ATTESTATIONS}
               value={attestation}
               onChange={(e) => setAttestation(e.target.value as SousType)}
             />
@@ -160,9 +161,9 @@ export function NouvelleDemande() {
               />
               <Legende />
               {type === "teletravail" && (
-                <p role="status">
-                  {jours.length ? `Jours choisis : ${ecrireDates("teletravail", [...jours].sort())}` : "Aucun jour choisi."}
-                </p>
+                <output>
+                  {jours.length ? `Jours choisis : ${ecrireDates("teletravail", trierDates(jours))}` : "Aucun jour choisi."}
+                </output>
               )}
               {incomplet && type === "teletravail" && !jours.length && (
                 <p className="texte-erreur" role="alert">
@@ -219,7 +220,7 @@ export function NouvelleDemande() {
   );
 }
 
-function Bilan({ type, etude }: { type: TypeDemande; etude: Etude }) {
+function Bilan({ type, etude }: Readonly<{ type: TypeDemande; etude: Etude }>) {
   return (
     <>
       <dl className="fiche">
@@ -246,8 +247,8 @@ function Bilan({ type, etude }: { type: TypeDemande; etude: Etude }) {
             <strong>À corriger avant l'envoi</strong>
           </p>
           <ul>
-            {etude.anomalies.map((anomalie, n) => (
-              <li key={n}>{anomalie.message}</li>
+            {avecCles(etude.anomalies, (anomalie) => anomalie.message).map(({ cle, element: anomalie }) => (
+              <li key={cle}>{anomalie.message}</li>
             ))}
           </ul>
         </div>

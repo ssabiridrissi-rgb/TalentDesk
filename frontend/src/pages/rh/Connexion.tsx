@@ -29,7 +29,7 @@ export function Connexion() {
           if (!enCours) void lancer(() => connecter(email.trim(), motDePasse));
         }}
       >
-        {expiree && <p role="status">Votre session a expiré. Reconnectez-vous pour continuer.</p>}
+        {expiree && <output>Votre session a expiré. Reconnectez-vous pour continuer.</output>}
         <ChampTexte
           libelle="Adresse e-mail"
           name="email"

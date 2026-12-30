@@ -10,7 +10,7 @@ type Props = {
 };
 
 /** En-tête commun : titre de l'onglet, titre de la page et actions. */
-export function Page({ titre, intro, actions, children }: Props) {
+export function Page({ titre, intro, actions, children }: Readonly<Props>) {
   return (
     <>
       <title>{`${titre} · TalentDesk`}</title>
@@ -27,7 +27,7 @@ export function Page({ titre, intro, actions, children }: Props) {
 }
 
 /** Une partie de page, avec son titre. */
-export function Section({ titre, actions, children }: { titre: string; actions?: ReactNode; children: ReactNode }) {
+export function Section({ titre, actions, children }: Readonly<{ titre: string; actions?: ReactNode; children: ReactNode }>) {
   return (
     <section className="section">
       <div className="entete-section">

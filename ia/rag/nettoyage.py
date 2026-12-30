@@ -8,12 +8,12 @@ TITRE_SECTION = re.compile(r"^(\d{1,2})\.(\d{1,2}\.?)? \S")
 # Exemples : « Page 2 », « Page 2/5 », « Page 2 sur 5 », « 2 / 5 », « - 2 - », « 2 », « TalentDesk - Page 2/5 ».
 # Un navigateur ajoute aussi la date, l'heure et le titre, puis l'adresse et « 2/5 », sur une ou deux lignes.
 NUMERO_PAGE = re.compile(
-    r"^(.*(https?|file)://\S+ \d+/\d+|\d{2}/\d{2}/\d{4},? \d{2}:\d{2} .*"
+    r"^(\d{2}/\d{2}/\d{4},? \d{2}:\d{2} .*"
     r"|.{0,60}\bPage \d+( ?(/|sur|de) ?\d+)?|\d+ ?/ ?\d+|- ?\d+ ?-|\d+)$",
     re.IGNORECASE,
 )
 # Une ligne de sommaire : « 2. Préavis ........ 4 ». Elle ne contient aucune règle.
-LIGNE_SOMMAIRE = re.compile(r"\.{5,} ?\d*$")
+LIGNE_SOMMAIRE = re.compile(r"\.{5} ?\d*$")
 # Une ligne qui commence ainsi ne continue jamais la ligne d'avant.
 DEBUT_DE_LIGNE = re.compile(
     r"^(\d{1,2}\.(\d{1,2}\.?)? \S|Règle :|Public visé :|Exceptions :|Version :|Date d'effet :|- )"
@@ -32,12 +32,19 @@ def simplifier_lignes(texte: str) -> list[str]:
     return lignes
 
 
+def est_un_numero_de_page(ligne: str) -> bool:
+    """Reconnaît un numéro de page, ou une adresse suivie de « 2/5 » ajoutée par un navigateur."""
+    mots = ligne.split()
+    adresse = len(mots) > 1 and "://" in mots[-2] and re.fullmatch(r"\d+/\d+", mots[-1])
+    return bool(adresse or NUMERO_PAGE.match(ligne))
+
+
 def supprimer_numeros(page: list[str]) -> list[str]:
     """Retire un numéro de page, seulement dans les deux premières et les deux dernières lignes."""
     gardees = []
     for position, ligne in enumerate(page):
         au_bord = position < 2 or position >= len(page) - 2
-        if not (au_bord and NUMERO_PAGE.match(ligne)):
+        if not (au_bord and est_un_numero_de_page(ligne)):
             gardees.append(ligne)
     return gardees
 
