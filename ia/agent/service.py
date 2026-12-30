@@ -29,9 +29,7 @@ JOURNAL = logging.getLogger(__name__)
 OUI = {"oui", "oui je confirme", "je confirme", "oui confirme", "confirme", "ok", "d'accord", "oui merci"}
 NON = {"non", "non merci", "annule", "non annule", "non je refuse"}
 # Le modèle recopie parfois le nom du document : « [Source 1 : Politique de congés, section 7] ».
-CITATION = re.compile(
-    r" ?[\[(]Sources? (\d+(?:(?:,| et)? ?(?:Source )?\d+)*)(?:\s*[,:]?\s*[^\d\s\])][^\])]*)?[\])]", re.I
-)
+CITATION = re.compile(r" ?[\[(]Sources? (\d[^\[\]()]*)[\])]", re.I)
 DANS_LA_PHRASE = re.compile(r"\b(selon|dans|la|le|par|voir)$", re.I)
 
 
@@ -79,6 +77,38 @@ def configurer(identite: Identite, conversation_id: str) -> dict:
     return {"configurable": {"thread_id": f"{identite.employe_id}:{conversation_id}"}}
 
 
+def lire_numeros(citation: str) -> list[int]:
+    """Lit les numéros au début d'une citation : « 1, 2, section 5 » donne 1 et 2."""
+    numeros = []
+    while trouve := re.match(r",? ?(?:et )?(?:Source )?(\d+)", citation, re.I):
+        numeros.append(int(trouve.group(1)))
+        citation = citation[trouve.end() :]
+    return numeros
+
+
+def nommer_sources(numeros: list[int], sources: list[dict], citees: list[int], phrase: str) -> list[str]:
+    """Écrit le nom et les sections de chaque document cité. Les nouveaux numéros sont ajoutés à `citees`."""
+    documents: dict[str, dict] = {}
+    for numero in numeros:
+        if not 1 <= numero <= len(sources):
+            continue
+        source = sources[numero - 1]
+        groupe = documents.setdefault(source["document"], {"sections": [], "effet": ""})
+        if numero in citees:
+            groupe["sections"].append(f"section {source['section'].split('.')[0]}")
+            continue
+        citees.append(numero)
+        effet = ecrire_date(date.fromisoformat(source["date_effet"])).split(" ", 1)[1]
+        groupe["sections"].append(f"section {source['section']}")
+        groupe["effet"] = f", en vigueur depuis le {effet}"
+    noms = []
+    for document, groupe in documents.items():
+        # « Selon la Politique de congés [Source 1] » : le nom du document est déjà dans la phrase.
+        debut = "" if document.lower() in phrase else f"{document}, "
+        noms.append(debut + " et ".join(dict.fromkeys(groupe["sections"])) + groupe["effet"])
+    return noms
+
+
 def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
     """Remplace [Source 1] par le vrai nom du document, et garde seulement les sources citées."""
     if ABSENT.rstrip(".") in texte and not CITATION.search(texte):
@@ -86,28 +116,12 @@ def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
     citees: list[int] = []
 
     def remplacer(trouve: re.Match) -> str:
-        documents: dict[str, dict] = {}
         avant = trouve.string[: trouve.start()]
         phrase = re.split(r"[.!?\n] ?", avant)[-1].lower()
-        for numero in map(int, re.findall(r"\d+", trouve.group(1))):
-            if 1 <= numero <= len(sources):
-                source = sources[numero - 1]
-                groupe = documents.setdefault(source["document"], {"sections": [], "effet": ""})
-                if numero in citees:
-                    groupe["sections"].append(f"section {source['section'].split('.')[0]}")
-                    continue
-                citees.append(numero)
-                effet = ecrire_date(date.fromisoformat(source["date_effet"])).split(" ", 1)[1]
-                groupe["sections"].append(f"section {source['section']}")
-                groupe["effet"] = f", en vigueur depuis le {effet}"
-        noms = []
-        for document, groupe in documents.items():
-            # « Selon la Politique de congés [Source 1] » : le nom du document est déjà dans la phrase.
-            debut = "" if document.lower() in phrase else f"{document}, "
-            noms.append(debut + " et ".join(dict.fromkeys(groupe["sections"])) + groupe["effet"])
+        noms = " ; ".join(nommer_sources(lire_numeros(trouve.group(1)), sources, citees, phrase))
         if noms and DANS_LA_PHRASE.search(avant):
-            return f" {' ; '.join(noms)}"
-        return f" ({' ; '.join(noms)})" if noms else ""
+            return f" {noms}"
+        return f" ({noms})" if noms else ""
 
     texte = CITATION.sub(remplacer, texte)
     # Sans numéro dans la réponse, on montre tous les passages lus par le modèle.

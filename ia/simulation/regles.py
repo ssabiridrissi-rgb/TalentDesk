@@ -52,43 +52,54 @@ def jours_occupes(demandes: list[dict], types: tuple[str, ...]) -> set[date]:
     return jours
 
 
+def controler_preavis(sous_type: str, jours: list[date]) -> list[dict]:
+    """Contrôle le délai entre la demande et le premier jour de congé."""
+    if sous_type in REGLES["conges_sans_preavis"]:
+        return []
+    long = len(jours) >= REGLES["seuil_preavis_long"]
+    preavis = REGLES["preavis_conge_long"] if long else REGLES["preavis_conge_court"]
+    delai = (jours[0] - date.today()).days
+    if delai >= preavis:
+        return []
+    message = f"Il faut {preavis} jours de préavis. Le congé commence dans {delai} jours."
+    return [{"code": "PREAVIS_NON_RESPECTE", "message": message}]
+
+
+def controler_sans_solde(employe: dict, nombre: int, motif: str) -> list[dict]:
+    """Contrôle les règles propres au congé sans solde."""
+    anomalies = []
+    if employe["type_contrat"] not in REGLES["conge_sans_solde_contrats"]:
+        anomalies.append(
+            {"code": "NON_ELIGIBLE", "message": "Un employé en CDD ne peut pas demander de congé sans solde."}
+        )
+    if mois_complets(employe["date_embauche"], date.today()) < REGLES["conge_sans_solde_anciennete"]:
+        message = f"Il faut {REGLES['conge_sans_solde_anciennete']} mois d'ancienneté."
+        anomalies.append({"code": "NON_ELIGIBLE", "message": message})
+    if nombre > REGLES["conge_sans_solde_max"]:
+        message = f"Un congé sans solde dure {REGLES['conge_sans_solde_max']} jours au maximum."
+        anomalies.append({"code": "NON_ELIGIBLE", "message": message})
+    if not motif:
+        anomalies.append({"code": "MOTIF_REQUIS", "message": "Un congé sans solde demande un motif."})
+    return anomalies
+
+
 def controler_conge(employe: dict, demandes: list[dict], sous_type: str, jours: list[date], motif: str) -> list[dict]:
     """Renvoie toutes les règles non respectées par un congé."""
-    anomalies = []
-
-    def signaler(code: str, message: str) -> None:
-        anomalies.append({"code": code, "message": message})
-
-    aujourdhui = date.today()
     nombre = len(jours)
-    if sous_type not in REGLES["conges_sans_preavis"]:
-        long = nombre >= REGLES["seuil_preavis_long"]
-        preavis = REGLES["preavis_conge_long"] if long else REGLES["preavis_conge_court"]
-        delai = (jours[0] - aujourdhui).days
-        if delai < preavis:
-            signaler(
-                "PREAVIS_NON_RESPECTE", f"Il faut {preavis} jours de préavis. Le congé commence dans {delai} jours."
-            )
+    anomalies = controler_preavis(sous_type, jours)
     if jours_occupes(demandes, ("conge", "teletravail", "formation")) & set(jours):
-        signaler("CHEVAUCHEMENT", "Une autre demande existe déjà sur au moins un de ces jours.")
+        message = "Une autre demande existe déjà sur au moins un de ces jours."
+        anomalies.append({"code": "CHEVAUCHEMENT", "message": message})
 
-    if sous_type == "annuel" and solde_disponible(employe, demandes) < nombre:
-        disponible = solde_disponible(employe, demandes)
-        signaler(
-            "SOLDE_INSUFFISANT", f"La demande compte {nombre} jours, mais il reste {disponible} jours disponibles."
-        )
+    disponible = solde_disponible(employe, demandes)
+    if sous_type == "annuel" and disponible < nombre:
+        message = f"La demande compte {nombre} jours, mais il reste {disponible} jours disponibles."
+        anomalies.append({"code": "SOLDE_INSUFFISANT", "message": message})
     if sous_type == "exceptionnel" and nombre > REGLES["conge_exceptionnel_max"]:
-        signaler("NON_ELIGIBLE", f"Un congé exceptionnel dure {REGLES['conge_exceptionnel_max']} jours au maximum.")
+        message = f"Un congé exceptionnel dure {REGLES['conge_exceptionnel_max']} jours au maximum."
+        anomalies.append({"code": "NON_ELIGIBLE", "message": message})
     if sous_type == "sans_solde":
-        mois = mois_complets(employe["date_embauche"], aujourdhui)
-        if employe["type_contrat"] not in REGLES["conge_sans_solde_contrats"]:
-            signaler("NON_ELIGIBLE", "Un employé en CDD ne peut pas demander de congé sans solde.")
-        if mois < REGLES["conge_sans_solde_anciennete"]:
-            signaler("NON_ELIGIBLE", f"Il faut {REGLES['conge_sans_solde_anciennete']} mois d'ancienneté.")
-        if nombre > REGLES["conge_sans_solde_max"]:
-            signaler("NON_ELIGIBLE", f"Un congé sans solde dure {REGLES['conge_sans_solde_max']} jours au maximum.")
-        if not motif:
-            signaler("MOTIF_REQUIS", "Un congé sans solde demande un motif.")
+        anomalies += controler_sans_solde(employe, nombre, motif)
     return anomalies
 
 

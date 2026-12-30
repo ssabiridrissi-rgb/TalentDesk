@@ -48,10 +48,14 @@ def test_donnees_gardees_apres_redemarrage(base):
 
 
 def test_erreur_annule_toute_l_ecriture(base):
-    with pytest.raises(RuntimeError), base.ecrire() as session:
-        session.scalar(select(Solde).where(Solde.employe_id == KARIM)).jours = 1
-        session.flush()
-        raise RuntimeError
+    def ecrire_puis_echouer() -> None:
+        with base.ecrire() as session:
+            session.scalar(select(Solde).where(Solde.employe_id == KARIM)).jours = 1
+            session.flush()
+            raise RuntimeError
+
+    with pytest.raises(RuntimeError):
+        ecrire_puis_echouer()
     with base.lire() as session:
         assert session.scalar(select(Solde).where(Solde.employe_id == KARIM)).jours == 12
 

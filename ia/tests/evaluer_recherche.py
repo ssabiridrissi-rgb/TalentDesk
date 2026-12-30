@@ -18,17 +18,23 @@ SANS_REPONSE = [
 ]
 
 
+def trouver_rangs(passages: list, attendus: list) -> list[int]:
+    """Renvoie les positions des passages attendus : 1 pour le premier."""
+    rangs = []
+    for rang, (fragment, _score) in enumerate(passages, start=1):
+        infos = fragment.metadata
+        if [infos["document"], int(infos["section"].split(".")[0])] in attendus:
+            rangs.append(rang)
+    return rangs
+
+
 def evaluer() -> None:
     """Affiche les erreurs et les taux de réussite."""
     questions = json.loads((Path(__file__).parent / "questions_rag.json").read_text(encoding="utf-8"))
     premiers, trouves, scores = 0, 0, []
     for attendu in questions:
         passages = rechercher(attendu["question"])
-        rangs = []
-        for rang, (fragment, _score) in enumerate(passages, start=1):
-            infos = fragment.metadata
-            if [infos["document"], int(infos["section"].split(".")[0])] in attendu["attendu"]:
-                rangs.append(rang)
+        rangs = trouver_rangs(passages, attendu["attendu"])
         premiers += rangs[:1] == [1]
         trouves += bool(rangs)
         scores.append(passages[0][1] if passages else 0)
