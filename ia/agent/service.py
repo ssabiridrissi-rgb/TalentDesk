@@ -28,7 +28,7 @@ ERREURS_MODELE = (ConnectionError, httpx.HTTPError, ResponseError, GroqError)
 JOURNAL = logging.getLogger(__name__)
 OUI = {"oui", "oui je confirme", "je confirme", "oui confirme", "confirme", "ok", "d'accord", "oui merci"}
 NON = {"non", "non merci", "annule", "non annule", "non je refuse"}
-CITATION = re.compile(r" ?[\[(]Sources? (\d+(?:(?:,| et)? ?(?:Source )?\d+)*)(?:,? section[^\])]*)?[\])]", re.I)
+CITATION = re.compile(r" ?[\[(]Sources? (\d[^\[\]()]*)[\])]", re.I)
 
 
 class ErreurAgent(Exception):
@@ -75,6 +75,15 @@ def configurer(identite: Identite, conversation_id: str) -> dict:
     return {"configurable": {"thread_id": f"{identite.employe_id}:{conversation_id}"}}
 
 
+def lire_numeros(citation: str) -> list[int]:
+    """Lit les numéros au début d'une citation : « 1, 2, section 5 » donne 1 et 2."""
+    numeros = []
+    while trouve := re.match(r",? ?(?:et )?(?:Source )?(\d+)", citation, re.I):
+        numeros.append(int(trouve.group(1)))
+        citation = citation[trouve.end() :]
+    return numeros
+
+
 def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
     """Remplace [Source 1] par le vrai nom du document, et garde seulement les sources citées."""
     if ABSENT.rstrip(".") in texte and not CITATION.search(texte):
@@ -83,7 +92,7 @@ def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
 
     def remplacer(trouve: re.Match) -> str:
         noms = []
-        for numero in map(int, re.findall(r"\d+", trouve.group(1))):
+        for numero in lire_numeros(trouve.group(1)):
             if 1 <= numero <= len(sources):
                 source = sources[numero - 1]
                 if numero in citees:

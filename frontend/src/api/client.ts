@@ -40,14 +40,19 @@ async function envoyer<T>(methode: string, chemin: string, corps?: unknown): Pro
 
   // Pour un fichier (FormData), le navigateur choisit lui-même le Content-Type.
   const estFichier = corps instanceof FormData;
-  if (corps !== undefined && !estFichier) entetes["Content-Type"] = "application/json";
+  let contenu: BodyInit | undefined;
+  if (estFichier) contenu = corps;
+  else if (corps !== undefined) {
+    entetes["Content-Type"] = "application/json";
+    contenu = JSON.stringify(corps);
+  }
 
   let reponse: Response;
   try {
     reponse = await fetch(URL_API + chemin, {
       method: methode,
       headers: entetes,
-      body: estFichier ? corps : corps === undefined ? undefined : JSON.stringify(corps),
+      body: contenu,
     });
   } catch {
     throw new ErreurApi("RESEAU", "Le serveur est injoignable. Vérifiez que le backend est lancé.", 0);

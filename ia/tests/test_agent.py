@@ -52,6 +52,7 @@ class ModeleJoue:
         return self
 
     async def ainvoke(self, messages: list) -> AIMessage:
+        await asyncio.sleep(0)
         self.recus.append(messages)
         reponse = self.reponses.pop(0)
         if isinstance(reponse, Exception):
@@ -617,3 +618,18 @@ def test_un_conge_d_un_jour_a_deux_dates() -> None:
 def test_chaque_demande_cite_les_bonnes_regles(index, demande: dict, codes: list[str], sections: list[str]) -> None:
     passages = chercher_regles(DemandeRH(**demande), "employe", codes)
     assert [fragment.metadata["section"] for fragment, _score in passages] == sections
+
+
+@pytest.mark.parametrize(
+    ("citation", "attendu"),
+    [
+        ("1", [1]),
+        ("1, 2 et 3", [1, 2, 3]),
+        ("1, Source 3", [1, 3]),
+        ("1 et Source 2", [1, 2]),
+        ("1, 2, section 5", [1, 2]),
+        ("1 : Politique de congés, section 7", [1]),
+    ],
+)
+def test_les_numeros_d_une_citation(citation: str, attendu: list[int]) -> None:
+    assert service.lire_numeros(citation) == attendu
