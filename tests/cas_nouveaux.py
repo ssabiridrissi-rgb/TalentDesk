@@ -5,7 +5,7 @@ Même format que tests_integration/cas.py. Les dates tombent dans des semaines �
 
 from datetime import date, timedelta
 
-from cas import KARIM, MEHDI, NADIA, cas, dire, lundi_dans
+from cas import KARIM, MEHDI, NADIA, RIEN_CREE, cas, dire, lundi_dans
 
 OMAR = 6
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi")
@@ -29,7 +29,7 @@ CAS_NOUVEAUX = [
             contient=[nommer(SEMAINE_A, 1), nommer(SEMAINE_A, 3)],
             confirmation="teletravail",
         ),
-        dire("non", contient=["rien n'a été créé"], confirmation=None),
+        dire("non", contient=[RIEN_CREE], confirmation=None),
     ),
     cas(
         "N2",
@@ -42,7 +42,7 @@ CAS_NOUVEAUX = [
             contient=[nommer(SEMAINE_B, 0), nommer(SEMAINE_B, 4)],
             confirmation="teletravail",
         ),
-        dire("non", contient=["rien n'a été créé"], confirmation=None),
+        dire("non", contient=[RIEN_CREE], confirmation=None),
     ),
     cas(
         "N3",
@@ -54,7 +54,7 @@ CAS_NOUVEAUX = [
             contient=[nommer(SEMAINE_A, 2), nommer(SEMAINE_A, 4), "décomptés : 3"],
             confirmation="conge",
         ),
-        dire("non", contient=["rien n'a été créé"], confirmation=None),
+        dire("non", contient=[RIEN_CREE], confirmation=None),
     ),
     cas(
         "N4",

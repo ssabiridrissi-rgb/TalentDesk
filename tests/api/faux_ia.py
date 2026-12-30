@@ -15,6 +15,7 @@ from fastapi import FastAPI, Form, Header, UploadFile
 from fastapi.responses import JSONResponse
 
 app = FastAPI(title="Faux service IA")
+VALIDATEUR = "Salma Bennani (manager)"
 
 SOURCE = {
     "document": "Politique de congés",
@@ -35,7 +36,7 @@ CONTROLE = {
     "parametres": DEMANDE,
     "resultat": {
         "ok": True,
-        "donnees": {"nombre_jours": 5, "solde_restant": 7, "validateur": "Salma Bennani (manager)", "anomalies": []},
+        "donnees": {"nombre_jours": 5, "solde_restant": 7, "validateur": VALIDATEUR, "anomalies": []},
     },
     "succes": True,
 }
@@ -44,7 +45,7 @@ CREATION = {
     "parametres": DEMANDE,
     "resultat": {
         "ok": True,
-        "donnees": {"numero": "DEM-0021", "statut": "en_attente", "validateur": "Salma Bennani (manager)"},
+        "donnees": {"numero": "DEM-0021", "statut": "en_attente", "validateur": VALIDATEUR},
     },
     "succes": True,
 }
@@ -73,6 +74,10 @@ def remettre_a_zero() -> None:
 
 def erreur(statut: int, code: str, message: str) -> JSONResponse:
     return JSONResponse({"erreur": {"code": code, "message": message}}, statut)
+
+
+def refuser_sans_role_rh() -> JSONResponse:
+    return erreur(403, "NON_AUTORISE", "Cette action est réservée au service RH.")
 
 
 def role(authorization: str) -> str | None:
@@ -116,7 +121,7 @@ def message(entree: dict, authorization: str = Header("")):
         "nombre_jours": 5.0,
         "solde_restant": 7.0,
         "motif": None,
-        "validateur": "Salma Bennani (manager)",
+        "validateur": VALIDATEUR,
     }
     EN_ATTENTE[conversation] = confirmation
     return repondre(
@@ -154,7 +159,7 @@ def confirmation(entree: dict, authorization: str = Header("")):
 @app.get("/ia/documents")
 def documents(authorization: str = Header("")):
     if role(authorization) != "rh":
-        return erreur(403, "NON_AUTORISE", "Cette action est réservée au service RH.")
+        return refuser_sans_role_rh()
     return {"documents": DOCUMENTS}
 
 
@@ -171,7 +176,7 @@ def ajouter(
     authorization: str = Header(""),
 ):
     if role(authorization) != "rh":
-        return erreur(403, "NON_AUTORISE", "Cette action est réservée au service RH.")
+        return refuser_sans_role_rh()
     if not fichier.file.read():
         return erreur(422, "DOCUMENT_INVALIDE", "Le fichier est vide.")
     anciens = [document for document in DOCUMENTS if document["titre"] == titre or document["code"] == code]
@@ -195,7 +200,7 @@ def ajouter(
 @app.post("/ia/documents/reindexer")
 def reindexer(authorization: str = Header("")):
     if role(authorization) != "rh":
-        return erreur(403, "NON_AUTORISE", "Cette action est réservée au service RH.")
+        return refuser_sans_role_rh()
     return {"documents": len(DOCUMENTS), "fragments": 99}
 
 

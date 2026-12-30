@@ -10,6 +10,8 @@ from sqlalchemy import JSON, CheckConstraint, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 STATUTS_ACTIFS = ("en_attente", "validee")
+# Colonnes visées par les clés étrangères.
+CLE_EMPLOYE, CLE_DEMANDE = "employes.id", "demandes.id"
 
 
 class Modele(DeclarativeBase):
@@ -32,7 +34,7 @@ class Service(Modele):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     nom: Mapped[str] = mapped_column(unique=True)
-    manager_id: Mapped[int | None] = mapped_column(ForeignKey("employes.id"))
+    manager_id: Mapped[int | None] = mapped_column(ForeignKey(CLE_EMPLOYE))
 
     manager: Mapped["Employe | None"] = relationship(foreign_keys=manager_id, post_update=True)
 
@@ -64,7 +66,7 @@ class Contrat(Modele):
     __table_args__ = (parmi("type_contrat", "CDI", "CDD"), CheckConstraint("salaire > 0", name="salaire_positif"))
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    employe_id: Mapped[int] = mapped_column(ForeignKey("employes.id"), unique=True)
+    employe_id: Mapped[int] = mapped_column(ForeignKey(CLE_EMPLOYE), unique=True)
     type_contrat: Mapped[str]
     date_embauche: Mapped[date]
     date_fin: Mapped[date | None]
@@ -80,7 +82,7 @@ class Utilisateur(Modele):
     __table_args__ = (parmi("role", "employe", "manager", "rh"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    employe_id: Mapped[int] = mapped_column(ForeignKey("employes.id"), unique=True)
+    employe_id: Mapped[int] = mapped_column(ForeignKey(CLE_EMPLOYE), unique=True)
     email: Mapped[str] = mapped_column(unique=True)
     empreinte: Mapped[str]
     role: Mapped[str]
@@ -118,7 +120,7 @@ class Solde(Modele):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    employe_id: Mapped[int] = mapped_column(ForeignKey("employes.id"))
+    employe_id: Mapped[int] = mapped_column(ForeignKey(CLE_EMPLOYE))
     type_conge: Mapped[str] = mapped_column(ForeignKey("types_conges.code"))
     jours: Mapped[float]
 
@@ -132,7 +134,7 @@ class Demande(Modele):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    employe_id: Mapped[int] = mapped_column(ForeignKey("employes.id"), index=True)
+    employe_id: Mapped[int] = mapped_column(ForeignKey(CLE_EMPLOYE), index=True)
     type: Mapped[str]
     sous_type: Mapped[str | None]
     date_debut: Mapped[date | None]
@@ -168,7 +170,7 @@ class JourDemande(Modele):
 
     __tablename__ = "jours_demandes"
 
-    demande_id: Mapped[int] = mapped_column(ForeignKey("demandes.id"), primary_key=True)
+    demande_id: Mapped[int] = mapped_column(ForeignKey(CLE_DEMANDE), primary_key=True)
     jour: Mapped[date] = mapped_column(primary_key=True, index=True)
 
 
@@ -182,8 +184,8 @@ class Validation(Modele):
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    demande_id: Mapped[int] = mapped_column(ForeignKey("demandes.id"), unique=True)
-    validateur_id: Mapped[int] = mapped_column(ForeignKey("employes.id"))
+    demande_id: Mapped[int] = mapped_column(ForeignKey(CLE_DEMANDE), unique=True)
+    validateur_id: Mapped[int] = mapped_column(ForeignKey(CLE_EMPLOYE))
     decision: Mapped[str]
     commentaire: Mapped[str] = mapped_column(default="")
     decidee_le: Mapped[datetime]
@@ -197,7 +199,7 @@ class Attestation(Modele):
 
     __tablename__ = "attestations"
 
-    demande_id: Mapped[int] = mapped_column(ForeignKey("demandes.id"), primary_key=True)
+    demande_id: Mapped[int] = mapped_column(ForeignKey(CLE_DEMANDE), primary_key=True)
     code: Mapped[str] = mapped_column(unique=True)
     emise_le: Mapped[datetime]
 
@@ -239,7 +241,7 @@ class Inscription(Modele):
 
     __tablename__ = "inscriptions"
 
-    demande_id: Mapped[int] = mapped_column(ForeignKey("demandes.id"), primary_key=True)
+    demande_id: Mapped[int] = mapped_column(ForeignKey(CLE_DEMANDE), primary_key=True)
     session_id: Mapped[int] = mapped_column(ForeignKey("sessions.id"), index=True)
 
     demande: Mapped[Demande] = relationship(back_populates="inscription")
@@ -253,7 +255,7 @@ class Conversation(Modele):
     __tablename__ = "conversations"
 
     id: Mapped[str] = mapped_column(primary_key=True)
-    employe_id: Mapped[int] = mapped_column(ForeignKey("employes.id"), index=True)
+    employe_id: Mapped[int] = mapped_column(ForeignKey(CLE_EMPLOYE), index=True)
     titre: Mapped[str]
     creee_le: Mapped[datetime]
     modifiee_le: Mapped[datetime]
@@ -294,7 +296,7 @@ class Document(Modele):
     version: Mapped[int]
     date_effet: Mapped[date]
     en_vigueur: Mapped[bool]
-    importe_par: Mapped[int | None] = mapped_column(ForeignKey("employes.id"))
+    importe_par: Mapped[int | None] = mapped_column(ForeignKey(CLE_EMPLOYE))
     importe_le: Mapped[datetime | None]
 
 
@@ -304,7 +306,7 @@ class JournalAgent(Modele):
     __tablename__ = "journal_agent"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    employe_id: Mapped[int] = mapped_column(ForeignKey("employes.id"), index=True)
+    employe_id: Mapped[int] = mapped_column(ForeignKey(CLE_EMPLOYE), index=True)
     conversation_id: Mapped[str] = mapped_column(ForeignKey("conversations.id"))
     outil: Mapped[str]
     parametres: Mapped[dict]
@@ -324,7 +326,7 @@ class AppelMCP(Modele):
     __tablename__ = "appels_mcp"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    employe_id: Mapped[int] = mapped_column(ForeignKey("employes.id"), index=True)
+    employe_id: Mapped[int] = mapped_column(ForeignKey(CLE_EMPLOYE), index=True)
     outil: Mapped[str]
     # Précision sans donnée personnelle, par exemple la rubrique lue.
     detail: Mapped[str | None]

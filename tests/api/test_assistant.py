@@ -2,6 +2,8 @@
 
 from datetime import datetime
 
+import pytest
+
 from base.modeles import AppelMCP, Conversation, JournalAgent, Message
 from tests.api.conftest import verifier_erreur
 from tests.conftest import KARIM, NADIA
@@ -31,7 +33,8 @@ def test_une_question_garde_la_reponse_les_sources_et_les_outils(karim, ia):
     reponse = dire(karim, "Quel préavis pour une semaine de congé ?").json()
     message = reponse["message"]
     assert (message["auteur"], message["confirmation"], message["confirmation_etat"]) == ("assistant", None, None)
-    assert message["sources"] == [ia.SOURCE] and message["outils"] == [ia.LECTURE]
+    assert message["sources"] == [ia.SOURCE]
+    assert message["outils"] == [ia.LECTURE]
     assert message["duree_ms"] >= 0
 
     question, relue = lire(karim, reponse["conversation_id"])
@@ -54,7 +57,8 @@ def test_le_oui_est_enregistre_et_journalise_une_seule_fois(karim, ia, base):
     assert premiere["message"]["confirmation_etat"] == "en_attente"
     confirmation = premiere["message"]["confirmation"]["id"]
     fin = cliquer(karim, premiere["conversation_id"], confirmation, True).json()["message"]
-    assert "DEM-0021" in fin["texte"] and fin["duree_ms"] is None
+    assert "DEM-0021" in fin["texte"]
+    assert fin["duree_ms"] is None
     # Le service IA renvoie aussi les outils d'avant le « oui » : on ne les compte pas deux fois.
     assert fin["outils"] == [ia.CREATION]
     assert outils_du_journal(base) == ["consulter_dossier_employe", "verifier_demande_rh", "creer_demande_rh"]
@@ -174,7 +178,8 @@ def test_le_journal_est_decoupe_en_pages(karim, hind, base):
             )
     pages = [hind.get("/api/journal", params={"page": page}).json() for page in (1, 2)]
     assert [len(page["entrees"]) for page in pages] == [20, 5]
-    assert pages[0]["entrees"][0]["outil"] == "o24" and pages[1]["total"] == 25
+    assert pages[0]["entrees"][0]["outil"] == "o24"
+    assert pages[1]["total"] == 25
 
 
 def test_les_statistiques(karim, hind, ia, base):
@@ -191,7 +196,7 @@ def test_les_statistiques(karim, hind, ia, base):
             session.add(JournalAgent(outil=outil, resultat=resultat, cree_le=datetime.now(), **commun))
     chiffres = hind.get("/api/journal/statistiques").json()
     assert (chiffres["reponses"], chiffres["duree_mediane_ms"], chiffres["appels"]) == (1, 3000, 3)
-    assert round(chiffres["taux_succes"], 2) == 0.33
+    assert chiffres["taux_succes"] == pytest.approx(1 / 3, abs=0.01)
     assert {"outil": "creer_demande_rh", "appels": 1, "echecs": 1} in chiffres["par_outil"]
     assert chiffres["par_erreur"] == [{"code": "SOLDE_INSUFFISANT", "nombre": 2}]
 
@@ -241,7 +246,8 @@ def test_reindexer(hind, ia):
 
 def test_l_etat_des_services(hind, ia):
     etat = hind.get("/api/sante").json()
-    assert etat["service_ia"] == {"disponible": True} and etat["modele"]["nom"] == "faux-modele"
+    assert etat["service_ia"] == {"disponible": True}
+    assert etat["modele"]["nom"] == "faux-modele"
     assert etat["mcp"]["outils"] == ["creer_demande_rh"]
 
 

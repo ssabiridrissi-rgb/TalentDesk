@@ -72,9 +72,8 @@ DEMANDE_UN_CONGE = re.compile(
     r"\bje (veux|voudrais|souhaite|demande|pense|compte) (un|mon|des|prendre|poser)\b|\bpose", re.I
 )
 PARLE_DE_SON_SOLDE = re.compile(r"\bmon solde|\bme (reste|restera)", re.I)
-DEMANDE_DE_DEPART = re.compile(r"Sa demande de départ : « (.*?) »\. Traite")
-CONDITION_ANCIENNETE = re.compile(r"(\d+) mois d'ancienneté")
-DONNE_UN_CHIFFRE = re.compile(r"\d+ ?(%|(heure|jour|semaine|mois|an|année|dirham)s?\b)", re.I)
+CONDITION_ANCIENNETE = re.compile(r"(\d{1,3}) mois d'ancienneté")
+DONNE_UN_CHIFFRE = re.compile(r"\d ?(%|(heure|jour|semaine|mois|an|année|dirham)s?\b)", re.I)
 
 
 @dataclass
@@ -129,8 +128,9 @@ def lire_question(messages: list[AnyMessage]) -> str:
 
 def lire_depart(messages: list[AnyMessage]) -> str:
     """Retrouve la demande de départ, quand l'employé répond à une question de l'assistant."""
-    trouve = DEMANDE_DE_DEPART.search(lire_message(messages))
-    return trouve.group(1) if trouve else ""
+    _avant, _debut, suite = lire_message(messages).partition("Sa demande de départ : « ")
+    depart, fin, _apres = suite.partition(" ». Traite")
+    return depart if fin else ""
 
 
 def repond_sans_verifier(question: str, reponse: str) -> bool:

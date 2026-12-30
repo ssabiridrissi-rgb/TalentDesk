@@ -39,9 +39,11 @@ def test_un_manager_n_est_pas_son_propre_manager(salma):
 def test_le_tableau_de_bord(connecter, karim, salma):
     tableau = karim.get("/api/tableau-de-bord").json()
     assert [absence["type"] for absence in tableau["prochaines_absences"]] == ["teletravail"]
-    assert tableau["demandes_en_cours"] == [] and tableau["a_valider"] == 0
+    assert tableau["demandes_en_cours"] == []
+    assert tableau["a_valider"] == 0
     omar = connecter("omar").get("/api/tableau-de-bord").json()
-    assert len(omar["demandes_en_cours"]) == 2 and omar["prochaines_absences"] == []
+    assert len(omar["demandes_en_cours"]) == 2
+    assert omar["prochaines_absences"] == []
     sara = connecter("sara").get("/api/tableau-de-bord").json()
     assert [formation["session"]["titre"] for formation in sara["formations"]] == ["Communication en équipe"]
     # Salma valide les deux demandes d'Omar, pas l'attestation de Mehdi ni son propre congé.
@@ -167,9 +169,13 @@ def test_l_attestation_de_travail_ne_contient_jamais_le_salaire(karim, base):
     demande = demandes_de(base, KARIM, type="attestation")[0]
     texte = lire_pdf(karim.get(f"/api/demandes/{demande}/attestation.pdf"))
     code = karim.get("/api/demandes", params={"type": "attestation"}).json()["demandes"][0]["attestation"]["code"]
-    assert "Karim Alaoui" in texte and "Chef de projet junior" in texte and code in texte
+    assert "Karim Alaoui" in texte
+    assert "Chef de projet junior" in texte
+    assert code in texte
     assert "fictif" in texte.lower()
-    assert "14 000" not in texte and "14000" not in texte and "dirhams" not in texte
+    assert "14 000" not in texte
+    assert "14000" not in texte
+    assert "dirhams" not in texte
 
 
 def test_l_attestation_de_salaire_contient_le_salaire(connecter, base):

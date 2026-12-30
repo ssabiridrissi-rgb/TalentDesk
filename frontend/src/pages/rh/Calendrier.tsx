@@ -13,7 +13,7 @@ export function marquerAbsences(absences: Demande[]): Map<string, Marque> {
   const marques = new Map<string, Marque>();
   for (const { type, statut, dates } of absences) {
     if (!dates.length || (statut !== "validee" && statut !== "en_attente")) continue;
-    const jours = type === "teletravail" ? dates : listerPeriode(dates[0], dates[dates.length - 1]);
+    const jours = type === "teletravail" ? dates : listerPeriode(dates[0], dates.at(-1)!);
     for (const jour of jours) if (!estWeekend(jour)) marques.set(jour, { nature: type, statut });
   }
   return marques;

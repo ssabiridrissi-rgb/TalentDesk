@@ -10,7 +10,8 @@ import { ChampListe, ChampTexte } from "../../composants/Champ";
 import { CarteDemande } from "../../composants/Demandes";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { Page, Section } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { Tableau, type Colonne } from "../../composants/Tableau";
+import { lireChamp } from "../../outils/formulaires";
 import { compter } from "../../outils/libelles";
 import { FicheContrat, Soldes } from "./Dossier";
 
@@ -21,6 +22,15 @@ export function useServices() {
   const lecture = useLecture<{ services: Service[] }>("/api/services");
   return Object.fromEntries((lecture.donnees?.services ?? []).map((service) => [service.id, service.nom]));
 }
+
+const COLONNES: Colonne<LigneEmploye>[] = [
+  { titre: "Nom", valeur: (e) => <Link to={`/gestion/dossiers/${e.utilisateur.employe_id}`}>{e.utilisateur.nom}</Link> },
+  { titre: "Poste", valeur: (e) => e.utilisateur.poste },
+  { titre: "Service", valeur: (e) => e.utilisateur.service },
+  { titre: "Contrat", valeur: (e) => e.type_contrat },
+  { titre: "Solde", valeur: (e) => compter(e.solde, "jour"), nombre: true },
+  { titre: "Compte", valeur: (e) => (e.actif ? "Actif" : "Désactivé") },
+];
 
 /** Liste des dossiers des employés. */
 export function GestionDossiers() {
@@ -41,14 +51,7 @@ export function GestionDossiers() {
               legende="Employés"
               lignes={employes}
               cle={(e) => e.utilisateur.employe_id}
-              colonnes={[
-                { titre: "Nom", valeur: (e) => <Link to={`/gestion/dossiers/${e.utilisateur.employe_id}`}>{e.utilisateur.nom}</Link> },
-                { titre: "Poste", valeur: (e) => e.utilisateur.poste },
-                { titre: "Service", valeur: (e) => e.utilisateur.service },
-                { titre: "Contrat", valeur: (e) => e.type_contrat },
-                { titre: "Solde", valeur: (e) => compter(e.solde, "jour"), nombre: true },
-                { titre: "Compte", valeur: (e) => (e.actif ? "Actif" : "Désactivé") },
-              ]}
+              colonnes={COLONNES}
             />
           ) : (
             <EtatVide titre="Aucun employé trouvé">
@@ -139,11 +142,11 @@ function FormulaireDossier({
   dossier,
   surFermer,
   surEnregistrement,
-}: {
+}: Readonly<{
   dossier: DossierRH;
   surFermer: () => void;
   surEnregistrement: () => void;
-}) {
+}>) {
   const { contrat, soldes, utilisateur } = dossier;
   const services = useServices();
   const { enCours, erreur, lancer } = useAction();
@@ -154,12 +157,12 @@ function FormulaireDossier({
   function enregistrer(formulaire: HTMLFormElement) {
     const lire = new FormData(formulaire);
     const saisie: SaisieDossier = {
-      poste: String(lire.get("poste")).trim(),
+      poste: lireChamp(lire, "poste").trim(),
       service_id: Number(service),
       type_contrat: type,
       salaire: Number(lire.get("salaire")),
       solde: Number(lire.get("solde")),
-      ...(type === "CDD" && { date_fin: String(lire.get("date_fin")) }),
+      ...(type === "CDD" && { date_fin: lireChamp(lire, "date_fin") }),
     };
     void lancer(async () => {
       await api.modifier(`/api/employes/${utilisateur.employe_id}`, saisie);

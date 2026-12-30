@@ -42,7 +42,8 @@ def test_chercher_un_employe(hind):
 
 def test_le_rh_lit_et_modifie_un_dossier(hind):
     dossier = hind.get(f"/api/employes/{KARIM}").json()
-    assert len(dossier["demandes"]) == 3 and dossier["actif"] is True
+    assert len(dossier["demandes"]) == 3
+    assert dossier["actif"] is True
     modifie = hind.put(f"/api/employes/{KARIM}", json=DOSSIER).json()
     assert (modifie["contrat"]["poste"], modifie["contrat"]["salaire"]) == ("Chef de projet", 15000)
     assert modifie["soldes"][0]["solde"] == 20
@@ -119,7 +120,8 @@ def test_creer_un_compte_utilisable(hind, api, base):
     assert reponse.status_code == 201
     utilisateur = reponse.json()["utilisateur"]
     assert (utilisateur["email"], utilisateur["actif"]) == ("lina@talentdesk.test", True)
-    assert "motdepasse" not in reponse.text and "empreinte" not in reponse.text
+    assert "motdepasse" not in reponse.text
+    assert "empreinte" not in reponse.text
     entree = {"email": "lina@talentdesk.test", "mot_de_passe": "motdepasse"}
     assert api.post("/api/auth/connexion", json=entree).status_code == 200
     verifier_erreur(hind.post("/api/utilisateurs", json=COMPTE), 409, "EMAIL_EXISTANT")

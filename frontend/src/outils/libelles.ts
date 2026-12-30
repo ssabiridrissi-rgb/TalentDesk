@@ -77,7 +77,7 @@ export function nommerDemande(demande: Pick<Demande, "type" | "sous_type" | "ses
 export function ecrireDates(type: TypeDemande, dates: string[]): string {
   if (!dates.length) return "Sans date";
   if (type === "teletravail" && dates.length > 1) return dates.map(ecrireCourt).join(", ");
-  return ecrirePeriode(dates[0], dates[dates.length - 1]);
+  return ecrirePeriode(dates[0], dates.at(-1)!);
 }
 
 export function compter(nombre: number, singulier: string, pluriel = `${singulier}s`): string {

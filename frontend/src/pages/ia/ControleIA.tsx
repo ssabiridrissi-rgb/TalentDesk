@@ -6,12 +6,43 @@ import type { EntreeJournal, Sante, Statistiques } from "../../api/types";
 import { ChampListe } from "../../composants/Champ";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { Page, Section } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { Tableau, type Colonne } from "../../composants/Tableau";
 import { ResultatOutil, Valeurs } from "../../composants/Valeurs";
 import { ecrireMoment } from "../../outils/dates";
 import { compter, ecrireDuree, nommerEtape, OUTILS } from "../../outils/libelles";
 
 const PAR_PAGE = 20;
+
+const COLONNES_OUTILS: Colonne<Statistiques["par_outil"][number]>[] = [
+  { titre: "Outil", valeur: (ligne) => <code>{ligne.outil}</code> },
+  { titre: "Appels", valeur: (ligne) => ligne.appels, nombre: true },
+  { titre: "Échecs", valeur: (ligne) => ligne.echecs, nombre: true },
+];
+
+const COLONNES_ERREURS: Colonne<Statistiques["par_erreur"][number]>[] = [
+  { titre: "Erreur", valeur: (ligne) => <code>{ligne.code}</code> },
+  { titre: "Nombre", valeur: (ligne) => ligne.nombre, nombre: true },
+];
+
+const COLONNES_JOURNAL: Colonne<EntreeJournal>[] = [
+  { titre: "Date", valeur: (e) => ecrireMoment(e.cree_le) },
+  { titre: "Employé", valeur: (e) => `${e.employe.nom} (${e.employe.service})` },
+  { titre: "Action", valeur: (e) => nommerEtape(e.outil, e.parametres.rubrique) },
+  { titre: "Résultat", valeur: (e) => <span className={e.succes ? "" : "texte-erreur"}>{e.succes ? "Réussi" : "Échec"}</span> },
+  { titre: "Détails", valeur: (e) => <DetailsAction action={e} /> },
+];
+
+function DetailsAction({ action }: Readonly<{ action: EntreeJournal }>) {
+  return (
+    <details className="details">
+      <summary aria-label={`Détails de l'action ${action.id}`}>Voir</summary>
+      <p className="aide">Paramètres</p>
+      <Valeurs valeur={action.parametres} />
+      <p className="aide">Résultat</p>
+      <ResultatOutil resultat={action.resultat} />
+    </details>
+  );
+}
 
 /** Tableau de contrôle de l'assistant : état des services, chiffres et journal des actions. */
 export function ControleIA() {
@@ -49,7 +80,7 @@ function EtatServices() {
   );
 }
 
-function Service({ nom, actif, detail }: { nom: string; actif: boolean; detail: string }) {
+function Service({ nom, actif, detail }: Readonly<{ nom: string; actif: boolean; detail: string }>) {
   return (
     <li className="carte" data-actif={actif}>
       <span>{nom}</span>
@@ -80,11 +111,7 @@ function Chiffres() {
                 legende="Appels par outil"
                 lignes={par_outil}
                 cle={(ligne) => ligne.outil}
-                colonnes={[
-                  { titre: "Outil", valeur: (ligne) => <code>{ligne.outil}</code> },
-                  { titre: "Appels", valeur: (ligne) => ligne.appels, nombre: true },
-                  { titre: "Échecs", valeur: (ligne) => ligne.echecs, nombre: true },
-                ]}
+                colonnes={COLONNES_OUTILS}
               />
             )}
             {par_erreur.length > 0 && (
@@ -92,10 +119,7 @@ function Chiffres() {
                 legende="Erreurs rencontrées"
                 lignes={par_erreur}
                 cle={(ligne) => ligne.code}
-                colonnes={[
-                  { titre: "Erreur", valeur: (ligne) => <code>{ligne.code}</code> },
-                  { titre: "Nombre", valeur: (ligne) => ligne.nombre, nombre: true },
-                ]}
+                colonnes={COLONNES_ERREURS}
               />
             )}
           </>
@@ -105,7 +129,7 @@ function Chiffres() {
   );
 }
 
-function Chiffre({ nom, valeur }: { nom: string; valeur: string }) {
+function Chiffre({ nom, valeur }: Readonly<{ nom: string; valeur: string }>) {
   return (
     <li className="carte">
       <span>{nom}</span>
@@ -158,33 +182,16 @@ function Journal() {
                 legende="Actions de l'assistant"
                 lignes={entrees}
                 cle={(e) => e.id}
-                colonnes={[
-                  { titre: "Date", valeur: (e) => ecrireMoment(e.cree_le) },
-                  { titre: "Employé", valeur: (e) => `${e.employe.nom} (${e.employe.service})` },
-                  { titre: "Action", valeur: (e) => nommerEtape(e.outil, e.parametres.rubrique) },
-                  { titre: "Résultat", valeur: (e) => <span className={e.succes ? "" : "texte-erreur"}>{e.succes ? "Réussi" : "Échec"}</span> },
-                  {
-                    titre: "Détails",
-                    valeur: (e) => (
-                      <details className="details">
-                        <summary aria-label={`Détails de l'action ${e.id}`}>Voir</summary>
-                        <p className="aide">Paramètres</p>
-                        <Valeurs valeur={e.parametres} />
-                        <p className="aide">Résultat</p>
-                        <ResultatOutil resultat={e.resultat} />
-                      </details>
-                    ),
-                  },
-                ]}
+                colonnes={COLONNES_JOURNAL}
               />
               {pages > 1 && (
                 <nav className="actions" aria-label="Pages du journal">
                   <button type="button" className="bouton bouton-secondaire" disabled={page === 1} onClick={() => setPage(page - 1)}>
                     Page précédente
                   </button>
-                  <span role="status">
+                  <output>
                     Page {page} sur {pages}
-                  </span>
+                  </output>
                   <button type="button" className="bouton bouton-secondaire" disabled={page >= pages} onClick={() => setPage(page + 1)}>
                     Page suivante
                   </button>

@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import type { AppelOutil, Confirmation, Message as Donnees, Source } from "../../api/types";
 import { ResultatOutil, Valeurs } from "../../composants/Valeurs";
 import { ecrireCourt } from "../../outils/dates";
+import { avecCles } from "../../outils/listes";
 import { compter, ecrireDates, ecrireDuree, ETATS_CONFIRMATION, nommerEtape, TYPES_DEMANDE } from "../../outils/libelles";
 
 type Props = {
@@ -14,7 +15,7 @@ type Props = {
 };
 
 /** Un message de la conversation, avec ses sources, ses outils et sa confirmation. */
-export function Message({ message, occupe, surReponse }: Props) {
+export function Message({ message, occupe, surReponse }: Readonly<Props>) {
   const { auteur, texte, sources, outils, confirmation, confirmation_etat, duree_ms } = message;
   const demandeCreee = outils.some((outil) => outil.nom === "creer_demande_rh" && outil.succes);
   return (
@@ -46,26 +47,26 @@ export function Message({ message, occupe, surReponse }: Props) {
 }
 
 /** Texte de l'assistant : lignes, listes à tirets et mots en gras. React protège le reste : aucun HTML n'est interprété. */
-export function Texte({ texte }: { texte: string }) {
+export function Texte({ texte }: Readonly<{ texte: string }>) {
   const blocs: (string | string[])[] = [];
   for (const ligne of texte.split("\n").filter((l) => l.trim())) {
-    const element = ligne.match(/^\s*[-*•]\s+(.*)/)?.[1];
-    const dernier = blocs[blocs.length - 1];
+    const element = /^\s*[-*•]\s+(.*)/.exec(ligne)?.[1];
+    const dernier = blocs.at(-1);
     if (element === undefined) blocs.push(ligne);
     else if (Array.isArray(dernier)) dernier.push(element);
     else blocs.push([element]);
   }
   return (
     <div className="message-texte">
-      {blocs.map((bloc, n) =>
+      {avecCles(blocs, String).map(({ cle, element: bloc }) =>
         Array.isArray(bloc) ? (
-          <ul key={n}>
-            {bloc.map((element, i) => (
-              <li key={i}>{mettreEnGras(element)}</li>
+          <ul key={cle}>
+            {avecCles(bloc, String).map(({ cle: cleLigne, element }) => (
+              <li key={cleLigne}>{mettreEnGras(element)}</li>
             ))}
           </ul>
         ) : (
-          <p key={n}>{mettreEnGras(bloc)}</p>
+          <p key={cle}>{mettreEnGras(bloc)}</p>
         ),
       )}
     </div>
@@ -73,9 +74,11 @@ export function Texte({ texte }: { texte: string }) {
 }
 
 const mettreEnGras = (texte: string) =>
-  texte.split(/\*\*(.+?)\*\*/).map((morceau, n) => (n % 2 ? <strong key={n}>{morceau}</strong> : <Fragment key={n}>{morceau}</Fragment>));
+  avecCles(texte.split(/(\*\*[^*]+\*\*)/), String).map(({ cle, element }) =>
+    element.startsWith("**") && element.length > 4 ? <strong key={cle}>{element.slice(2, -2)}</strong> : <Fragment key={cle}>{element}</Fragment>,
+  );
 
-function Recapitulatif({ confirmation, children }: { confirmation: Confirmation; children: ReactNode }) {
+function Recapitulatif({ confirmation, children }: Readonly<{ confirmation: Confirmation; children: ReactNode }>) {
   const { type, dates, nombre_jours, solde_restant, motif, validateur } = confirmation;
   const lignes: [string, string | null][] = [
     ["Type", TYPES_DEMANDE[type] ?? type],
@@ -102,13 +105,13 @@ function Recapitulatif({ confirmation, children }: { confirmation: Confirmation;
   );
 }
 
-function Sources({ sources }: { sources: Source[] }) {
+function Sources({ sources }: Readonly<{ sources: Source[] }>) {
   return (
     <details className="details">
       <summary>{compter(sources.length, "source")}</summary>
       <ul>
-        {sources.map((source, n) => (
-          <li key={n}>
+        {avecCles(sources, (source) => `${source.document} ${source.section}`).map(({ cle, element: source }) => (
+          <li key={cle}>
             <strong>{source.document}</strong>, section {source.section}
             <br />
             <span className="aide">
@@ -122,13 +125,13 @@ function Sources({ sources }: { sources: Source[] }) {
   );
 }
 
-function Outils({ outils }: { outils: AppelOutil[] }) {
+function Outils({ outils }: Readonly<{ outils: AppelOutil[] }>) {
   return (
     <details className="details">
       <summary>{compter(outils.length, "outil utilisé", "outils utilisés")}</summary>
       <ol>
-        {outils.map((outil, n) => (
-          <li key={n} data-succes={outil.succes}>
+        {avecCles(outils, (outil) => outil.nom).map(({ cle, element: outil }) => (
+          <li key={cle} data-succes={outil.succes}>
             <strong>{nommerEtape(outil.nom, outil.parametres.rubrique)}</strong> <code>{outil.nom}</code>
             {!outil.succes && <span className="texte-erreur"> Échec</span>}
             <p className="aide">Paramètres</p>
