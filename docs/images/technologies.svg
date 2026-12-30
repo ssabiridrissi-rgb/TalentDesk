@@ -109,7 +109,7 @@
 <text x="60" y="720" font-size="15" fill="#fff" font-weight="400" text-anchor="start">les outils</text>
 <rect x="240" y="674" width="222" height="54" rx="7" fill="#f2f3f8" />
 <text x="254" y="696" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">pytest 9.2</text>
-<text x="254" y="717" font-size="15" fill="#586079" font-weight="400" text-anchor="start">446 tests</text>
+<text x="254" y="717" font-size="15" fill="#586079" font-weight="400" text-anchor="start">459 tests</text>
 <rect x="476" y="674" width="222" height="54" rx="7" fill="#f2f3f8" />
 <text x="490" y="696" font-size="17" fill="#1b2233" font-weight="700" text-anchor="start">Ruff 0.17</text>
 <text x="490" y="717" font-size="15" fill="#586079" font-weight="400" text-anchor="start">style du code</text>

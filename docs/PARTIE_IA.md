@@ -387,16 +387,17 @@ E2 a besoin de S1, joué juste avant : le congé créé par S1 provoque le cheva
 | « Mardi et mercredi » devenait mercredi et jeudi | Le code replace les jours nommés et donne le calendrier de la semaine citée |
 | Il jugeait 62 mois d'ancienneté inférieurs à 12 | Le code compare l'ancienneté et donne le résultat au modèle |
 | « À distance » était refusé par l'outil, puis « je cherche » et rien | Le code corrige le mot, et relance le modèle après un échec |
-| « Un jour plus tôt ? » donnait une question sans demande derrière | Le code prépare la nouvelle demande |
+| « Un jour plus tôt ? » donnait une question sans demande derrière | Le code change les dates et prépare la nouvelle demande |
+| Après une recherche, il disait « je soumets votre demande » sans rien préparer | Il est relancé une fois, puis l'employé est prévenu que rien n'est parti |
 | Il redemandait des jours déjà écrits | Il est relancé une fois |
 | « Ai-je droit à une formation ? » : il lisait le dossier, pas la règle | Le code ajoute la recherche dans les documents |
 
-Les six dernières lignes viennent des essais du 26 et du 27/12/2026 sur le Mac de Mohamed, avec le vrai serveur MCP
+Les sept dernières lignes viennent des essais du 26 et du 27/12/2026 sur le Mac de Mohamed, avec le vrai serveur MCP
 et douze phrases nouvelles (`tests/cas_nouveaux.py`). Chaque défaut a son test dans `ia/tests/test_agent.py`.
 
 ### 6. Limites et erreurs possibles
 
-- 24 cas réussis ne prouvent pas que toutes les phrases marcheront. Un modèle peut encore mal comprendre une phrase nouvelle.
+- Des cas réussis ne prouvent pas que toutes les phrases marcheront. Un modèle peut encore mal comprendre une phrase nouvelle.
 - Sur la version finale, la série complète a été jouée une seule fois.
 - Les règles du code reconnaissent des mots comme « inscris » ou « pose ». Une phrase très différente suit le chemin normal du modèle.
 - Les temps dépendent de la mémoire libre du PC.

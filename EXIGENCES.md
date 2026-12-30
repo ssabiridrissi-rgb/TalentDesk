@@ -132,20 +132,20 @@ Tout le frontend, y compris le lot A3 (assistant et documents), est chez Mohamed
 
 | Exigence | Lot | État |
 |---|---|---|
-| Les 10 requêtes du §17 | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
-| Scénario 1 : semaine de congé de Karim | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
-| Scénario 2 : formation de Nadia | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
-| Scénario 3 : télétravail et congé de Mehdi | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
-| Les 10 points du §18 | A5 | fait avec le serveur simulé (`docs/tests.md`) ; à rejouer après la fusion |
-| Au moins 10 cas de test dans le rapport, avec le résultat obtenu | A5 | 24 cas prêts (`docs/tests.md`), rapport à écrire |
+| Les 10 requêtes du §17 | A5 | fait (`docs/tests_application.md`) |
+| Scénario 1 : semaine de congé de Karim | A5 | fait (`docs/tests_application.md`) |
+| Scénario 2 : formation de Nadia | A5 | fait (`docs/tests_application.md`) |
+| Scénario 3 : télétravail et congé de Mehdi | A5 | fait (`docs/tests_application.md`) |
+| Les 10 points du §18 | A5 | fait (`docs/tests_application.md`) |
+| Au moins 10 cas de test dans le rapport, avec le résultat obtenu | A5 | 36 cas prêts (`docs/tests_application.md`), rapport à écrire |
 
 ## Livrables (§19 et §20)
 
 | Exigence | Lot | État |
 |---|---|---|
 | Dépôt GitHub nommé `3ACINFO-IA-V2-NOM-PRENOM` | commun | à faire |
-| Code, scripts de la base, jeu de données, corpus, dépendances, tests | tous | à faire |
-| README complet, projet installable avec le README seul | B5 | à faire |
+| Code, scripts de la base, jeu de données, corpus, dépendances, tests | tous | fait |
+| README complet, projet installable avec le README seul | B5 | fait (`README.md`, suivi sur une copie neuve) |
 | Mini-rapport PDF en 18 parties, avec les schémas, captures et tests obligatoires | commun | à faire |
 | Vidéo de 5 à 10 minutes, 1280 × 720 au minimum | commun | à faire |
 | Lien du dépôt déposé dans Classroom | commun | à faire |
