@@ -85,7 +85,7 @@ Erreurs HTTP : `{"erreur": {"code": "…", "message": "…"}}`
 |---|---|
 | karim@talentdesk.test | CDI, 5 ans d'ancienneté, solde de 12 jours |
 | nadia@talentdesk.test | CDI, 3 ans d'ancienneté, aucune formation cette année |
-| mehdi@talentdesk.test | CDI, recruté 60 jours avant l'installation, solde de 3 jours |
+| mehdi@talentdesk.test | CDI, recruté 62 jours avant l'installation, solde de 3 jours |
 | manager@talentdesk.test | manager du service de Karim, Nadia et Mehdi |
 | rh@talentdesk.test | gestionnaire RH |
 
@@ -101,23 +101,40 @@ donne toujours un résultat. Le cas de Karim garde ses dates fixes, sans jour f�
 
 Cocher une ligne seulement quand les deux sont d'accord, puis la recopier dans la partie concernée.
 
-- [ ] **P1. Contrôle avant confirmation.** Ajouter l'outil MCP de lecture `verifier_demande_rh` : mêmes paramètres que
+**Accord de Mohamed le 26/12/2026 sur P1 à P15.** Saad coche les lignes où son accord n'est pas encore écrit.
+
+- [x] **P1. Contrôle avant confirmation.** Ajouter l'outil MCP de lecture `verifier_demande_rh` : mêmes paramètres que
   `creer_demande_rh`, réponse `nombre_jours`, `solde_restant`, `validateur`, `anomalies[]` (`code`, `message`).
   Sans lui, le récapitulatif ne peut pas afficher le validateur ni les anomalies avant le « oui ».
+  Accord de Saad le 26/12/2026 : l'agent l'utilise déjà. **Mohamed doit le créer dans son serveur MCP.**
 - [ ] **P2. Validateur.** Le RH traite les attestations et les demandes des managers.
 - [ ] **P3. Solde.** Il est déduit à la validation. Les demandes en attente sont comptées dans le contrôle.
-- [ ] **P4. Champs de `elements[]`.**
+- [x] **P4. Champs de `elements[]`.**
   `contrat` : `type_contrat`, `date_embauche`, `poste`, `service`, `salaire`.
   `soldes` : `type_conge`, `solde`.
   `demandes` : `numero`, `type`, `sous_type`, `dates`, `nombre_jours`, `statut`.
   `formations` : `titre`, `date_debut`, `date_fin`, `statut`.
-- [ ] **P5. Erreurs du service IA.** Même format que le backend, avec `MODELE_INDISPONIBLE`, `DOCUMENT_INVALIDE`, `DOCUMENT_EXISTANT`.
+  Accord de Saad le 26/12/2026.
+- [ ] **P5. Erreurs du service IA.** Même format que le backend, avec `MODELE_INDISPONIBLE`, `DOCUMENT_INVALIDE`, `DOCUMENT_EXISTANT`,
+  `REQUETE_INVALIDE`, `ERREUR_INTERNE`. Le service IA utilise déjà ces codes.
 - [ ] **P6. Connexion.** `POST /api/auth/connexion` reçoit `email`, `mot_de_passe` et renvoie `jeton`, `utilisateur`.
   `GET /api/moi` renvoie `utilisateur` : `employe_id`, `nom`, `email`, `role`. Le socle de l'interface utilise déjà ce format.
 - [ ] **P7. Routes RH exigées par le sujet.** Gestion des dossiers et des sessions, suivi de toutes les demandes, historique des validations.
-- [ ] **P8. Contrat CDD.** Ajouter un employé en CDD et une règle propre au CDD, pour montrer que la réponse s'adapte au contrat.
+- [x] **P8. Contrat CDD.** Ajouter un employé en CDD. Règle : un CDD ne peut pas demander de congé sans solde. Accord de Saad le 26/12/2026.
 - [ ] **P9. Préavis.** Le seuil de 5 jours porte sur les jours décomptés.
 - [ ] **P10. Sessions de démonstration.** Python à distance de 2 jours au plus, analyse de données à distance le mois prochain,
   gestion de projet ce trimestre, et une session complète.
-- [ ] **P11. État de l'agent.** Ajouter la variable `AGENT_ETAT_CHEMIN`, pour garder les conversations après un redémarrage.
+- [x] **P11. État de l'agent.** Ajouter la variable `AGENT_ETAT_CHEMIN`, pour garder les conversations après un redémarrage.
+  Accord de Saad le 26/12/2026. Sans cette variable, le service utilise `donnees/agent.db`.
 - [ ] **P12. Versions.** `mcp` 1.30.0 et `fastmcp` 3.4.17 : le client MCP de LangChain ne fonctionne pas avec `mcp` 2.
+- [ ] **P13. Règles communes.** `corpus/regles.json` contient toutes les valeurs, les jours fériés et les précisions ajoutées
+  (annulation, report, validateur, congé exceptionnel sans préavis). Le serveur applique celles où `controle_serveur` vaut `true`.
+  Deux codes d'erreur s'ajoutent : `COMMENTAIRE_REQUIS` et `MOTIF_REQUIS`.
+- [x] **P14. Ancienneté de Mehdi.** Décidé par Saad le 26/12/2026, à annoncer à Mohamed : recruté 62 jours avant l'installation, au lieu de 60.
+  Il a ainsi toujours 2 mois complets, donc 3 jours acquis. La partie 7 est à jour.
+  Pour la démonstration, choisir une semaine dont le vendredi n'est pas férié : le vendredi 1er janvier 2027 est férié.
+- [ ] **P15. Import d'une nouvelle version.** Les métadonnées de `POST /ia/documents` acceptent `code`, le document remplacé si son titre a changé.
+- [ ] **P16. Demande déjà traitée.** Le backend ajoute le code `DEMANDE_DEJA_TRAITEE`, si une demande est décidée ou annulée deux fois.
+  L'agent ne le reçoit jamais.
+- [ ] **P17. Nom du validateur.** `validateur` contient le nom complet : « Salma Bennani (manager) » ou « Service RH ».
+- [ ] **P18. Sessions commencées.** `rechercher_formations` ne renvoie que les sessions pas encore commencées, de la plus proche à la plus lointaine.
