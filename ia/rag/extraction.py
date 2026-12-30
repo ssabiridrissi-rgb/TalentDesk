@@ -58,8 +58,10 @@ def extraire_texte(chemin: Path) -> str:
         texte = lecteur(chemin)
     except Exception as erreur:
         # Un fichier abîmé peut provoquer des erreurs très différentes selon son format.
-        raise ErreurDocument("DOCUMENT_INVALIDE", f"Le fichier {chemin.name} est illisible.") from erreur
+        raise ErreurDocument(
+            "DOCUMENT_INVALIDE", "Ce fichier est illisible. Vérifiez qu'il s'ouvre, puis réessayez."
+        ) from erreur
 
     if not texte.strip():
-        raise ErreurDocument("DOCUMENT_INVALIDE", f"Le fichier {chemin.name} ne contient pas de texte.")
+        raise ErreurDocument("DOCUMENT_INVALIDE", "Ce fichier ne contient pas de texte.")
     return texte

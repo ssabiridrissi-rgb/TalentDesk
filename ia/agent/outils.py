@@ -28,6 +28,14 @@ REGLES_PAR_PROBLEME = {
     "SESSION_COMPLETE": "formation : places disponibles dans une session",
 }
 
+# Le modèle conseillait d'attendre une place, alors que la règle ne prévoit pas de liste d'attente.
+SOLUTIONS = {
+    "PREAVIS_NON_RESPECTE": "choisir une date plus tardive",
+    "SOLDE_INSUFFISANT": "réduire le nombre de jours",
+    "CHEVAUCHEMENT": "choisir d'autres dates, ou annuler d'abord l'autre demande dans la page « Mon année »",
+    "SESSION_COMPLETE": "choisir une autre session, car il n'y a pas de liste d'attente",
+}
+
 
 @tool
 def rechercher_documents(question: str) -> str:
@@ -71,12 +79,17 @@ def chercher_passages(questions: list[str], role: str) -> list:
     return passages
 
 
-def chercher_regles(demande: DemandeRH, role: str, codes: list[str]) -> list:
-    """Trouve les sections à citer : celles du problème trouvé, ou celles du type de demande."""
+def chercher_regles(demande: DemandeRH, role: str, codes: list[str], raisons: str = "") -> list:
+    """Trouve les sections à citer : celles du problème trouvé, ou celles du type de demande.
+
+    raisons : les messages du contrôle. « 3 mois d'ancienneté » n'a pas besoin de la règle sur les jours par semaine.
+    """
     regles = [REGLES_PAR_PROBLEME[code] for code in codes if code in REGLES_PAR_PROBLEME]
     # Les autres problèmes, comme l'ancienneté, sont expliqués dans les règles du type de demande.
     if len(regles) < len(codes) or not codes:
-        regles += REGLES_A_CITER.get(demande.sous_type or "") or REGLES_A_CITER[demande.type]
+        du_type = REGLES_A_CITER.get(demande.sous_type or "") or REGLES_A_CITER[demande.type]
+        mots = [mot for mot in ("ancienneté", "par semaine", "par an") if mot in raisons]
+        regles += [regle for regle in du_type if any(mot in regle for mot in mots)] or du_type
     passages = []
     for regle in regles:
         passages += rechercher(regle, role, nombre=1)

@@ -38,6 +38,9 @@ from regles_rh.erreurs import ErreurRH
 
 SERVICE_RH = "Service RH"
 
+# Début, fin, jours décomptés et anomalies d'une saisie.
+Periode = tuple[date | None, date | None, list[date], list[Anomalie]]
+
 
 @dataclass
 class Saisie:
@@ -96,6 +99,16 @@ def retire_du_solde(session: Session, demande_type: str, sous_type: str | None) 
     return type_conge is not None and type_conge.retire_du_solde
 
 
+def decrire_periode(demande: Demande) -> str:
+    """Nomme une demande et ses dates : « congé du 05/04/2027 au 09/04/2027 (DEM-0021) »."""
+    nom = {"conge": "congé", "teletravail": "télétravail"}.get(demande.type, demande.type)
+    jours = sorted(jour.jour for jour in demande.jours)
+    if not jours:
+        return f"{nom} ({demande.numero})"
+    debut, fin = (f"{jour:%d/%m/%Y}" for jour in (jours[0], jours[-1]))
+    return f"{nom} {f'le {debut}' if debut == fin else f'du {debut} au {fin}'} ({demande.numero})"
+
+
 def lire_situation(session: Session, employe: Employe, aujourdhui: date) -> Situation:
     """Réunit le contrat, le solde et les demandes actives d'un employé."""
     situation = Situation(
@@ -107,7 +120,7 @@ def lire_situation(session: Session, employe: Employe, aujourdhui: date) -> Situ
     actives = select(Demande).where(Demande.employe_id == employe.id, Demande.statut.in_(STATUTS_ACTIFS))
     for demande in session.scalars(actives):
         jours = {jour.jour for jour in demande.jours}
-        situation.jours_occupes |= jours
+        situation.jours_occupes |= dict.fromkeys(jours, decrire_periode(demande))
         if demande.type == "teletravail":
             situation.jours_teletravail |= jours
         if demande.inscription:
@@ -137,47 +150,67 @@ def peut_decider(decideur: Employe, demande: Demande) -> bool:
 # --- Contrôle et création ---
 
 
+def nettoyer(texte: str | None) -> str:
+    return (texte or "").strip()
+
+
+def etudier_conge(session: Session, situation: Situation, saisie: Saisie, feries: set[str]) -> Periode:
+    """Contrôle un congé, du premier au dernier jour demandé."""
+    if session.get(TypeConge, saisie.sous_type or "") is None or not saisie.dates:
+        raise ErreurRH("DATES_INVALIDES", "Un congé demande un type, une date de début et une date de fin.")
+    debut, fin = lire_date(saisie.dates[0]), lire_date(saisie.dates[-1])
+    jours = lister_jours(debut, fin, feries)
+    if not jours:
+        raise ErreurRH("DATES_INVALIDES", "Cette période ne contient aucun jour travaillé.")
+    anomalies = controler_debut(debut, situation)
+    anomalies += controler_conge(situation, saisie.sous_type or "", jours, nettoyer(saisie.motif))
+    return debut, fin, jours, anomalies
+
+
+def etudier_teletravail(situation: Situation, saisie: Saisie, feries: set[str]) -> Periode:
+    """Contrôle des jours de télétravail, qui ne se suivent pas toujours."""
+    jours = sorted({lire_date(jour) for jour in saisie.dates})
+    if not jours:
+        raise ErreurRH("DATES_INVALIDES", "Le télétravail demande au moins un jour.")
+    anomalies = controler_debut(jours[0], situation) + controler_teletravail(situation, jours, feries)
+    return jours[0], jours[-1], jours, anomalies
+
+
+def etudier_formation(session: Session, situation: Situation, saisie: Saisie, feries: set[str]) -> Periode:
+    """Contrôle une inscription. Les dates sont celles de la session."""
+    formation = trouver_session(session, saisie.session_id)
+    debut, fin = formation.date_debut, formation.date_fin
+    jours = lister_jours(debut, fin, feries)
+    anomalies = controler_formation(situation, formation.id, formation.titre, debut, jours, formation.places_restantes)
+    return debut, fin, jours, anomalies
+
+
+def etudier_attestation(saisie: Saisie) -> Periode:
+    """Contrôle une demande d'attestation, qui n'a pas de dates."""
+    if saisie.sous_type not in ("travail", "salaire"):
+        raise ErreurRH("INTROUVABLE", "Le type d'attestation est « travail » ou « salaire ».")
+    return None, None, [], controler_attestation(nettoyer(saisie.motif))
+
+
 def etudier(session: Session, employe: Employe, saisie: Saisie, aujourdhui: date | None = None) -> Etude:
     """Calcule le récapitulatif d'une demande et relève tout ce qui n'est pas conforme. Rien n'est créé."""
-    aujourdhui = aujourdhui or date.today()
-    situation = lire_situation(session, employe, aujourdhui)
+    situation = lire_situation(session, employe, aujourdhui or date.today())
     feries = lire_feries(session)
-    motif = (saisie.motif or "").strip()
-    debut = fin = None
-    jours: list[date] = []
-    solde = situation.solde_disponible
-
     if saisie.type == "conge":
-        if session.get(TypeConge, saisie.sous_type or "") is None or not saisie.dates:
-            raise ErreurRH("DATES_INVALIDES", "Un congé demande un type, une date de début et une date de fin.")
-        debut, fin = lire_date(saisie.dates[0]), lire_date(saisie.dates[-1])
-        jours = lister_jours(debut, fin, feries)
-        if not jours:
-            raise ErreurRH("DATES_INVALIDES", "Cette période ne contient aucun jour travaillé.")
-        anomalies = controler_debut(debut, situation)
-        anomalies += controler_conge(situation, saisie.sous_type or "", jours, motif)
-        if retire_du_solde(session, "conge", saisie.sous_type):
-            solde -= len(jours)
+        periode = etudier_conge(session, situation, saisie, feries)
     elif saisie.type == "teletravail":
-        jours = sorted({lire_date(jour) for jour in saisie.dates})
-        if not jours:
-            raise ErreurRH("DATES_INVALIDES", "Le télétravail demande au moins un jour.")
-        debut, fin = jours[0], jours[-1]
-        anomalies = controler_debut(debut, situation) + controler_teletravail(situation, jours, feries)
+        periode = etudier_teletravail(situation, saisie, feries)
     elif saisie.type == "formation":
-        formation = trouver_session(session, saisie.session_id)
-        debut, fin = formation.date_debut, formation.date_fin
-        jours = lister_jours(debut, fin, feries)
-        anomalies = controler_formation(
-            situation, formation.id, formation.titre, debut, jours, formation.places_restantes
-        )
+        periode = etudier_formation(session, situation, saisie, feries)
     elif saisie.type == "attestation":
-        if saisie.sous_type not in ("travail", "salaire"):
-            raise ErreurRH("INTROUVABLE", "Le type d'attestation est « travail » ou « salaire ».")
-        anomalies = controler_attestation(motif)
+        periode = etudier_attestation(saisie)
     else:
         raise ErreurRH("INTROUVABLE", "Ce type de demande n'existe pas.")
 
+    debut, fin, jours, anomalies = periode
+    solde = situation.solde_disponible
+    if retire_du_solde(session, saisie.type, saisie.sous_type):
+        solde -= len(jours)
     return Etude(debut, fin, jours, solde, nommer_validateur(employe, saisie.type), anomalies)
 
 
@@ -210,7 +243,7 @@ def creer(
         date_debut=etude.debut,
         date_fin=etude.fin,
         nombre_jours=len(etude.jours),
-        motif=(saisie.motif or "").strip() or None,
+        motif=nettoyer(saisie.motif) or None,
         origine=origine,
         confirmation_id=confirmation_id,
         creee_le=datetime.now(),
@@ -261,6 +294,20 @@ def annuler(session: Session, employe: Employe, demande_id: int, aujourdhui: dat
     return demande
 
 
+def appliquer_validation(session: Session, demande: Demande, aujourdhui: date) -> None:
+    """Retire les jours du solde ou délivre l'attestation. Refuse si la demande n'est plus possible."""
+    if demande.date_debut and demande.date_debut < aujourdhui:
+        raise ErreurRH("DATES_INVALIDES", "La date de début est passée. Cette demande ne peut plus être validée.")
+    if retire_du_solde(session, demande.type, demande.sous_type):
+        solde = lire_solde(session, demande.employe_id)
+        if solde.jours < demande.nombre_jours:
+            message = f"La demande compte {demande.nombre_jours} jours, mais le solde est de {solde.jours:g} jours."
+            raise ErreurRH("SOLDE_INSUFFISANT", message)
+        solde.jours -= demande.nombre_jours
+    if demande.type == "attestation":
+        demande.attestation = Attestation(code=secrets.token_hex(5).upper(), emise_le=datetime.now())
+
+
 def decider(
     session: Session,
     decideur: Employe,
@@ -270,7 +317,6 @@ def decider(
     aujourdhui: date | None = None,
 ) -> Demande:
     """Valide ou refuse une demande. Le solde est contrôlé une deuxième fois, puis diminué."""
-    aujourdhui = aujourdhui or date.today()
     demande = trouver_demande(session, demande_id)
     commentaire = commentaire.strip()
     if not peut_decider(decideur, demande):
@@ -283,16 +329,7 @@ def decider(
         raise ErreurRH("COMMENTAIRE_REQUIS", "Un refus doit être expliqué par un commentaire.")
 
     if decision == "validee":
-        if demande.date_debut and demande.date_debut < aujourdhui:
-            raise ErreurRH("DATES_INVALIDES", "La date de début est passée. Cette demande ne peut plus être validée.")
-        if retire_du_solde(session, demande.type, demande.sous_type):
-            solde = lire_solde(session, demande.employe_id)
-            if solde.jours < demande.nombre_jours:
-                message = f"La demande compte {demande.nombre_jours} jours, mais le solde est de {solde.jours:g} jours."
-                raise ErreurRH("SOLDE_INSUFFISANT", message)
-            solde.jours -= demande.nombre_jours
-        if demande.type == "attestation":
-            demande.attestation = Attestation(code=secrets.token_hex(5).upper(), emise_le=datetime.now())
+        appliquer_validation(session, demande, aujourdhui or date.today())
     demande.statut = decision
     demande.validation = Validation(
         validateur=decideur, decision=decision, commentaire=commentaire, decidee_le=datetime.now()

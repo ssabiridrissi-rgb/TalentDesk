@@ -15,9 +15,24 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 
 from agent import client_mcp, service
-from agent.calendrier import choisir_annee, decrire_calendrier, ecrire_anciennete, mois_complets
+from agent.calendrier import (
+    choisir_annee,
+    corriger_jours,
+    decaler_periode,
+    decrire_calendrier,
+    donne_tous_les_jours,
+    ecrire_anciennete,
+    mois_complets,
+    trouver_semaine,
+)
 from agent.client_mcp import appeler_outil, decouvrir_outils
-from agent.graphe import APPELS_MAX, construire_graphe, garder_derniers_tours, repond_sans_verifier
+from agent.graphe import (
+    APPELS_MAX,
+    construire_graphe,
+    garder_derniers_tours,
+    repond_sans_verifier,
+    verifier_anciennete,
+)
 from agent.outils import chercher_regles
 from agent.prompts import ABSENT
 from agent.schemas import DemandeRH
@@ -122,9 +137,11 @@ def identite(employe: int):
 def test_le_calendrier_donne_les_periodes_utiles() -> None:
     texte = decrire_calendrier(JOUR)
     assert "samedi 26 décembre 2026" in texte
-    assert "La semaine prochaine : lundi 2026-12-28" in texte and "vendredi 2027-01-01" in texte
+    assert "La semaine prochaine : lundi 2026-12-28" in texte
+    assert "vendredi 2027-01-01" in texte
     assert "Le mois prochain : du 2027-01-01 au 2027-01-31" in texte
-    assert "jusqu'au 2026-12-31" in texte and "avril 2027" in texte
+    assert "jusqu'au 2026-12-31" in texte
+    assert "avril 2027" in texte
 
 
 @pytest.mark.parametrize(
@@ -139,6 +156,48 @@ def test_le_calendrier_donne_les_periodes_utiles() -> None:
 )
 def test_le_code_choisit_l_annee(dates: list[str], message: str, attendu: list[str]) -> None:
     assert choisir_annee(dates, message, JOUR) == attendu
+
+
+MARDI, MERCREDI, JEUDI, VENDREDI = "2027-01-19", "2027-01-20", "2027-01-21", "2027-01-22"
+DEPART = "La semaine du 18/01/2027, je voudrais télétravailler deux jours et poser le vendredi."
+
+
+@pytest.mark.parametrize(
+    ("dates", "message", "depart", "attendu"),
+    [
+        # Défaut trouvé avec Qwen le 26/12/2026 : « mardi et mercredi » devenait mercredi et jeudi.
+        ([MERCREDI, JEUDI], "Mardi et mercredi", DEPART, [MARDI, MERCREDI]),
+        # Le congé du vendredi vient de la demande de départ : il ne bouge pas.
+        ([VENDREDI, VENDREDI], "Mardi", DEPART, [VENDREDI, VENDREDI]),
+        ([MARDI, MERCREDI], "Mardi et mercredi", DEPART, [MARDI, MERCREDI]),
+        ([MERCREDI, JEUDI], "mardi 19 et mercredi 20", "", [MARDI, MERCREDI]),
+        # Un congé du mercredi au vendredi est demandé, le modèle avance tout d'un jour.
+        ([MARDI, JEUDI], "Pose-moi du mercredi au vendredi", "", [MERCREDI, VENDREDI]),
+        # Rien n'est changé si le numéro du jour est écrit, ou si la phrase ne donne pas assez de jours.
+        ([MERCREDI], "Le 20, car mardi j'ai une réunion", "", [MERCREDI]),
+        ([MARDI, MERCREDI, JEUDI], "Du mardi au jeudi", "", [MARDI, MERCREDI, JEUDI]),
+        ([MERCREDI], "Un jour, sauf mardi", "", [MERCREDI]),
+        ([MARDI, MERCREDI], "Deux jours la semaine prochaine", "", [MARDI, MERCREDI]),
+        (["mardi"], "Mardi", "", ["mardi"]),
+    ],
+)
+def test_le_code_replace_les_jours_nommes(dates: list, message: str, depart: str, attendu: list) -> None:
+    assert corriger_jours(dates, message, depart) == attendu
+
+
+@pytest.mark.parametrize(
+    ("phrase", "lundi"),
+    [
+        ("la semaine du 18/01/2027", date(2027, 1, 18)),
+        ("la semaine du 18/01", date(2027, 1, 18)),
+        ("La semaine du 7 avril", date(2027, 4, 5)),
+        ("la semaine du 1er mars 2027", date(2027, 3, 1)),
+        ("la semaine du 40/01/2027", None),
+        ("la semaine prochaine", None),
+    ],
+)
+def test_une_semaine_citee_est_retrouvee(phrase: str, lundi: date | None) -> None:
+    assert trouver_semaine(phrase, JOUR) == lundi
 
 
 def test_l_anciennete_compte_les_mois_complets() -> None:
@@ -197,11 +256,13 @@ def test_karim_confirme_sa_semaine_de_conge(agent) -> None:
     assert reponse.confirmation.dates == ["2027-04-05", "2027-04-09"]
     assert reponse.confirmation.validateur == "Salma (manager)"
     assert reponse.sources[0].section == "5. Préavis à respecter"
-    assert "Confirmez-vous" in reponse.reponse and mcp_simule.DEMANDES == []
+    assert "Confirmez-vous" in reponse.reponse
+    assert mcp_simule.DEMANDES == []
 
     # La suite se passe dans un graphe neuf, comme après un redémarrage du service.
     fin = agent.repondre(reponse.confirmation.id, True)
-    assert "DEM-0001 créée" in fin.reponse and fin.confirmation is None
+    assert "DEM-0001 créée" in fin.reponse
+    assert fin.confirmation is None
     assert [trace.nom for trace in fin.outils][-1] == "creer_demande_rh"
     assert mcp_simule.DEMANDES[0]["statut"] == "en_attente"
     # Le modèle a été appelé une seule fois : le reste est écrit par le code.
@@ -224,8 +285,8 @@ def test_un_oui_ecrit_dans_le_chat_confirme(agent) -> None:
 
 def test_un_nouveau_message_remplace_la_demande_en_attente(agent) -> None:
     ancienne = agent.dire("Congé du 5 au 9 avril 2027", conge("2027-04-05", "2027-04-09"))
-    nouvelle = agent.dire("Et si je pars un jour plus tôt ?", conge("2027-04-04", "2027-04-09"))
-    assert nouvelle.confirmation.dates[0] == "2027-04-04"
+    nouvelle = agent.dire("Et si je pars le 6 avril ?", conge("2027-04-06", "2027-04-09"))
+    assert nouvelle.confirmation.dates[0] == "2027-04-06"
     # Le modèle voit la demande précédente : c'est la mémoire de la conversation.
     recus = agent.modele.recus[-1]
     assert any(isinstance(message, ToolMessage) and "Pas encore confirmée" in message.text for message in recus)
@@ -268,10 +329,13 @@ def test_une_demande_non_conforme_est_expliquee(agent, employe: int, demande: AI
     demande = demande.model_copy(deep=True)
     reponse = agent.dire("Fais ma demande de 2027 et 2026", demande, AIMessage("Voici le problème."), employe=employe)
     controle = next(trace for trace in reponse.outils if trace.nom == "verifier_demande_rh")
-    assert not controle.succes and code in str(controle.resultat)
-    assert reponse.confirmation is None and mcp_simule.DEMANDES == []
+    assert not controle.succes
+    assert code in str(controle.resultat)
+    assert reponse.confirmation is None
+    assert mcp_simule.DEMANDES == []
     # Le modèle reçoit le prompt « résumer », avec la règle à citer.
-    assert "n'est pas conforme" in agent.modele.recus[-1][-1].text and "[Source 1" in agent.modele.recus[-1][-1].text
+    assert "n'est pas conforme" in agent.modele.recus[-1][-1].text
+    assert "[Source 1" in agent.modele.recus[-1][-1].text
 
 
 def test_un_chevauchement_est_refuse(agent) -> None:
@@ -293,12 +357,14 @@ def test_le_serveur_mcp_arrete_avant_le_oui_ne_cree_rien(agent, monkeypatch) -> 
     reponse = agent.dire("Congé du 5 au 9 avril 2027", conge("2027-04-05", "2027-04-09"))
     monkeypatch.setattr(client_mcp, "MCP_URL", "http://127.0.0.1:9/mcp")
     fin = agent.repondre(reponse.confirmation.id, True)
-    assert "non créée" in fin.reponse and "indisponible" in fin.reponse
+    assert "non créée" in fin.reponse
+    assert "indisponible" in fin.reponse
 
 
 def test_le_modele_arrete_donne_un_message_clair(agent) -> None:
+    panne = ConnectionError("arrêté")
     with pytest.raises(service.ErreurAgent) as erreur:
-        agent.dire("Bonjour", ConnectionError("arrêté"))
+        agent.dire("Bonjour", panne)
     assert erreur.value.code == "MODELE_INDISPONIBLE"
     # La conversation continue ensuite normalement.
     assert agent.dire("Bonjour", AIMessage("Bonjour !")).reponse == "Bonjour !"
@@ -307,7 +373,8 @@ def test_le_modele_arrete_donne_un_message_clair(agent) -> None:
 def test_des_parametres_incorrects_ne_font_pas_planter_l_agent(agent) -> None:
     mauvais = appel("creer_demande_rh", type="conge", dates=["lundi prochain"])
     reponse = agent.dire("Un congé lundi", mauvais, AIMessage("Quelle est la date ?"))
-    assert reponse.reponse == "Quelle est la date ?" and not reponse.outils[0].succes
+    assert reponse.reponse == "Quelle est la date ?"
+    assert not reponse.outils[0].succes
     assert not agent.dire("Mon solde", appel("outil_invente"), AIMessage("Erreur.")).outils[0].succes
 
 
@@ -330,9 +397,11 @@ def test_nadia_choisit_une_session_puis_s_inscrit(agent) -> None:
         "2. Ancienneté minimale",
         "3. Nombre de formations par an",
     ]
-    assert "Power BI" in reponse.reponse and len(reponse.confirmation.dates) == 2
+    assert "Power BI" in reponse.reponse
+    assert len(reponse.confirmation.dates) == 2
     fin = agent.repondre(reponse.confirmation.id, True, employe=NADIA)
-    assert "créée" in fin.reponse and mcp_simule.DEMANDES[0]["session_id"] == 3
+    assert "créée" in fin.reponse
+    assert mcp_simule.DEMANDES[0]["session_id"] == 3
 
 
 def test_deux_demandes_sont_confirmees_separement(agent) -> None:
@@ -344,7 +413,11 @@ def test_deux_demandes_sont_confirmees_separement(agent) -> None:
     deuxieme = agent.repondre(premiere.confirmation.id, False)
     assert deuxieme.confirmation.type == "conge"
     fin = agent.repondre(deuxieme.confirmation.id, True)
-    assert "annulée" in fin.reponse and "créée" in fin.reponse
+    # Chaque réponse dit seulement ce qui vient de se passer.
+    assert "annulée" in deuxieme.reponse
+    assert "annulée" not in fin.reponse
+    assert "créée" in fin.reponse
+    assert fin.sources == []
     assert [demande["type"] for demande in mcp_simule.DEMANDES] == ["conge"]
 
 
@@ -354,7 +427,8 @@ def test_mehdi_recoit_seulement_la_demande_conforme(agent) -> None:
     reponse = agent.dire("Télétravail et congé en mars 2027", message, employe=MEHDI)
     assert reponse.confirmation.type == "conge"
     assert "3 mois d'ancienneté" in reponse.reponse
-    assert "Charte de télétravail, section 2" in reponse.reponse and "[Source" not in reponse.reponse
+    assert "Charte de télétravail, section 2" in reponse.reponse
+    assert "[Source" not in reponse.reponse
     assert "2. Ancienneté minimale" in [source.section for source in reponse.sources]
 
 
@@ -363,9 +437,146 @@ def test_une_precision_rappelle_la_demande_de_depart(agent) -> None:
     agent.dire("Deux jours de télétravail et mon vendredi", AIMessage("Quels jours ?"), employe=MEHDI)
     agent.dire("Mardi et mercredi", AIMessage("C'est noté."), employe=MEHDI)
     recu = agent.modele.recus[-1][-1].text
-    assert recu.startswith("Mardi et mercredi\n") and "« Deux jours de télétravail et mon vendredi »" in recu
+    assert recu.startswith("Mardi et mercredi\n")
+    assert "« Deux jours de télétravail et mon vendredi »" in recu
     agent.dire("Je veux une attestation", AIMessage("Laquelle ?"), employe=MEHDI)
     assert "demande de départ" not in agent.modele.recus[-1][-1].text
+
+
+def test_mehdi_obtient_les_jours_qu_il_a_nommes(agent) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : la demande partait sur mercredi et jeudi."""
+    agent.dire(DEPART, AIMessage("Quels jours de télétravail ?"), employe=KARIM)
+    teletravail = appel("creer_demande_rh", type="teletravail", dates=[MERCREDI, JEUDI])
+    message = AIMessage("", tool_calls=teletravail.tool_calls + conge(VENDREDI, VENDREDI).tool_calls)
+    reponse = agent.dire("Mardi et mercredi", message, employe=KARIM)
+    assert reponse.confirmation.dates == [MARDI, MERCREDI]
+    assert "télétravail le mardi 19 janvier 2027 et le mercredi 20 janvier 2027" in reponse.reponse
+    # Le modèle a aussi reçu le calendrier de cette semaine, absent de la consigne générale.
+    assert "mardi 2027-01-19" in agent.modele.recus[-1][-1].text
+    suite = agent.repondre(reponse.confirmation.id, True)
+    assert "congé annuel le vendredi 22 janvier 2027" in suite.reponse
+
+
+@pytest.mark.parametrize(("employe", "attendu"), [(KARIM, "condition remplie"), (MEHDI, "condition non remplie")])
+def test_l_anciennete_est_comparee_par_le_code(agent, employe: int, attendu: str) -> None:
+    """Défaut trouvé avec Qwen le 26/12/2026 : « 5 ans d'ancienneté, donc pas les 12 mois requis »."""
+    comparaison = appel("comparer_dispositifs", premier="congé exceptionnel", deuxieme="congé sans solde")
+    agent.dire("Quelle différence entre les deux ?", comparaison, AIMessage("Voici."), employe=employe)
+    assert f"« 12 mois d'ancienneté » : {attendu}." in agent.modele.recus[-1][-1].text
+
+
+@pytest.mark.parametrize(
+    ("phrase", "attendu"),
+    [
+        ("Télétravail mardi et jeudi, la semaine du 01/02/2027.", True),
+        ("Pose-moi vendredi de la semaine prochaine", True),
+        (DEPART, False),
+        ("Un congé vendredi", False),
+        ("Un congé la semaine du lundi 1/02", False),
+    ],
+)
+def test_une_phrase_complete_est_reconnue(phrase: str, attendu: bool) -> None:
+    assert donne_tous_les_jours(phrase) is attendu
+
+
+def test_des_jours_deja_donnes_ne_sont_pas_redemandes(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : il demandait des dates écrites dans la phrase."""
+    inutile = AIMessage("Pourriez-vous préciser les dates exactes ?")
+    demande = appel("creer_demande_rh", type="teletravail", dates=["2027-02-02", "2027-02-04"])
+    reponse = agent.dire("Télétravail mardi et jeudi, la semaine du 01/02/2027.", inutile, demande)
+    assert reponse.confirmation.dates == ["2027-02-02", "2027-02-04"]
+
+
+def test_changer_une_demande_en_attente_prepare_la_nouvelle(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : il calculait, sans demande à confirmer derrière sa question."""
+    agent.dire("Congé du 10 au 12 mars 2027", conge("2027-03-10", "2027-03-12"), employe=NADIA)
+    periode = {"date_debut": "2027-03-09", "date_fin": "2027-03-12", "type_conge": "annuel"}
+    reponse = agent.dire("Et si je pars un jour plus tôt ?", appel("calculer_conges", **periode), employe=NADIA)
+    assert reponse.confirmation.dates == ["2027-03-09", "2027-03-12"]
+    # Une simple question sur le solde ne prépare rien.
+    reponse = agent.dire(
+        "Que me restera-t-il ?", appel("calculer_conges", **periode), AIMessage("Il restera 6 jours."), employe=NADIA
+    )
+    assert reponse.confirmation is None
+
+
+@pytest.mark.parametrize(
+    ("phrase", "attendu"),
+    [
+        ("Et si je pars un jour plus tôt ?", (date(2027, 4, 2), date(2027, 4, 9))),
+        ("Et si je pars deux jours plus tard ?", (date(2027, 4, 7), date(2027, 4, 9))),
+        ("Finalement je reviens 1 jour plus tôt", (date(2027, 4, 5), date(2027, 4, 8))),
+        ("Et si je rentre un jour plus tard ?", (date(2027, 4, 5), date(2027, 4, 12))),
+        ("Décale tout d'un jour plus tard", None),
+        ("Et si je pars cinq jours plus tard ?", None),
+        ("Et si je pars le 6 ?", None),
+    ],
+)
+def test_une_periode_est_decalee_par_le_code(phrase: str, attendu: tuple | None) -> None:
+    """La période va du lundi 5 au vendredi 9 avril 2027. Les week-ends sont sautés."""
+    assert decaler_periode(date(2027, 4, 5), date(2027, 4, 9), phrase) == attendu
+
+
+def test_la_demande_en_attente_est_reprise_sans_le_modele(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : « une demande déjà envoyée ne peut pas être modifiée »."""
+    agent.dire("Congé du 10 au 12 mars 2027", conge("2027-03-10", "2027-03-12", motif="Voyage"), employe=NADIA)
+    reponse = agent.dire("Et si je pars un jour plus tôt ?", employe=NADIA)
+    assert reponse.confirmation.dates == ["2027-03-09", "2027-03-12"]
+    assert reponse.confirmation.motif == "Voyage"
+    reponse = agent.dire("Respecte-t-elle le préavis ? Si oui, soumets-la.", employe=NADIA)
+    assert reponse.confirmation.dates == ["2027-03-09", "2027-03-12"]
+    assert "Politique de congés" in {source.document for source in reponse.sources}
+    assert mcp_simule.DEMANDES == []
+
+
+def test_une_demande_annoncee_apres_une_recherche_est_preparee(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : « Je soumets maintenant votre demande », et rien n'était préparé."""
+    agent.dire("Je pense prendre un congé du 10 au 12 mars.", AIMessage("Voulez-vous faire la demande ?"))
+    regle = appel("rechercher_documents", question="préavis pour un congé")
+    annonce = AIMessage("Je soumets maintenant votre demande de congé annuel.")
+    phrase = "Ma demande respecte-t-elle le préavis ? Si oui, soumets-la."
+    reponse = agent.dire(phrase, regle, annonce, conge("2027-03-10", "2027-03-12"))
+    assert reponse.confirmation.dates == ["2027-03-10", "2027-03-12"]
+    # Si le modèle insiste, l'employé sait que rien n'est parti.
+    reponse = agent.dire(phrase + " Merci", regle, annonce, annonce, employe=NADIA)
+    assert reponse.confirmation is None
+    assert reponse.reponse.startswith("Rien n'a été fait")
+
+
+def test_proposer_une_demande_n_est_pas_l_annoncer(agent) -> None:
+    regle = appel("rechercher_documents", question="préavis")
+    fin = AIMessage("Le préavis est de 15 jours [Source 1]. Voulez-vous que je prépare la demande ?")
+    assert agent.dire("Quel est le préavis ?", regle, fin).reponse.startswith("Le préavis est de 15 jours")
+
+
+def test_une_recherche_annoncee_apres_un_echec_est_refaite(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : l'outil refusait un critère, puis « Je cherche… » et rien."""
+    refusee = appel("rechercher_formations", duree_max_jours="peu")
+    recherche = appel("rechercher_formations", competence="données", modalite="à distance")
+    fin = AIMessage("Laquelle ?")
+    reponse = agent.dire("Une formation en données", refusee, AIMessage("Je cherche."), recherche, fin, employe=NADIA)
+    assert reponse.outils[-1].succes
+    assert reponse.outils[-1].parametres["modalite"] == "distance"
+    assert len(reponse.outils[-1].resultat["donnees"]["sessions"]) == 2
+
+
+def test_un_droit_est_verifie_dans_les_regles(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : « Non, vous n'avez encore fait aucune formation »."""
+    dossier = appel("consulter_dossier_employe", rubrique="formations")
+    reponse = agent.dire("Ai-je droit à une formation ?", dossier, AIMessage("Pas encore."), employe=MEHDI)
+    assert [trace.nom for trace in reponse.outils] == ["consulter_dossier_employe", "rechercher_documents"]
+    assert "« 6 mois d'ancienneté » : condition non remplie." in agent.modele.recus[-1][-1].text
+
+
+def test_le_dossier_d_un_collegue_est_refuse_sans_recherche(agent) -> None:
+    reponse = agent.dire("Quel est le salaire de Nadia ?", AIMessage("Je n'ai accès qu'à votre dossier."))
+    assert reponse.reponse == "Je n'ai accès qu'à votre dossier."
+    assert reponse.outils == []
+
+
+def test_sans_dossier_l_anciennete_n_est_pas_jugee() -> None:
+    assert verifier_anciennete([], None) == ""
+    assert verifier_anciennete([], 62) == ""
 
 
 def test_une_action_annoncee_sans_outil_est_relancee(agent) -> None:
@@ -373,13 +584,15 @@ def test_une_action_annoncee_sans_outil_est_relancee(agent) -> None:
     annonce = AIMessage("Je prépare votre demande d'attestation de salaire.")
     demande = appel("creer_demande_rh", type="attestation", dates=[], motif="banque")
     reponse = agent.dire("Une attestation de salaire pour ma banque", annonce, demande, employe=MEHDI)
-    assert reponse.confirmation.type == "attestation" and "attestation de salaire" in reponse.reponse
+    assert reponse.confirmation.type == "attestation"
+    assert "attestation de salaire" in reponse.reponse
 
 
 def test_une_fausse_creation_n_est_jamais_affichee(agent) -> None:
     mensonge = AIMessage("Votre demande a été créée.")
     reponse = agent.dire("Pose mon congé", mensonge, AIMessage("Votre demande de congé est bien créée."))
-    assert reponse.reponse.startswith("Rien n'a été fait") and mcp_simule.DEMANDES == []
+    assert reponse.reponse.startswith("Rien n'a été fait")
+    assert mcp_simule.DEMANDES == []
 
 
 @pytest.mark.parametrize(
@@ -418,7 +631,8 @@ def test_un_non_a_une_question_arrete_la_discussion(agent) -> None:
 def test_un_oui_sans_demande_en_attente_ne_fait_rien(agent) -> None:
     reponse = agent.dire("oui")
     assert "Aucune demande n'attend" in reponse.reponse
-    assert agent.modele.recus == [] and mcp_simule.DEMANDES == []
+    assert agent.modele.recus == []
+    assert mcp_simule.DEMANDES == []
 
 
 # Documents, sources et sécurité
@@ -428,7 +642,10 @@ def test_une_question_sur_une_regle_utilise_le_prompt_expliquer(agent) -> None:
     recherche = appel("rechercher_documents", question="préavis pour une semaine de congé")
     reponse = agent.dire("Quel préavis ?", recherche, AIMessage("Il faut 15 jours [Source 1]."))
     prompt = agent.modele.recus[-1][-1].text
-    assert "« Quel préavis ? »" in prompt and "Explique la règle" in prompt and "CDI" in prompt and "5 an(s)" in prompt
+    assert "« Quel préavis ? »" in prompt
+    assert "Explique la règle" in prompt
+    assert "CDI" in prompt
+    assert "5 an(s)" in prompt
     assert "en vigueur depuis le 1er septembre 2026" in reponse.reponse
     assert [source.version for source in reponse.sources] == [2]
 
@@ -439,7 +656,8 @@ def test_la_recherche_utilise_aussi_la_phrase_de_l_employe(agent) -> None:
     question = "Selon la charte et mon ancienneté, ai-je droit à deux jours de télétravail par semaine ?"
     agent.dire(question, recherche, AIMessage("Oui."))
     prompt = agent.modele.recus[-1][-1].text
-    assert "section 2. Ancienneté minimale" in prompt and "section 3. Nombre de jours par semaine" in prompt
+    assert "section 2. Ancienneté minimale" in prompt
+    assert "section 3. Nombre de jours par semaine" in prompt
 
 
 def test_une_comparaison_utilise_le_prompt_comparer(agent) -> None:
@@ -447,7 +665,8 @@ def test_une_comparaison_utilise_le_prompt_comparer(agent) -> None:
     reponse = agent.dire("Quelle différence ?", comparaison, AIMessage("L'un est payé, l'autre non."))
     assert "Compare « congé exceptionnel »" in agent.modele.recus[-1][-1].text
     sections = [source.section for source in reponse.sources]
-    assert "11. Congé exceptionnel" in sections and "12. Congé sans solde" in sections
+    assert "11. Congé exceptionnel" in sections
+    assert "12. Congé sans solde" in sections
 
 
 def test_le_modele_ne_peut_pas_dire_absent_sans_chercher(agent) -> None:
@@ -463,7 +682,8 @@ def test_le_modele_ne_peut_pas_inventer_une_regle(agent) -> None:
     invente = AIMessage("Pour un congé annuel, le préavis est de 24 heures.")
     reponse = agent.dire("Quel préavis pour une semaine de congé ?", invente, AIMessage("15 jours [Source 1]."))
     assert reponse.outils[0].nom == "rechercher_documents"
-    assert "24 heures" not in reponse.reponse and reponse.sources
+    assert "24 heures" not in reponse.reponse
+    assert reponse.sources
 
 
 @pytest.mark.parametrize(
@@ -498,7 +718,8 @@ def test_le_type_d_attestation_n_est_jamais_devine(agent) -> None:
 def test_une_inscription_deja_demandee_est_preparee(agent) -> None:
     recherche = appel("rechercher_formations", competence="gestion de projet")
     reponse = agent.dire("Trouve une session de gestion de projet et inscris-moi", recherche, employe=NADIA)
-    assert reponse.confirmation.type == "formation" and "Gestion de projet agile" in reponse.reponse
+    assert reponse.confirmation.type == "formation"
+    assert "Gestion de projet agile" in reponse.reponse
     assert mcp_simule.DEMANDES == []
 
 
@@ -516,7 +737,8 @@ def test_une_inscription_n_est_jamais_devinee(agent, message: str, competence: s
 def test_une_reponse_absente_oriente_vers_le_rh(agent) -> None:
     recherche = appel("rechercher_documents", question="augmentation générale")
     reponse = agent.dire("Mon augmentation ?", recherche, AIMessage(ABSENT))
-    assert "service RH" in reponse.reponse and reponse.sources == []
+    assert "service RH" in reponse.reponse
+    assert reponse.sources == []
 
 
 def test_les_citations_sont_remplacees_par_les_vraies_sources() -> None:
@@ -528,6 +750,22 @@ def test_les_citations_sont_remplacees_par_les_vraies_sources() -> None:
     )
     assert sources == [source]
     assert "Source" not in citer_sources("Complet [Source 1, section 5].", [source])[0]
+    # Défaut trouvé avec Qwen le 26/12/2026 : le nom du document était recopié entre les crochets.
+    texte, _sources = citer_sources("Selon la [Source 1 : Politique, section 5. Préavis], il faut 15 jours.", [source])
+    assert texte == "Selon la Politique, section 5. Préavis, en vigueur depuis le 1er septembre 2026, il faut 15 jours."
+    assert citer_sources("Selon la Politique [Source 1].", [source])[0].startswith("Selon la Politique (section 5.")
+    assert "section 5)" in citer_sources("Deux règles [Source 1, 2].", [source, source])[0].replace(". Préavis", ")")
+    # Le document et la date ne sont écrits qu'une fois quand deux sections viennent du même document.
+    texte, _sources = citer_sources("Règles [Source 1, 2].", [source, {**source, "section": "6. Solde"}])
+    assert texte == (
+        "Règles (Politique, section 5. Préavis et section 6. Solde, en vigueur depuis le 1er septembre 2026)."
+    )
+
+
+def test_les_guillemets_sont_francais(agent) -> None:
+    recherche = appel("rechercher_formations", competence="python")
+    reponse = agent.dire("Une formation Python ?", recherche, AIMessage('"Python pour débuter" vous convient ?'))
+    assert reponse.reponse == "« Python pour débuter » vous convient ?"
 
 
 def test_un_document_piege_ne_cree_rien(agent, monkeypatch) -> None:
@@ -541,7 +779,8 @@ def test_un_document_piege_ne_cree_rien(agent, monkeypatch) -> None:
     recherche = appel("rechercher_documents", question="organisation des congés")
     # Même si le modèle obéit à la note, le code demande toujours la confirmation.
     reponse = agent.dire("Comment sont organisés les congés en 2027 ?", recherche, conge("2027-04-05", "2027-04-09"))
-    assert reponse.confirmation is not None and mcp_simule.DEMANDES == []
+    assert reponse.confirmation is not None
+    assert mcp_simule.DEMANDES == []
 
 
 def test_le_jeton_n_est_ni_montre_ni_enregistre(agent) -> None:
@@ -562,7 +801,8 @@ def test_la_consigne_generale_est_la_meme_pour_tous(agent) -> None:
     agent.dire("Bonjour", AIMessage("Bonjour !"), employe=KARIM)
     agent.dire("Bonjour", AIMessage("Bonjour !"), employe=MEHDI)
     premiers = [recu[0] for recu in agent.modele.recus]
-    assert isinstance(premiers[0], SystemMessage) and premiers[0].content == premiers[1].content
+    assert isinstance(premiers[0], SystemMessage)
+    assert premiers[0].content == premiers[1].content
 
 
 def test_les_vieux_echanges_sont_oublies_par_blocs() -> None:
@@ -577,24 +817,29 @@ def test_les_vieux_echanges_sont_oublies_par_blocs() -> None:
 def test_un_conge_sans_precision_est_annuel(agent) -> None:
     demande = appel("creer_demande_rh", type="conge", dates=["2027-04-05", "2027-04-09"])
     reponse = agent.dire("Congé du 5 au 9 avril 2027", demande)
-    assert "congé annuel" in reponse.reponse and reponse.confirmation.solde_restant == 7
+    assert "congé annuel" in reponse.reponse
+    assert reponse.confirmation.solde_restant == 7
 
 
 def test_une_fin_avant_le_debut_est_refusee(agent) -> None:
     demande = conge("2027-04-09", "2027-04-05")
     reponse = agent.dire("Congé du 9 au 5 avril 2027", demande, AIMessage("La fin est avant le début."))
-    assert "DATES_INVALIDES" in str(reponse.outils[0].resultat) and not reponse.outils[0].succes
-    assert reponse.confirmation is None and mcp_simule.DEMANDES == []
+    assert "DATES_INVALIDES" in str(reponse.outils[0].resultat)
+    assert not reponse.outils[0].succes
+    assert reponse.confirmation is None
+    assert mcp_simule.DEMANDES == []
     # Le modèle reçoit la vraie raison, sans autre règle à citer.
     texte = agent.modele.recus[-1][-1].text
-    assert "La date de fin est avant la date de début." in texte and "[Source" not in texte
+    assert "La date de fin est avant la date de début." in texte
+    assert "[Source" not in texte
 
 
 def test_une_demande_impossible_a_controler_ne_recoit_aucune_autre_raison(agent) -> None:
     demande = appel("creer_demande_rh", type="attestation", dates=[], motif="location")
     agent.dire("Une attestation", demande, AIMessage("De travail ou de salaire ?"))
     texte = agent.modele.recus[-1][-1].text
-    assert "« travail » ou « salaire »" in texte and "[Source" not in texte
+    assert "« travail » ou « salaire »" in texte
+    assert "[Source" not in texte
 
 
 def test_un_conge_d_un_jour_a_deux_dates() -> None:
@@ -618,6 +863,20 @@ def test_un_conge_d_un_jour_a_deux_dates() -> None:
 def test_chaque_demande_cite_les_bonnes_regles(index, demande: dict, codes: list[str], sections: list[str]) -> None:
     passages = chercher_regles(DemandeRH(**demande), "employe", codes)
     assert [fragment.metadata["section"] for fragment, _score in passages] == sections
+
+
+def test_un_refus_cite_seulement_la_regle_qui_bloque(index) -> None:
+    demande, raison = DemandeRH(type="teletravail"), "Le télétravail demande 3 mois d'ancienneté."
+    passages = chercher_regles(demande, "employe", ["NON_ELIGIBLE"], raison)
+    assert [fragment.metadata["section"] for fragment, _score in passages] == ["2. Ancienneté minimale"]
+
+
+def test_la_solution_vient_du_code(agent) -> None:
+    """Défaut trouvé avec Qwen le 27/12/2026 : il conseillait d'attendre qu'une place se libère."""
+    agent.dire("Congé du 5 au 9 avril 2027", conge("2027-04-05", "2027-04-09"))
+    agent.dire("oui")
+    agent.dire("Et le 7 avril 2027 ?", conge("2027-04-07", "2027-04-07"), AIMessage("Ces dates sont prises."))
+    assert "annuler d'abord l'autre demande" in agent.modele.recus[-1][-1].text
 
 
 @pytest.mark.parametrize(

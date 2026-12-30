@@ -1,8 +1,12 @@
-"""Rejoue les 24 cas de Saad avec notre vrai serveur MCP et notre base, puis écrit docs/tests_application.md.
+"""Rejoue les 24 cas de Saad et nos phrases nouvelles avec notre vrai serveur MCP et notre base.
+
+Le résultat est écrit dans docs/tests_application.md.
 
 Commande, depuis la racine du projet, avec Ollama lancé :
     uv run --directory ia python ../tests/jouer_cas_reels.py          (tous les cas)
     uv run --directory ia python ../tests/jouer_cas_reels.py R4 S1    (seulement ces cas)
+
+Les cas N1 à N12 sont dans tests/cas_nouveaux.py.
 
 Le modèle est celui de LLM_MODELE. Tout se passe dans un dossier temporaire : la vraie base ne change pas.
 """
@@ -20,6 +24,7 @@ RACINE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE / "tests_integration"))
 
 import jouer_cas  # noqa: E402
+from cas_nouveaux import CAS_NOUVEAUX  # noqa: E402
 
 SIMULATION = "simulation.mcp_simule"
 RAPPORT = RACINE / "docs" / "tests_application.md"
@@ -108,6 +113,8 @@ def ecrire_rapport(resultats: dict, modele: str) -> None:
 
 if __name__ == "__main__":
     jouer_cas.Services = ServicesReels
+    # Le dernier cas arrête le serveur MCP : les nouveaux passent avant.
+    jouer_cas.CAS[-1:-1] = CAS_NOUVEAUX
     jouer_cas.ecrire_rapport = ecrire_rapport
     jouer_cas.RESULTATS = RACINE / "donnees" / "resultats_application.json"
     jouer_cas.RESULTATS.parent.mkdir(exist_ok=True)

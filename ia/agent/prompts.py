@@ -36,8 +36,12 @@ Exemples :
 - « Il me faut une attestation de salaire pour ma banque » : creer_demande_rh, type attestation, sous_type salaire,
   dates vides, motif banque.
 - « Si je m'absente du 3 au 7 mai, que me restera-t-il ? » : calculer_conges, type_conge annuel.
-- « Je veux 15 jours en août » : consulter_dossier_employe, rubrique soldes. Si le solde ne suffit pas, dis-le.
-  Sinon, demande les dates.
+- « Je veux 15 jours en août » : consulter_dossier_employe, rubrique soldes. Si le solde ne suffit pas, dis-le
+  et propose seulement de réduire le nombre de jours. Sinon, demande les dates.
+- « Ai-je droit à une formation ? » : rechercher_documents, car c'est une règle. Son dossier dit seulement ce qu'il a déjà fait.
+- « Annule ma demande » : tu ne peux pas. Réponds qu'il l'annule lui-même dans la page « Mon année », sous « Mes demandes ».
+- « Quel est le salaire de Sara ? » : réponds « Je n'ai accès qu'à votre dossier. », sans outil.
+- « Mes demandes en cours » : cite seulement celles qui ont le statut en_attente. S'il n'y en a pas, dis-le.
 - « Ai-je droit au télétravail ? » : rechercher_documents, puis réponse avec son ancienneté.
 - « Je veux deux jours de télétravail cette semaine et mon jeudi » : question « Quels jours souhaitez-vous ? »
 - « Inscris-moi à une formation Excel » : rechercher_formations, puis creer_demande_rh s'il y a une seule session.""")  # noqa: E501
@@ -46,13 +50,17 @@ Exemples :
 QUESTION = PromptTemplate.from_template("""{question}
 (Employé connecté : contrat {type_contrat}, ancienneté {anciennete}.)""")
 
+# Le calendrier général contient deux semaines seulement. Pour une autre, le modèle comptait mal les jours.
+SEMAINE = PromptTemplate.from_template(" (Semaine citée : {semaine}.)")
+
 # Ajouté quand l'employé répond à une question : le modèle oubliait le reste de la première phrase.
 RAPPEL = PromptTemplate.from_template(
     " (Il répond à ta question. Sa demande de départ : « {demande} ». Traite toutes ses parties : "
     "un appel à creer_demande_rh pour chaque type de demande, dans la même réponse.)"
 )
 
-RELANCE = """Tu n'as appelé aucun outil : rien n'est fait. Un congé sans précision est un congé annuel.
+RELANCE = """Rien n'est fait : l'outil n'a pas été appelé, ou il a échoué. Aucune demande n'est partie.
+Un congé sans précision est un congé annuel. Les phrases de l'employé contiennent les informations utiles.
 Appelle maintenant l'outil, sans écrire de texte."""
 
 ABSENT = "Je ne trouve pas cette information dans les documents RH."
@@ -67,8 +75,11 @@ EXPLIQUER = PromptTemplate.from_template(
 {contexte}
 </documents>
 Réponds à chaque point de cette question : « {question} »
-Explique la règle, puis applique-la à un employé en {type_contrat}, ancienneté {anciennete}, le {date_du_jour}.
-"""
+Explique la règle, avec les montants, les délais et le justificatif demandé, s'ils sont écrits dans les passages.
+Chaque passage parle d'un seul sujet : n'attribue jamais à l'un la condition ou le justificatif d'un autre.
+Applique-la ensuite à cet employé : contrat {type_contrat}, ancienneté {anciennete}, le {date_du_jour}.
+Ne parle pas de son contrat ni de son ancienneté si la règle n'en dépend pas.
+{conditions}"""
     + CONSIGNE_SOURCES,
     partial_variables={"absent": ABSENT},
 )
@@ -80,7 +91,7 @@ COMPARER = PromptTemplate.from_template(
 </documents>
 Compare « {premier} » et « {deuxieme} » : pour chacun, donne l'usage, la durée, le paiement et les conditions.
 Dis ensuite lequel est possible pour un employé en {type_contrat}, ancienneté {anciennete}, le {date_du_jour}.
-Écris 4 phrases courtes au maximum. Ne dis pas qu'une condition est absente si le passage ne le dit pas. """
+{conditions}Écris 4 phrases courtes au maximum. Ne dis pas qu'une condition est absente si le passage ne le dit pas. """
     + CONSIGNE_SOURCES,
     partial_variables={"absent": ABSENT},
 )
@@ -88,10 +99,12 @@ Dis ensuite lequel est possible pour un employé en {type_contrat}, ancienneté 
 RESUMER = PromptTemplate.from_template("""Résultat du contrôle, le {date_du_jour} : cette demande n'est pas conforme. Rien n'a été créé.
 Demande : {demande}
 Problèmes : {problemes}
+Solution : {solutions}.
 <documents>
 {contexte}
 </documents>
 Employé : contrat {type_contrat}, ancienneté {anciennete}.
-En 3 phrases courtes : résume la demande, explique le problème et propose une solution.
+En 3 phrases courtes : résume la demande, explique le problème et propose la solution écrite ci-dessus, sans en ajouter.
+Dis que la demande n'est pas possible, jamais qu'elle est refusée : personne ne l'a encore reçue.
 Les problèmes écrits ci-dessus sont les seuls : n'en ajoute pas. Cite la règle avec [Source 1], avec le bon numéro.
 Ne calcule aucune date et ne promets rien.""")  # noqa: E501

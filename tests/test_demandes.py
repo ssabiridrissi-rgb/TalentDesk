@@ -123,8 +123,10 @@ def test_demande_refusee_ne_cree_rien(base, employe, saisie, code):
 def test_chevauchement_puis_annulation(base):
     numero = faire(base, KARIM, SEMAINE_KARIM)
     un_jour = Saisie("conge", ["2027-04-07", "2027-04-07"], "annuel")
-    with refuse("CHEVAUCHEMENT"):
+    with refuse("CHEVAUCHEMENT") as erreur:
         faire(base, KARIM, un_jour)
+    # L'employé sait quelle demande bloque ses dates.
+    assert f"congé du 05/04/2027 au 09/04/2027 (DEM-00{numero})" in erreur.value.message
     with base.ecrire() as session:
         annuler(session, trouver_employe(session, KARIM), numero, INSTALLATION)
     faire(base, KARIM, un_jour)
@@ -143,8 +145,8 @@ def test_derniere_place_prise_une_seule_fois(base):
             return erreur.code
 
     with ThreadPoolExecutor(4) as fils:
-        resultats = list(fils.map(inscrire, [KARIM, NADIA, OMAR, SALMA]))
-    assert sorted(resultats) == ["SESSION_COMPLETE"] * 3 + ["créée"]
+        resultats = sorted(fils.map(inscrire, [KARIM, NADIA, OMAR, SALMA]))
+    assert resultats == ["SESSION_COMPLETE"] * 3 + ["créée"]
 
 
 # --- Décision ---

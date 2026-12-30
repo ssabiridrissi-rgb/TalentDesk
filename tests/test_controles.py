@@ -109,7 +109,7 @@ def test_sans_solde_montre_tous_les_problemes():
 
 
 def test_chevauchement():
-    pris = situation(jours_occupes={date(2027, 4, 7)})
+    pris = situation(jours_occupes={date(2027, 4, 7): "congé le 07/04/2027 (DEM-0021)"})
     assert codes(controler_conge(pris, "annuel", jours(date(2027, 4, 5), 5), "")) == ["CHEVAUCHEMENT"]
 
 
@@ -128,7 +128,7 @@ def test_teletravail_deux_jours_par_semaine():
     mardi, mercredi, jeudi = date(2027, 3, 9), date(2027, 3, 10), date(2027, 3, 11)
     assert controler_teletravail(situation(), [mardi, mercredi], FERIES) == []
     assert codes(controler_teletravail(situation(), [mardi, mercredi, jeudi], FERIES)) == ["NON_ELIGIBLE"]
-    deja = situation(jours_teletravail={mardi, mercredi}, jours_occupes={mardi, mercredi})
+    deja = situation(jours_teletravail={mardi, mercredi}, jours_occupes=dict.fromkeys((mardi, mercredi), "télétravail"))
     assert codes(controler_teletravail(deja, [jeudi], FERIES)) == ["NON_ELIGIBLE"]
     assert controler_teletravail(deja, [date(2027, 3, 16)], FERIES) == []
 

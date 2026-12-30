@@ -63,7 +63,8 @@ def test_les_documents_sont_reserves_au_rh(client, role: str) -> None:
 def test_un_message_vide_est_refuse(client) -> None:
     reponse = client.post("/ia/messages", json={"conversation_id": "a", "message": ""}, headers=entetes("employe"))
     assert reponse.status_code == 422
-    assert reponse.json()["erreur"]["code"] == "REQUETE_INVALIDE" and "message" in reponse.json()["erreur"]["message"]
+    assert reponse.json()["erreur"]["code"] == "REQUETE_INVALIDE"
+    assert "message" in reponse.json()["erreur"]["message"]
 
 
 def test_une_confirmation_inconnue_est_refusee(client) -> None:
@@ -88,28 +89,33 @@ def test_une_erreur_imprevue_ne_montre_aucun_detail(client, monkeypatch) -> None
 
     monkeypatch.setattr(service, "envoyer_message", planter)
     reponse = client.post("/ia/messages", json={"conversation_id": "a", "message": "ok"}, headers=entetes("employe"))
-    assert reponse.status_code == 500 and "secret" not in reponse.text
+    assert reponse.status_code == 500
+    assert "secret" not in reponse.text
 
 
 def test_le_rh_importe_apres_confirmation(client) -> None:
     fichier = {"fichier": ("conges.txt", "1. Préavis\nLe préavis est de 20 jours.".encode())}
     reponse = client.post("/ia/documents", headers=entetes("rh"), data=FORMULAIRE, files=fichier)
-    assert reponse.status_code == 409 and reponse.json()["erreur"]["code"] == "DOCUMENT_EXISTANT"
+    assert reponse.status_code == 409
+    assert reponse.json()["erreur"]["code"] == "DOCUMENT_EXISTANT"
 
     accord = FORMULAIRE | {"remplacer": "true"}
     reponse = client.post("/ia/documents", headers=entetes("rh"), data=accord, files=fichier)
-    assert reponse.status_code == 200 and reponse.json()["document"]["en_vigueur"]
+    assert reponse.status_code == 200
+    assert reponse.json()["document"]["en_vigueur"]
 
     documents = client.get("/ia/documents", headers=entetes("rh")).json()["documents"]
     actifs = [d["version"] for d in documents if d["code"] == "POL-CONGES" and d["en_vigueur"]]
-    assert actifs == [3] and "chemin" not in documents[0]
+    assert actifs == [3]
+    assert "chemin" not in documents[0]
 
 
 def test_un_mauvais_fichier_est_refuse(client) -> None:
     formulaire = FORMULAIRE | {"titre": "Autre note"}
     fichier = {"fichier": ("a.exe", b"MZ")}
     reponse = client.post("/ia/documents", headers=entetes("rh"), data=formulaire, files=fichier)
-    assert reponse.status_code == 422 and reponse.json()["erreur"]["code"] == "DOCUMENT_INVALIDE"
+    assert reponse.status_code == 422
+    assert reponse.json()["erreur"]["code"] == "DOCUMENT_INVALIDE"
 
 
 def test_la_sante_donne_les_trois_etats(client, monkeypatch) -> None:
@@ -117,10 +123,12 @@ def test_la_sante_donne_les_trois_etats(client, monkeypatch) -> None:
     monkeypatch.setattr(routes, "OLLAMA_URL", "http://127.0.0.1:9")
     etat = client.get("/ia/sante").json()
     assert etat["index"]["disponible"]
-    assert etat["modele"]["disponible"] is False and etat["mcp"]["disponible"] is False
+    assert etat["modele"]["disponible"] is False
+    assert etat["mcp"]["disponible"] is False
 
 
 def test_un_secret_trop_court_empeche_le_demarrage(monkeypatch) -> None:
     monkeypatch.setattr(principal, "SECRET_JWT", "a-remplacer")
-    with pytest.raises(RuntimeError, match="32 caractères"), TestClient(principal.app):
-        pass
+    client = TestClient(principal.app)
+    with pytest.raises(RuntimeError, match="32 caractères"):
+        client.__enter__()

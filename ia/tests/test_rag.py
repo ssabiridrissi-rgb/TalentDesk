@@ -312,8 +312,9 @@ def test_une_version_future_n_empeche_pas_une_correction() -> None:
 
 
 def test_un_document_vide_est_refuse() -> None:
+    contenu = "Note d'été\nVersion : 1".encode()
     with pytest.raises(ErreurDocument, match="aucune règle"):
-        importer_document("a.txt", "Note d'été\nVersion : 1".encode(), FICHE)
+        importer_document("a.txt", contenu, FICHE)
 
 
 def test_des_imports_simultanes_sont_tous_gardes() -> None:

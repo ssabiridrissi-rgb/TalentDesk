@@ -5,6 +5,14 @@ from datetime import date, timedelta
 
 JOURS = ("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
 MOIS = tuple("janvier février mars avril mai juin juillet août septembre octobre novembre décembre".split())
+JOUR_NOMME = re.compile(rf"\b({'|'.join(JOURS)})s?\b", re.I)
+SEMAINE_CITEE = re.compile(
+    rf"semaine du (?:lundi )?(\d{{1,2}})(?:er)?(?:/(\d{{1,2}})| ({'|'.join(MOIS)}))(?:[/ ](20\d\d))?", re.I
+)
+NOMBRES = {"un": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5}
+DECALAGE = re.compile(rf"\b({'|'.join(NOMBRES)}|\d) jours? plus (tôt|tard)\b", re.I)
+PARLE_DU_DEPART = re.compile(r"\b(pars|part|partir|partais|départ|commence|commencer|début)\b", re.I)
+PARLE_DU_RETOUR = re.compile(r"\b(reviens|revient|revenir|revenais|rentre|rentrer|retour|reprends|finis|fin)\b", re.I)
 
 
 def ecrire_date(jour: date) -> str:
@@ -41,6 +49,76 @@ def choisir_annee(dates: list[str], message: str, aujourdhui: date) -> list[str]
     while max(jours) < aujourdhui - timedelta(days=7):
         jours = [ajouter_un_an(jour) for jour in jours]
     return [jour.isoformat() for jour in jours]
+
+
+def donne_tous_les_jours(phrase: str) -> bool:
+    """Dit si la phrase nomme les jours et la semaine : il n'y a alors rien à redemander."""
+    semaine = SEMAINE_CITEE.search(phrase) or re.search(r"semaine prochaine|cette semaine", phrase, re.I)
+    # « Deux jours et le vendredi » ne dit pas quels sont les deux jours.
+    nombre = re.search(r"\b(un|une|deux|trois|quatre|\d) (jour|journée)", phrase, re.I)
+    return bool(semaine and JOUR_NOMME.search(SEMAINE_CITEE.sub("", phrase)) and not nombre)
+
+
+def corriger_jours(dates: list[str], message: str, contexte: str = "") -> list[str]:
+    """Replace les dates sur les jours nommés par l'employé : le modèle décale parfois « mardi » au mercredi.
+
+    message : la dernière phrase de l'employé. contexte : sa demande de départ, quand il répond à une question.
+    Une date est juste si son jour est nommé (« mardi ») ou son numéro écrit (« le 19 »).
+    """
+    try:
+        jours = sorted({date.fromisoformat(texte) for texte in dates})
+    except ValueError:
+        return dates
+    phrase = f"{contexte} {message}".lower()
+    numeros = {int(numero) for numero in re.findall(r"\b(\d{1,2})(?:er)?\b", SEMAINE_CITEE.sub("", phrase))}
+    nommes = {JOURS.index(nom.lower()) for nom in JOUR_NOMME.findall(phrase)}
+    if all(jour.weekday() in nommes or jour.day in numeros for jour in jours):
+        return dates
+    voulus = sorted({JOURS.index(nom.lower()) for nom in JOUR_NOMME.findall(message)})
+    lundis = {jour - timedelta(days=jour.weekday()) for jour in jours}
+    # Sans correspondance simple, on garde les dates : l'employé les relit avant de confirmer.
+    if len(voulus) != len(jours) or len(lundis) != 1 or re.search(r"\b(sauf|pas)\b", message, re.I):
+        return dates
+    lundi = lundis.pop()
+    justes = {jour.isoformat(): (lundi + timedelta(days=n)).isoformat() for jour, n in zip(jours, voulus, strict=True)}
+    return [justes[texte] for texte in dates]
+
+
+def decaler_periode(debut: date, fin: date, phrase: str) -> tuple[date, date] | None:
+    """Change une période avec « si je pars un jour plus tôt » ou « si je reviens deux jours plus tard ».
+
+    Les samedis et dimanches sont sautés : partir un jour avant le lundi, c'est partir le vendredi.
+    """
+    trouve = DECALAGE.search(phrase)
+    depart, retour = PARLE_DU_DEPART.search(phrase), PARLE_DU_RETOUR.search(phrase)
+    if not trouve or bool(depart) == bool(retour):
+        return None
+    texte, sens = trouve.groups()
+    reste = NOMBRES.get(texte.lower()) or int(texte)
+    pas = timedelta(days=-1 if sens.lower() == "tôt" else 1)
+    jour = debut if depart else fin
+    while reste:
+        jour += pas
+        reste -= jour.weekday() < 5
+    debut, fin = (jour, fin) if depart else (debut, jour)
+    return (debut, fin) if debut <= fin else None
+
+
+def trouver_semaine(phrase: str, aujourdhui: date) -> date | None:
+    """Trouve le lundi de « la semaine du 18/01/2027 » ou de « la semaine du 5 avril »."""
+    trouve = SEMAINE_CITEE.search(phrase)
+    if not trouve:
+        return None
+    numero, mois, nom, annee = trouve.groups()
+    try:
+        jour = date(int(annee or aujourdhui.year), int(mois) if mois else MOIS.index(nom.lower()) + 1, int(numero))
+    except ValueError:
+        return None
+    lundi = jour - timedelta(days=jour.weekday())
+    if not annee and lundi + timedelta(days=6) < aujourdhui:
+        jour = ajouter_un_an(jour)
+        lundi = jour - timedelta(days=jour.weekday())
+    return lundi
 
 
 def ajouter_un_an(jour: date) -> date:

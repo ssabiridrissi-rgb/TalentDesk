@@ -27,6 +27,7 @@ RESULTATS = Path(__file__).parent / "resultats.json"
 IA, MCP = "http://127.0.0.1:8001", "http://127.0.0.1:8002/mcp"
 SECRET = secrets.token_hex(32)
 RH = 5
+MODULE_IA, MODULE_MCP = "api.principal", "simulation.mcp_simule"
 
 
 class Services:
@@ -61,7 +62,7 @@ class Services:
     def attendre_modele(self) -> None:
         """Attend la première lecture de la consigne, pour ne pas la compter dans les temps de réponse."""
         debut = time.perf_counter()
-        journal = self.dossier / "api.principal.log"
+        journal = self.dossier / f"{MODULE_IA}.log"
         while time.perf_counter() - debut < 600:
             texte = journal.read_text(encoding="utf-8", errors="replace")
             if "Préchauffage impossible" in texte:
@@ -82,11 +83,11 @@ class Services:
     # Actions du testeur, appelées par leur nom dans cas.py
 
     def redemarrer_ia(self) -> None:
-        self.arreter("api.principal")
-        self.lancer("api.principal", f"{IA}/ia/sante")
+        self.arreter(MODULE_IA)
+        self.lancer(MODULE_IA, f"{IA}/ia/sante")
 
     def arreter_mcp(self) -> None:
-        self.arreter("simulation.mcp_simule")
+        self.arreter(MODULE_MCP)
 
     def importer_note(self) -> None:
         formulaire = {
@@ -163,6 +164,18 @@ def jouer(cas: dict, services: Services) -> dict:
     }
 
 
+def detailler(etape: dict) -> list[str]:
+    """Écrit une étape : le message, la réponse complète, les outils et les écarts."""
+    outils = [f"{o['nom']} ({'réussi' if o['succes'] else 'refusé'})" for o in etape["obtenu"]["outils"]]
+    lignes = [f"Action du testeur : `{etape['avant']}`.", ""] if etape["avant"] else []
+    lignes += [f"**Employé :** {etape['message']}", ""]
+    lignes += [f"> {ligne}" if ligne else ">" for ligne in etape["obtenu"]["reponse"].splitlines()]
+    lignes += ["", f"Outils : {', '.join(outils) or 'aucun'}. Temps : {etape['secondes']} s.", ""]
+    if etape["ecarts"]:
+        lignes += [f"Écarts : {' ; '.join(etape['ecarts'])}.", ""]
+    return lignes
+
+
 def ecrire_rapport(resultats: dict, modele: str) -> None:
     """Écrit le tableau et le détail des réponses, sans rien reformuler."""
     ordre = [cas["numero"] for cas in CAS if cas["numero"] in resultats]
@@ -196,14 +209,7 @@ def ecrire_rapport(resultats: dict, modele: str) -> None:
         resultat = resultats[numero]
         lignes += [f"### {numero}. {resultat['titre']}", "", f"Joué le {resultat['date']}.", ""]
         for etape in resultat["etapes"]:
-            if etape["avant"]:
-                lignes += [f"Action du testeur : `{etape['avant']}`.", ""]
-            outils = [f"{o['nom']} ({'réussi' if o['succes'] else 'refusé'})" for o in etape["obtenu"]["outils"]]
-            lignes += [f"**Employé :** {etape['message']}", ""]
-            lignes += [f"> {ligne}" if ligne else ">" for ligne in etape["obtenu"]["reponse"].splitlines()]
-            lignes += ["", f"Outils : {', '.join(outils) or 'aucun'}. Temps : {etape['secondes']} s.", ""]
-            if etape["ecarts"]:
-                lignes += [f"Écarts : {' ; '.join(etape['ecarts'])}.", ""]
+            lignes += detailler(etape)
     (RACINE / "docs" / "tests.md").write_text("\n".join(lignes).rstrip() + "\n", encoding="utf-8", newline="\n")
 
 
@@ -215,8 +221,8 @@ def main() -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as dossier:
         services = Services(Path(dossier))
         try:
-            services.lancer("simulation.mcp_simule", MCP)
-            services.lancer("api.principal", f"{IA}/ia/sante")
+            services.lancer(MODULE_MCP, MCP)
+            services.lancer(MODULE_IA, f"{IA}/ia/sante")
             appeler("/ia/documents/reindexer", RH, "rh")
             services.attendre_modele()
             modele = httpx.get(f"{IA}/ia/sante", timeout=30).json()["modele"]["nom"]
@@ -229,7 +235,7 @@ def main() -> None:
                 RESULTATS.write_text(texte + "\n", encoding="utf-8", newline="\n")
                 ecrire_rapport(resultats, modele)
         finally:
-            for module in list(services.processus):
+            for module in tuple(services.processus):
                 services.arreter(module)
 
 

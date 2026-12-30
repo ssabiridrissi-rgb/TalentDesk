@@ -13,12 +13,12 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import Command
 from ollama import ResponseError
 
-from agent.calendrier import ecrire_anciennete, ecrire_date, mois_complets
+from agent.calendrier import ecrire_anciennete, ecrire_date, ecrire_semaine, mois_complets, trouver_semaine
 from agent.client_mcp import appeler_outil, decouvrir_outils
 from agent.configuration import charger_modele, lier_outils
-from agent.graphe import OUTIL_CREATION, Contexte, ecrire_systeme, lire_question
+from agent.graphe import OUTIL_CREATION, PAS_ENCORE_CONFIRMEE, Contexte, ecrire_systeme, lire_question
 from agent.outils import lister_outils_du_modele
-from agent.prompts import ABSENT, QUESTION, RAPPEL
+from agent.prompts import ABSENT, QUESTION, RAPPEL, SEMAINE
 from agent.schemas import AppelOutil, Confirmation, ReponseIA, Source
 from configuration import SECRET_JWT
 
@@ -28,7 +28,9 @@ ERREURS_MODELE = (ConnectionError, httpx.HTTPError, ResponseError, GroqError)
 JOURNAL = logging.getLogger(__name__)
 OUI = {"oui", "oui je confirme", "je confirme", "oui confirme", "confirme", "ok", "d'accord", "oui merci"}
 NON = {"non", "non merci", "annule", "non annule", "non je refuse"}
+# Le modèle recopie parfois le nom du document : « [Source 1 : Politique de congés, section 7] ».
 CITATION = re.compile(r" ?[\[(]Sources? (\d[^\[\]()]*)[\])]", re.I)
+DANS_LA_PHRASE = re.compile(r"\b(selon|dans|la|le|par|voir)$", re.I)
 
 
 class ErreurAgent(Exception):
@@ -61,13 +63,13 @@ def lire_identite(jeton: str) -> Identite:
 async def preparer_contexte(identite: Identite) -> Contexte:
     """Découvre les outils et lit le profil qui paramètre les prompts."""
     outils = await decouvrir_outils(identite.jeton)
-    profil = {"type_contrat": "inconnu", "anciennete": "inconnue"}
+    profil, mois = {"type_contrat": "inconnu", "anciennete": "inconnue"}, None
     contrat = await appeler_outil(outils, "consulter_dossier_employe", {"rubrique": "contrat"})
     if contrat["ok"] and contrat["donnees"]["elements"]:
         elements = contrat["donnees"]["elements"][0]
         mois = mois_complets(elements["date_embauche"], date.today())
         profil = {"type_contrat": elements["type_contrat"], "anciennete": ecrire_anciennete(mois)}
-    return Contexte(identite.jeton, identite.role, charger_modele(), outils, profil)
+    return Contexte(identite.jeton, identite.role, charger_modele(), outils, profil, mois)
 
 
 def configurer(identite: Identite, conversation_id: str) -> dict:
@@ -84,6 +86,29 @@ def lire_numeros(citation: str) -> list[int]:
     return numeros
 
 
+def nommer_sources(numeros: list[int], sources: list[dict], citees: list[int], phrase: str) -> list[str]:
+    """Écrit le nom et les sections de chaque document cité. Les nouveaux numéros sont ajoutés à `citees`."""
+    documents: dict[str, dict] = {}
+    for numero in numeros:
+        if not 1 <= numero <= len(sources):
+            continue
+        source = sources[numero - 1]
+        groupe = documents.setdefault(source["document"], {"sections": [], "effet": ""})
+        if numero in citees:
+            groupe["sections"].append(f"section {source['section'].split('.')[0]}")
+            continue
+        citees.append(numero)
+        effet = ecrire_date(date.fromisoformat(source["date_effet"])).split(" ", 1)[1]
+        groupe["sections"].append(f"section {source['section']}")
+        groupe["effet"] = f", en vigueur depuis le {effet}"
+    noms = []
+    for document, groupe in documents.items():
+        # « Selon la Politique de congés [Source 1] » : le nom du document est déjà dans la phrase.
+        debut = "" if document.lower() in phrase else f"{document}, "
+        noms.append(debut + " et ".join(dict.fromkeys(groupe["sections"])) + groupe["effet"])
+    return noms
+
+
 def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
     """Remplace [Source 1] par le vrai nom du document, et garde seulement les sources citées."""
     if ABSENT.rstrip(".") in texte and not CITATION.search(texte):
@@ -91,22 +116,20 @@ def citer_sources(texte: str, sources: list[dict]) -> tuple[str, list[dict]]:
     citees: list[int] = []
 
     def remplacer(trouve: re.Match) -> str:
-        noms = []
-        for numero in lire_numeros(trouve.group(1)):
-            if 1 <= numero <= len(sources):
-                source = sources[numero - 1]
-                if numero in citees:
-                    noms.append(f"{source['document']}, section {source['section'].split('.')[0]}")
-                    continue
-                citees.append(numero)
-                effet = ecrire_date(date.fromisoformat(source["date_effet"])).split(" ", 1)[1]
-                noms.append(f"{source['document']}, section {source['section']}, en vigueur depuis le {effet}")
-        return f" ({' ; '.join(noms)})" if noms else ""
+        avant = trouve.string[: trouve.start()]
+        phrase = re.split(r"[.!?\n] ?", avant)[-1].lower()
+        noms = " ; ".join(nommer_sources(lire_numeros(trouve.group(1)), sources, citees, phrase))
+        if noms and DANS_LA_PHRASE.search(avant):
+            return f" {noms}"
+        return f" ({noms})" if noms else ""
 
     texte = CITATION.sub(remplacer, texte)
     # Sans numéro dans la réponse, on montre tous les passages lus par le modèle.
     gardees = [sources[numero - 1] for numero in citees] or sources
-    return texte.strip(), gardees
+    uniques: dict[tuple, dict] = {}
+    for source in gardees:
+        uniques.setdefault((source["document"], source["section"]), source)
+    return texte.strip(), list(uniques.values())
 
 
 def ecrire_recapitulatif(demande: dict, bilan: list[str]) -> str:
@@ -120,7 +143,7 @@ def ecrire_recapitulatif(demande: dict, bilan: list[str]) -> str:
         lignes.append(f"Motif : {recapitulatif['motif']}.")
     lignes.append(f"Validation par : {recapitulatif['validateur']}.")
     if demande["regles"]:
-        lignes.append(f"Règles contrôlées [Source {', '.join(map(str, demande['regles']))}].")
+        lignes.append(f"Toutes les règles sont respectées [Source {', '.join(map(str, demande['regles']))}].")
     lignes.append("Confirmez-vous cette demande ?")
     return "\n".join(lignes)
 
@@ -134,7 +157,8 @@ async def lire_reponse(graphe, reglages: dict) -> ReponseIA:
         confirmation = Confirmation(**demande["recapitulatif"])
         texte = ecrire_recapitulatif(demande, etat["bilan"])
     else:
-        texte = etat["messages"][-1].text
+        # Le modèle mélange les guillemets droits et français.
+        texte = re.sub(r'"([^"\n]+)"', r"« \1 »", etat["messages"][-1].text)
     texte, sources = citer_sources(texte, etat["sources"])
     return ReponseIA(
         reponse=texte,
@@ -187,15 +211,20 @@ async def envoyer_message(graphe, identite: Identite, conversation_id: str, mess
     # Un nouveau message remplace la demande en attente : elle n'est pas créée.
     abandons = [
         ToolMessage(
-            f"Pas encore confirmée, rien n'a été créé : {demande['texte']}.",
+            f"{PAS_ENCORE_CONFIRMEE} : {demande['texte']}.",
             tool_call_id=demande["appel_id"],
             name=OUTIL_CREATION,
         )
         for demande in en_attente
     ]
+    depart = ""
     texte = QUESTION.format(question=message, **contexte.profil)
     if precision:
-        texte += RAPPEL.format(demande=" ".join(lire_question(precedents).split()))
+        depart = " ".join(lire_question(precedents).split())
+        texte += RAPPEL.format(demande=depart)
+    lundi = trouver_semaine(message, date.today()) or trouver_semaine(depart, date.today())
+    if lundi:
+        texte += SEMAINE.format(semaine=ecrire_semaine(lundi))
     question = HumanMessage(texte)
     entree = {"messages": [*abandons, question], "sources": [], "traces": [], "a_confirmer": [], "bilan": []}
     return await executer(graphe, entree, reglages, contexte)

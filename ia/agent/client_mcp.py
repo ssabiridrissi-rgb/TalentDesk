@@ -10,7 +10,7 @@ from configuration import MCP_URL
 
 JOURNAL = logging.getLogger(__name__)
 
-MESSAGE_INDISPONIBLE = "Le service RH est indisponible pour le moment. Réessayez dans quelques minutes."
+MESSAGE_INDISPONIBLE = "Le serveur des dossiers RH est indisponible pour le moment. Réessayez dans quelques minutes."
 INDISPONIBLE = {"ok": False, "erreur": {"code": "MCP_INDISPONIBLE", "message": MESSAGE_INDISPONIBLE}}
 
 
