@@ -8,7 +8,7 @@ import type { Groupe, PageRoute } from "../routes/types";
 const GROUPES: Groupe[] = ["Mon espace", "Équipe", "Gestion RH"];
 
 /** Cadre commun : menu, utilisateur connecté et contenu de la page. */
-export function MiseEnPage({ pages }: { pages: PageRoute[] }) {
+export function MiseEnPage({ pages }: Readonly<{ pages: PageRoute[] }>) {
   const { utilisateur, deconnecter } = useSession();
   const { pathname } = useLocation();
   const contenu = useRef<HTMLElement>(null);

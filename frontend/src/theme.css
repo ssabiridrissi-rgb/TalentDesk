@@ -167,6 +167,10 @@ button {
 }
 
 /* Attente, erreur et page vide */
+output {
+  display: block;
+}
+
 .etat {
   display: grid;
   justify-items: start;

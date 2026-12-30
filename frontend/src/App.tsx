@@ -15,7 +15,7 @@ export function App() {
   const { utilisateur, chargement, erreur } = useSession();
 
   if (chargement) return <Chargement texte="Ouverture de votre session" />;
-  if (erreur) return <MessageErreur message={erreur} surReessayer={() => window.location.reload()} />;
+  if (erreur) return <MessageErreur message={erreur} surReessayer={() => globalThis.location.reload()} />;
 
   const autorisees = utilisateur ? PAGES.filter((page) => !page.publique && page.roles.includes(utilisateur.role)) : [];
   return (

@@ -57,12 +57,16 @@ async function envoyer(methode: string, chemin: string, corps?: unknown, signal?
   const estFichier = corps instanceof FormData;
   if (corps !== undefined && !estFichier) entetes["Content-Type"] = "application/json";
 
+  let contenu: BodyInit | undefined;
+  if (estFichier) contenu = corps;
+  else if (corps !== undefined) contenu = JSON.stringify(corps);
+
   let reponse: Response;
   try {
     reponse = await transporter(chemin, {
       method: methode,
       headers: entetes,
-      body: estFichier ? corps : corps === undefined ? undefined : JSON.stringify(corps),
+      body: contenu,
       signal,
     });
   } catch (erreur) {

@@ -37,7 +37,7 @@ export function Formations() {
         {({ sessions }) =>
           sessions.length ? (
             <>
-              <p role="status">{compter(sessions.length, "session")}</p>
+              <output>{compter(sessions.length, "session")}</output>
               <ul className="grille">
                 {sessions.map((session) => (
                   <li key={session.id}>
@@ -59,7 +59,7 @@ export function Formations() {
   );
 }
 
-function CarteSession({ session }: { session: SessionFormation }) {
+function CarteSession({ session }: Readonly<{ session: SessionFormation }>) {
   const complete = session.places_restantes < 1;
   return (
     <article className="carte" data-complete={complete || undefined}>
