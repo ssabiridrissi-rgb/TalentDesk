@@ -51,7 +51,7 @@ def test_chaque_section_est_complete(document: dict) -> None:
 @pytest.mark.parametrize("regle", REGLES["regles"], ids=lambda r: r["id"])
 def test_la_source_de_chaque_regle_existe(regle: dict) -> None:
     for source in regle["source"].split(" ; "):
-        titre, numeros = re.fullmatch(r"(.+), sections? (.+)", source).groups()
+        titre, numeros = re.split(r", sections? ", source)
         document = next(d for d in EN_VIGUEUR if d["titre"] == titre)
         texte = (CORPUS / "sources" / document["source"]).read_text(encoding="utf-8")
         for numero in numeros.split(" et "):

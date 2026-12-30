@@ -10,7 +10,7 @@ const NOMS_ROLES: Record<Role, string> = {
 };
 
 /** Cadre commun : menu, utilisateur connecté et contenu de la page. */
-export function MiseEnPage({ pages }: { pages: PageRoute[] }) {
+export function MiseEnPage({ pages }: Readonly<{ pages: PageRoute[] }>) {
   const { utilisateur, deconnecter } = useSession();
 
   return (
