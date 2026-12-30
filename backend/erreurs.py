@@ -29,18 +29,18 @@ def repondre(code: str, message: str, statut: int | None = None) -> JSONResponse
     return JSONResponse({"erreur": {"code": code, "message": message}}, statut or STATUTS.get(code, 422))
 
 
-async def traiter_erreur_rh(_requete: Request, erreur: ErreurRH) -> JSONResponse:
+def traiter_erreur_rh(_requete: Request, erreur: ErreurRH) -> JSONResponse:
     """Erreur prévue : règle non respectée, droit manquant, élément introuvable."""
     return repondre(erreur.code, erreur.message)
 
 
-async def traiter_validation(_requete: Request, erreur: RequestValidationError) -> JSONResponse:
+def traiter_validation(_requete: Request, erreur: RequestValidationError) -> JSONResponse:
     """Champ absent ou incorrect. La valeur reçue n'est pas répétée : ce peut être un mot de passe."""
     champs = {[partie for partie in detail["loc"] if isinstance(partie, str)][-1] for detail in erreur.errors()}
     return repondre("REQUETE_INVALIDE", f"Champs absents ou incorrects : {', '.join(sorted(champs))}.")
 
 
-async def traiter_http(_requete: Request, erreur: HTTPException) -> JSONResponse:
+def traiter_http(_requete: Request, erreur: HTTPException) -> JSONResponse:
     """Adresse inconnue ou mauvaise méthode."""
     code = "INTROUVABLE" if erreur.status_code == 404 else "REQUETE_INVALIDE"
     return repondre(code, "Cette adresse n'existe pas dans l'API.", erreur.status_code)
