@@ -261,7 +261,7 @@ Mettre ensuite `LLM_MODELE=talentdesk-qwen3.5:9b` dans le fichier `.env`.
 | Fichier | Rôle |
 |---|---|
 | `agent/configuration.py` | Choisit Ollama ou Groq selon le `.env` |
-| `agent/calendrier.py` | Calcule les dates, l'année et l'ancienneté |
+| `agent/calendrier.py` | Calcule les dates, l'année et l'ancienneté, et replace les jours nommés par l'employé |
 | `agent/prompts.py` | La consigne et les trois prompts : expliquer, comparer, résumer |
 | `agent/schemas.py` | Formats de la demande, de la confirmation et de la réponse |
 | `agent/client_mcp.py` | Connexion au serveur MCP, en-têtes et erreurs |
@@ -384,11 +384,20 @@ E2 a besoin de S1, joué juste avant : le congé créé par S1 provoque le cheva
 | Il oubliait le congé du vendredi de Mehdi | Le code rappelle la demande de départ |
 | Il ne donnait pas le solde pour « 20 jours en avril » | Le code fait lire le solde |
 | Il redemandait le type de congé | Un congé sans précision est annuel |
+| « Mardi et mercredi » devenait mercredi et jeudi | Le code replace les jours nommés et donne le calendrier de la semaine citée |
+| Il jugeait 62 mois d'ancienneté inférieurs à 12 | Le code compare l'ancienneté et donne le résultat au modèle |
+| « À distance » était refusé par l'outil, puis « je cherche » et rien | Le code corrige le mot, et relance le modèle après un échec |
+| « Un jour plus tôt ? » donnait une question sans demande derrière | Le code change les dates et prépare la nouvelle demande |
+| Après une recherche, il disait « je soumets votre demande » sans rien préparer | Il est relancé une fois, puis l'employé est prévenu que rien n'est parti |
+| Il redemandait des jours déjà écrits | Il est relancé une fois |
+| « Ai-je droit à une formation ? » : il lisait le dossier, pas la règle | Le code ajoute la recherche dans les documents |
+
+Les sept dernières lignes viennent des essais du 26 et du 27/12/2026 sur le Mac de Mohamed, avec le vrai serveur MCP
+et douze phrases nouvelles (`tests/cas_nouveaux.py`). Chaque défaut a son test dans `ia/tests/test_agent.py`.
 
 ### 6. Limites et erreurs possibles
 
-- Le serveur MCP est encore une simulation. Il faudra rejouer les 24 cas avec celui de Mohamed après la fusion.
-- 24 cas réussis ne prouvent pas que toutes les phrases marcheront. Un modèle peut encore mal comprendre une phrase nouvelle.
+- Des cas réussis ne prouvent pas que toutes les phrases marcheront. Un modèle peut encore mal comprendre une phrase nouvelle.
 - Sur la version finale, la série complète a été jouée une seule fois.
 - Les règles du code reconnaissent des mots comme « inscris » ou « pose ». Une phrase très différente suit le chemin normal du modèle.
 - Les temps dépendent de la mémoire libre du PC.

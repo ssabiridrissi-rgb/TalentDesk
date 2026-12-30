@@ -97,7 +97,7 @@ Personne ne valide sa propre demande. Un gestionnaire RH ne change ni son salair
 
 `uv run pytest tests/api` : une vraie base SQLite et un faux service IA sur un vrai port.
 
-Le 26/12/2026, le parcours de Karim a aussi été joué avec le vrai service IA, le vrai serveur MCP et le backend : message, confirmation, décision de Salma, solde passé de 12 à 7. Seul le modèle de langage était remplacé par des réponses fixes. Les 24 cas avec Qwen restent à jouer sur un PC.
+Le 26/12/2026, le parcours de Karim a aussi été joué avec le vrai service IA, le vrai serveur MCP et le backend : message, confirmation, décision de Salma, solde passé de 12 à 7. Seul le modèle de langage était remplacé par des réponses fixes. Le 27/12/2026, le même parcours a réussi avec Qwen3.5 9B sur un Mac M1.
 
 ## Limites
 

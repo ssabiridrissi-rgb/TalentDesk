@@ -65,4 +65,4 @@ Chaque appel est noté dans `appels_mcp` dès qu'il finit : outil, réussite, du
 
 ## Tests
 
-`tests/test_mcp.py` lance le vrai serveur et l'appelle avec un client MCP. Le client de l'agent de Saad a aussi été essayé à la main sur ce serveur. Les 24 cas avec le vrai modèle restent à rejouer.
+`tests/test_mcp.py` lance le vrai serveur et l'appelle avec un client MCP. Le client de l'agent de Saad a aussi été essayé à la main sur ce serveur. Les 36 cas joués avec le vrai modèle et ce serveur sont dans [tests_application.md](tests_application.md).

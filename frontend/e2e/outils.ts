@@ -6,11 +6,11 @@ export async function connecter(page: Page, compte: string, chemin = "/") {
   await page.getByLabel("Adresse e-mail").fill(`${compte}@talentdesk.test`);
   await page.getByLabel("Mot de passe", { exact: true }).fill("TalentDesk2026");
   await page.getByRole("button", { name: "Se connecter" }).click();
-  await expect(page.getByRole("button", { name: "Se déconnecter" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Menu principal", includeHidden: true })).toBeAttached();
 }
 
 export async function changerDeCompte(page: Page, compte: string, chemin = "/") {
-  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await page.getByRole("button", { name: "Quitter" }).click();
   await connecter(page, compte, chemin);
 }
 

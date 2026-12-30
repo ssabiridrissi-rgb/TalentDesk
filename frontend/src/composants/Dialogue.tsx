@@ -44,6 +44,8 @@ type Props = {
   action: string;
   retour?: string;
   danger?: boolean;
+  /** true tant que l'action n'est pas possible. */
+  bloquee?: boolean;
   surConfirmer: () => Promise<void>;
   surFermer: () => void;
   /** Contrôle des champs. Renvoie false pour ne rien envoyer. */
@@ -52,7 +54,7 @@ type Props = {
 };
 
 /** Demande un accord avant une action importante. L'erreur éventuelle reste dans la fenêtre. */
-export function Confirmation({ titre, action, retour = "Retour", danger, surConfirmer, surFermer, avantEnvoi, children }: Readonly<Props>) {
+export function Confirmation({ titre, action, retour = "Retour", danger, bloquee, surConfirmer, surFermer, avantEnvoi, children }: Readonly<Props>) {
   const { enCours, erreur, lancer } = useAction();
 
   async function confirmer() {
@@ -65,7 +67,7 @@ export function Confirmation({ titre, action, retour = "Retour", danger, surConf
         noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          if (enCours || avantEnvoi?.(e.currentTarget) === false) return;
+          if (enCours || bloquee || avantEnvoi?.(e.currentTarget) === false) return;
           void confirmer();
         }}
       >
@@ -79,7 +81,7 @@ export function Confirmation({ titre, action, retour = "Retour", danger, surConf
           <button type="button" className="bouton bouton-secondaire" onClick={surFermer} disabled={enCours}>
             {retour}
           </button>
-          <button type="submit" className={danger ? "bouton bouton-danger" : "bouton"} disabled={enCours}>
+          <button type="submit" className={danger ? "bouton bouton-danger" : "bouton"} disabled={enCours || bloquee}>
             {enCours ? "Envoi…" : action}
           </button>
         </div>

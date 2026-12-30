@@ -1,16 +1,22 @@
-import type { ReactNode } from "react";
-
 import { avecCles } from "../outils/listes";
 
-/** Affiche les paramètres ou le résultat d'un outil, sans montrer d'accolades. */
-export function Valeurs({ valeur }: Readonly<{ valeur: unknown }>): ReactNode {
+/** Texte d'une valeur simple, ou null pour une liste ou un objet. */
+function ecrireSimple(valeur: unknown): string | null {
   if (valeur === null || valeur === undefined || valeur === "") return "–";
   if (typeof valeur === "boolean") return valeur ? "oui" : "non";
-  if (typeof valeur === "string" || typeof valeur === "number") return valeur;
-  if (typeof valeur !== "object") return "–";
+  if (typeof valeur === "string" || typeof valeur === "number") return String(valeur);
   if (Array.isArray(valeur)) {
     if (!valeur.length) return "aucun élément";
-    if (valeur.every((element) => typeof element !== "object")) return valeur.join(", ");
+    return valeur.every((element) => typeof element !== "object") ? valeur.join(", ") : null;
+  }
+  return Object.keys(valeur).length ? null : "aucun";
+}
+
+/** Affiche les paramètres ou le résultat d'un outil, sans montrer d'accolades. */
+export function Valeurs({ valeur }: Readonly<{ valeur: unknown }>) {
+  const texte = ecrireSimple(valeur);
+  if (texte !== null) return <span>{texte}</span>;
+  if (Array.isArray(valeur)) {
     return (
       <ol className="valeurs-liste">
         {avecCles(valeur, (element) => JSON.stringify(element)).map(({ cle, element }) => (
@@ -21,8 +27,7 @@ export function Valeurs({ valeur }: Readonly<{ valeur: unknown }>): ReactNode {
       </ol>
     );
   }
-  const champs = Object.entries(valeur);
-  if (!champs.length) return "aucun";
+  const champs = Object.entries(valeur as Record<string, unknown>);
   return (
     <dl className="valeurs">
       {champs.map(([nom, contenu]) => (

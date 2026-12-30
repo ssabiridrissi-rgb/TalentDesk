@@ -9,6 +9,8 @@ type Session = {
   erreur: string | null;
   /** true si la session s'est fermée seule, parce que le jeton a expiré. */
   expiree: boolean;
+  /** true après « Quitter » : la personne suivante ne reprend pas la page de la précédente. */
+  quittee: boolean;
   connecter: (email: string, motDePasse: string) => Promise<void>;
   deconnecter: () => void;
 };
@@ -21,6 +23,7 @@ export function FournisseurSession({ children }: Readonly<{ children: ReactNode 
   const [chargement, setChargement] = useState(lireJeton() !== null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [expiree, setExpiree] = useState(false);
+  const [quittee, setQuittee] = useState(false);
 
   // Au premier affichage, on retrouve l'utilisateur à partir du jeton gardé.
   useEffect(() => {
@@ -48,19 +51,21 @@ export function FournisseurSession({ children }: Readonly<{ children: ReactNode 
     garderJeton(reponse.jeton);
     setErreur(null);
     setExpiree(false);
+    setQuittee(false);
     setUtilisateur(reponse.utilisateur);
   }, []);
 
   const deconnecter = useCallback((): void => {
     garderJeton(null);
     setExpiree(false);
+    setQuittee(true);
     setUtilisateur(null);
   }, []);
 
   // Le même objet tant que rien ne change : les pages ne se redessinent pas pour rien.
   const session = useMemo(
-    () => ({ utilisateur, chargement, erreur, expiree, connecter, deconnecter }),
-    [utilisateur, chargement, erreur, expiree, connecter, deconnecter],
+    () => ({ utilisateur, chargement, erreur, expiree, quittee, connecter, deconnecter }),
+    [utilisateur, chargement, erreur, expiree, quittee, connecter, deconnecter],
   );
 
   return <ContexteSession.Provider value={session}>{children}</ContexteSession.Provider>;

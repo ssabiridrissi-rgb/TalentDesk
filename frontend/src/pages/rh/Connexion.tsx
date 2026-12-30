@@ -4,6 +4,7 @@ import { Link } from "react-router";
 import { useAction } from "../../api/requetes";
 import { useSession } from "../../api/session";
 import { ChampTexte, montrerPremiereErreur } from "../../composants/Champ";
+import { Marque } from "../../composants/Marque";
 
 /** Page de connexion. */
 export function Connexion() {
@@ -15,10 +16,11 @@ export function Connexion() {
   const [verifie, setVerifie] = useState(false);
 
   return (
-    <main className="page-publique">
+    <main className="page-publique page-connexion">
       <title>Connexion · TalentDesk</title>
-      <h1>TalentDesk</h1>
-      <p>Vos congés, formations et attestations, avec un assistant qui connaît les règles.</p>
+      <div className="page-publique-texte">
+        <Marque />
+        <h1>Chaque jour a son carreau.</h1>
       <form
         className="formulaire"
         noValidate
@@ -56,11 +58,15 @@ export function Connexion() {
             {erreur}
           </p>
         )}
-        <button type="submit" className="bouton" disabled={enCours}>
+        <button type="submit" className="bouton bouton-sombre" disabled={enCours}>
           {enCours ? "Connexion…" : "Se connecter"}
         </button>
       </form>
-      <Link to="/verifier">Vérifier une attestation</Link>
+        <p className="aide">
+          Mot de passe oublié ? Demandez-en un nouveau au service RH. Vous avez reçu une attestation ?{" "}
+          <Link to="/verifier">Vérifiez son code</Link>.
+        </p>
+      </div>
     </main>
   );
 }

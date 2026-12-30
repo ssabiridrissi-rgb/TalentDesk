@@ -1,4 +1,5 @@
-import "@fontsource-variable/source-sans-3";
+import "@fontsource-variable/instrument-sans";
+import "@fontsource/kufam/latin-700.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
@@ -6,8 +7,9 @@ import { BrowserRouter } from "react-router";
 import { App } from "./App";
 import { FournisseurSession } from "./api/session";
 import { FournisseurAnnonces } from "./composants/Annonces";
-import "./theme.css";
-import "./structure.css";
+import "./style/base.css";
+import "./style/carreaux.css";
+import "./style/pages.css";
 
 createRoot(document.getElementById("racine")!).render(
   <StrictMode>
