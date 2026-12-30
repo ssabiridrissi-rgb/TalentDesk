@@ -1,6 +1,7 @@
 import regles from "../../../corpus/regles.json";
 import type { Anomalie, Etude, Saisie } from "../api/types";
 import { aujourdhui, listerPeriode, versDate } from "../outils/dates";
+import { trierDates } from "../outils/listes";
 import { type Base, type Employe, estTravaille, type LigneDemande } from "./donnees";
 
 /** Version courte de regles_rh/, pour les fausses réponses. Les vrais contrôles restent ceux du backend. */
@@ -58,77 +59,127 @@ function lundi(jour: string): string {
   return date.toDateString();
 }
 
+type Controle = {
+  base: Base;
+  employe: Employe;
+  saisie: Saisie;
+  /** Demandes en attente ou validées de l'employé, et les jours qu'elles prennent. */
+  actives: LigneDemande[];
+  occupes: Set<string>;
+  anciennete: number;
+  disponible: number;
+  signaler: (code: string, message: string) => void;
+};
+
+function controlerSansSolde({ employe, saisie, anciennete, signaler }: Controle, nombre: number): void {
+  if (employe.type_contrat === "CDD") signaler("NON_ELIGIBLE", "Un employé en CDD ne peut pas demander de congé sans solde.");
+  if (anciennete < REGLES.conge_sans_solde_anciennete)
+    signaler("NON_ELIGIBLE", `Il faut ${REGLES.conge_sans_solde_anciennete} mois d'ancienneté.`);
+  if (nombre > REGLES.conge_sans_solde_max) signaler("NON_ELIGIBLE", `Un congé sans solde dure ${REGLES.conge_sans_solde_max} jours au maximum.`);
+  if (!saisie.motif?.trim()) signaler("MOTIF_REQUIS", "Un congé sans solde demande un motif.");
+}
+
+function lirePeriode(dates: string[]): string[] {
+  const [debut, fin] = [dates[0], dates.at(-1)];
+  if (!debut || !fin) throw new ErreurSimulee("DATES_INVALIDES", "Un congé demande un type, une date de début et une date de fin.");
+  if (fin < debut) throw new ErreurSimulee("DATES_INVALIDES", "La date de fin est avant la date de début.");
+  if (nombreDeJours(debut, fin) > 366) throw new ErreurSimulee("DATES_INVALIDES", "La période dépasse un an. Vérifiez les dates.");
+  const jours = listerPeriode(debut, fin).filter(estTravaille);
+  if (!jours.length) throw new ErreurSimulee("DATES_INVALIDES", "Cette période ne contient aucun jour travaillé.");
+  return jours;
+}
+
+function etudierConge(controle: Controle): string[] {
+  const { saisie, occupes, disponible, signaler } = controle;
+  const jours = lirePeriode(saisie.dates);
+  const nombre = jours.length;
+  if (saisie.dates[0] < aujourdhui()) signaler("DATES_INVALIDES", "La date de début est déjà passée.");
+  if (saisie.sous_type !== "exceptionnel") {
+    const preavis = nombre >= REGLES.seuil_preavis_long ? REGLES.preavis_conge_long : REGLES.preavis_conge_court;
+    const delai = nombreDeJours(aujourdhui(), jours[0]);
+    if (delai >= 0 && delai < preavis)
+      signaler("PREAVIS_NON_RESPECTE", `Il faut ${preavis} jours de préavis. Le congé commence dans ${delai} jours.`);
+  }
+  if (jours.some((j) => occupes.has(j))) signaler("CHEVAUCHEMENT", "Une autre demande existe déjà sur au moins un de ces jours.");
+  if (saisie.sous_type === "annuel" && disponible < nombre)
+    signaler("SOLDE_INSUFFISANT", `La demande compte ${nombre} jours, mais il reste ${disponible} jours disponibles.`);
+  if (saisie.sous_type === "exceptionnel" && nombre > REGLES.conge_exceptionnel_max)
+    signaler("NON_ELIGIBLE", `Un congé exceptionnel dure ${REGLES.conge_exceptionnel_max} jours au maximum.`);
+  if (saisie.sous_type === "sans_solde") controlerSansSolde(controle, nombre);
+  return jours;
+}
+
+function etudierTeletravail({ saisie, actives, occupes, anciennete, signaler }: Controle): string[] {
+  const jours = trierDates(new Set(saisie.dates));
+  if (!jours.length) throw new ErreurSimulee("DATES_INVALIDES", "Le télétravail demande au moins un jour.");
+  if (jours[0] < aujourdhui()) signaler("DATES_INVALIDES", "La date de début est déjà passée.");
+  if (anciennete < REGLES.teletravail_anciennete)
+    signaler("NON_ELIGIBLE", `Le télétravail demande ${REGLES.teletravail_anciennete} mois d'ancienneté. Ancienneté : ${anciennete} mois.`);
+  if (!jours.every(estTravaille)) signaler("DATES_INVALIDES", "Pas de télétravail le week-end ou un jour férié.");
+  if (jours.some((j) => occupes.has(j))) signaler("CHEVAUCHEMENT", "Une autre demande existe déjà sur un de ces jours.");
+  const tous = [...new Set([...jours, ...actives.filter((d) => d.type === "teletravail").flatMap((d) => d.jours)])];
+  if (jours.some((j) => tous.filter((autre) => lundi(autre) === lundi(j)).length > REGLES.teletravail_max_semaine))
+    signaler("NON_ELIGIBLE", `Le télétravail est limité à ${REGLES.teletravail_max_semaine} jours par semaine.`);
+  return jours;
+}
+
+function etudierFormation({ base, saisie, actives, occupes, anciennete, signaler }: Controle): string[] {
+  const session = base.sessions.find((s) => s.id === saisie.session_id);
+  if (!session) throw new ErreurSimulee("INTROUVABLE", "Cette session de formation n'existe pas.");
+  const jours = listerPeriode(session.date_debut, session.date_fin).filter(estTravaille);
+  const annee = session.date_debut.slice(0, 4);
+  if (session.date_debut <= aujourdhui()) signaler("DATES_INVALIDES", `La session « ${session.titre} » a déjà commencé.`);
+  if (anciennete < REGLES.formation_anciennete)
+    signaler("NON_ELIGIBLE", `Une formation demande ${REGLES.formation_anciennete} mois d'ancienneté. Ancienneté : ${anciennete} mois.`);
+  if (actives.some((d) => d.session_id === session.id)) signaler("NON_ELIGIBLE", "Cette session est déjà demandée.");
+  if (actives.filter((d) => d.type === "formation" && d.debut?.startsWith(annee)).length >= REGLES.formation_max_an)
+    signaler("NON_ELIGIBLE", `La limite est de ${REGLES.formation_max_an} formations par an.`);
+  if (placesRestantes(base, session.id) < 1) signaler("SESSION_COMPLETE", `La session « ${session.titre} » est complète.`);
+  if (jours.some((j) => occupes.has(j))) signaler("CHEVAUCHEMENT", "Une autre demande existe déjà sur ces jours.");
+  return jours;
+}
+
+/** Une attestation n'a pas de jours, seulement un motif. */
+function etudierAttestation({ saisie, signaler }: Controle): string[] {
+  if (!saisie.motif?.trim()) signaler("MOTIF_REQUIS", "Une attestation demande un motif.");
+  return [];
+}
+
+const ETUDES: Record<Saisie["type"], (controle: Controle) => string[]> = {
+  conge: etudierConge,
+  teletravail: etudierTeletravail,
+  formation: etudierFormation,
+  attestation: etudierAttestation,
+};
+
 /** Contrôle une saisie sans rien créer. */
 export function etudier(base: Base, employe: Employe, saisie: Saisie): Etude & { jours: string[] } {
   const actives = base.demandes.filter((d) => d.employe_id === employe.id && estActive(d));
-  const occupes = new Set(actives.flatMap((d) => d.jours));
-  const anciennete = moisComplets(employe.date_embauche);
-  const jour = aujourdhui();
   const anomalies: Anomalie[] = [];
-  const signaler = (code: string, message: string) => anomalies.push({ code, message });
   const disponible = employe.solde - joursEnAttente(base, employe);
-  let solde_restant = disponible;
-  let jours: string[] = [];
+  const jours = ETUDES[saisie.type]({
+    base,
+    employe,
+    saisie,
+    actives,
+    occupes: new Set(actives.flatMap((d) => d.jours)),
+    anciennete: moisComplets(employe.date_embauche),
+    disponible,
+    signaler: (code, message) => anomalies.push({ code, message }),
+  });
+  return {
+    jours,
+    nombre_jours: jours.length,
+    solde_restant: estAnnuel(saisie) ? disponible - jours.length : disponible,
+    validateur: nommerValidateur(base, employe, saisie.type),
+    anomalies,
+  };
+}
 
-  if (saisie.type === "conge") {
-    const [debut, fin] = [saisie.dates[0], saisie.dates[saisie.dates.length - 1]];
-    if (!debut || !fin) throw new ErreurSimulee("DATES_INVALIDES", "Un congé demande un type, une date de début et une date de fin.");
-    if (fin < debut) throw new ErreurSimulee("DATES_INVALIDES", "La date de fin est avant la date de début.");
-    if (nombreDeJours(debut, fin) > 366) throw new ErreurSimulee("DATES_INVALIDES", "La période dépasse un an. Vérifiez les dates.");
-    jours = listerPeriode(debut, fin).filter(estTravaille);
-    if (!jours.length) throw new ErreurSimulee("DATES_INVALIDES", "Cette période ne contient aucun jour travaillé.");
-    if (debut < jour) signaler("DATES_INVALIDES", "La date de début est déjà passée.");
-    if (saisie.sous_type !== "exceptionnel") {
-      const preavis = jours.length >= REGLES.seuil_preavis_long ? REGLES.preavis_conge_long : REGLES.preavis_conge_court;
-      const delai = nombreDeJours(jour, jours[0]);
-      if (delai >= 0 && delai < preavis)
-        signaler("PREAVIS_NON_RESPECTE", `Il faut ${preavis} jours de préavis. Le congé commence dans ${delai} jours.`);
-    }
-    if (jours.some((j) => occupes.has(j))) signaler("CHEVAUCHEMENT", "Une autre demande existe déjà sur au moins un de ces jours.");
-    if (saisie.sous_type === "annuel") {
-      if (disponible < jours.length)
-        signaler("SOLDE_INSUFFISANT", `La demande compte ${jours.length} jours, mais il reste ${disponible} jours disponibles.`);
-      solde_restant -= jours.length;
-    }
-    if (saisie.sous_type === "exceptionnel" && jours.length > REGLES.conge_exceptionnel_max)
-      signaler("NON_ELIGIBLE", `Un congé exceptionnel dure ${REGLES.conge_exceptionnel_max} jours au maximum.`);
-    if (saisie.sous_type === "sans_solde") {
-      if (employe.type_contrat === "CDD") signaler("NON_ELIGIBLE", "Un employé en CDD ne peut pas demander de congé sans solde.");
-      if (anciennete < REGLES.conge_sans_solde_anciennete)
-        signaler("NON_ELIGIBLE", `Il faut ${REGLES.conge_sans_solde_anciennete} mois d'ancienneté.`);
-      if (jours.length > REGLES.conge_sans_solde_max)
-        signaler("NON_ELIGIBLE", `Un congé sans solde dure ${REGLES.conge_sans_solde_max} jours au maximum.`);
-      if (!saisie.motif?.trim()) signaler("MOTIF_REQUIS", "Un congé sans solde demande un motif.");
-    }
-  } else if (saisie.type === "teletravail") {
-    jours = [...new Set(saisie.dates)].sort();
-    if (!jours.length) throw new ErreurSimulee("DATES_INVALIDES", "Le télétravail demande au moins un jour.");
-    if (jours[0] < jour) signaler("DATES_INVALIDES", "La date de début est déjà passée.");
-    if (anciennete < REGLES.teletravail_anciennete)
-      signaler("NON_ELIGIBLE", `Le télétravail demande ${REGLES.teletravail_anciennete} mois d'ancienneté. Ancienneté : ${anciennete} mois.`);
-    if (!jours.every(estTravaille)) signaler("DATES_INVALIDES", "Pas de télétravail le week-end ou un jour férié.");
-    if (jours.some((j) => occupes.has(j))) signaler("CHEVAUCHEMENT", "Une autre demande existe déjà sur un de ces jours.");
-    const tous = [...new Set([...jours, ...actives.filter((d) => d.type === "teletravail").flatMap((d) => d.jours)])];
-    if (jours.some((j) => tous.filter((autre) => lundi(autre) === lundi(j)).length > REGLES.teletravail_max_semaine))
-      signaler("NON_ELIGIBLE", `Le télétravail est limité à ${REGLES.teletravail_max_semaine} jours par semaine.`);
-  } else if (saisie.type === "formation") {
-    const session = base.sessions.find((s) => s.id === saisie.session_id);
-    if (!session) throw new ErreurSimulee("INTROUVABLE", "Cette session de formation n'existe pas.");
-    jours = listerPeriode(session.date_debut, session.date_fin).filter(estTravaille);
-    const annee = session.date_debut.slice(0, 4);
-    if (session.date_debut <= jour) signaler("DATES_INVALIDES", `La session « ${session.titre} » a déjà commencé.`);
-    if (anciennete < REGLES.formation_anciennete)
-      signaler("NON_ELIGIBLE", `Une formation demande ${REGLES.formation_anciennete} mois d'ancienneté. Ancienneté : ${anciennete} mois.`);
-    if (actives.some((d) => d.session_id === session.id)) signaler("NON_ELIGIBLE", "Cette session est déjà demandée.");
-    if (actives.filter((d) => d.type === "formation" && d.debut?.startsWith(annee)).length >= REGLES.formation_max_an)
-      signaler("NON_ELIGIBLE", `La limite est de ${REGLES.formation_max_an} formations par an.`);
-    if (placesRestantes(base, session.id) < 1) signaler("SESSION_COMPLETE", `La session « ${session.titre} » est complète.`);
-    if (jours.some((j) => occupes.has(j))) signaler("CHEVAUCHEMENT", "Une autre demande existe déjà sur ces jours.");
-  } else if (!saisie.motif?.trim()) {
-    signaler("MOTIF_REQUIS", "Une attestation demande un motif.");
-  }
-
-  return { jours, nombre_jours: jours.length, solde_restant, validateur: nommerValidateur(base, employe, saisie.type), anomalies };
+/** La même étude au format de l'API, sans la liste des jours. */
+export function verifier(base: Base, employe: Employe, saisie: Saisie): Etude {
+  const { nombre_jours, solde_restant, validateur, anomalies } = etudier(base, employe, saisie);
+  return { nombre_jours, solde_restant, validateur, anomalies };
 }
 
 /** Crée une demande conforme. */
@@ -136,15 +187,16 @@ export function creer(base: Base, employe: Employe, saisie: Saisie, origine: str
   const etude = etudier(base, employe, saisie);
   if (etude.anomalies.length) throw new ErreurSimulee(etude.anomalies[0].code, etude.anomalies[0].message);
   const session = base.sessions.find((s) => s.id === saisie.session_id);
+  const motif = saisie.motif?.trim() ?? "";
   const demande: LigneDemande = {
     id: base.demandes.length + 1,
     employe_id: employe.id,
     type: saisie.type,
     sous_type: saisie.sous_type ?? null,
     debut: session?.date_debut ?? saisie.dates[0] ?? null,
-    fin: session?.date_fin ?? saisie.dates[saisie.dates.length - 1] ?? null,
+    fin: session?.date_fin ?? saisie.dates.at(-1) ?? null,
     jours: etude.jours,
-    motif: saisie.motif?.trim() || null,
+    motif: motif === "" ? null : motif,
     statut: "en_attente",
     origine,
     creee_le: maintenant(),

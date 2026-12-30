@@ -84,7 +84,9 @@ def test_scenario_mehdi(base):
 
 def test_meme_confirmation_ne_cree_pas_deux_demandes(base):
     avant = compter(base)
-    assert faire(base, KARIM, SEMAINE_KARIM, "abc") == faire(base, KARIM, SEMAINE_KARIM, "abc")
+    premiere = faire(base, KARIM, SEMAINE_KARIM, "abc")
+    seconde = faire(base, KARIM, SEMAINE_KARIM, "abc")
+    assert seconde == premiere
     assert compter(base) == avant + 1
 
 

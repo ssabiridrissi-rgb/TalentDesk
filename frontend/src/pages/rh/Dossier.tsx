@@ -27,7 +27,7 @@ export function Dossier() {
 }
 
 /** Solde, jours déjà demandés et jours encore disponibles. */
-export function Soldes({ soldes }: { soldes: Solde[] }) {
+export function Soldes({ soldes }: Readonly<{ soldes: Solde[] }>) {
   return (
     <ul className="chiffres">
       {soldes.map((solde) => (
@@ -44,7 +44,7 @@ export function Soldes({ soldes }: { soldes: Solde[] }) {
   );
 }
 
-export function FicheContrat({ nom, email, contrat }: { nom: string; email: string; contrat: Contrat }) {
+export function FicheContrat({ nom, email, contrat }: Readonly<{ nom: string; email: string; contrat: Contrat }>) {
   const lignes: [string, string | null][] = [
     ["Nom", nom],
     ["Adresse e-mail", email],

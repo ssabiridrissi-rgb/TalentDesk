@@ -50,7 +50,7 @@ ANNONCE_UNE_ACTION = re.compile(
 DEMANDE_UNE_INSCRIPTION = re.compile(r"inscris|inscrire|mon inscription", re.I)
 DEMANDE_UN_CONGE = re.compile(r"\bje (veux|voudrais|souhaite|demande) (un|mon|des|prendre|poser)\b|\bpose", re.I)
 PARLE_DE_SON_SOLDE = re.compile(r"\bmon solde|\bme (reste|restera)", re.I)
-DONNE_UN_CHIFFRE = re.compile(r"\d+ ?(%|(heure|jour|semaine|mois|an|année|dirham)s?\b)", re.I)
+DONNE_UN_CHIFFRE = re.compile(r"\d ?(%|(heure|jour|semaine|mois|an|année|dirham)s?\b)", re.I)
 
 
 @dataclass

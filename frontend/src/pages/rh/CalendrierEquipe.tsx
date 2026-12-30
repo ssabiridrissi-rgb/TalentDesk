@@ -12,7 +12,7 @@ import { STATUTS, TYPES_DEMANDE } from "../../outils/libelles";
 export function CalendrierEquipe() {
   const [mois, setMois] = useState(aujourdhui().slice(0, 7));
   const jours = joursDuMois(mois);
-  const lecture = useLecture<Donnees>(`/api/equipe/calendrier?date_debut=${jours[0]}&date_fin=${jours[jours.length - 1]}`);
+  const lecture = useLecture<Donnees>(`/api/equipe/calendrier?date_debut=${jours[0]}&date_fin=${jours.at(-1)}`);
   return (
     <Page titre="Calendrier d'équipe">
       <ChoixMois mois={mois} surChoix={setMois} />
@@ -22,7 +22,7 @@ export function CalendrierEquipe() {
           if (!employes.length) return <EtatVide titre="Aucune personne dans cette équipe" />;
           const nomsFeries = new Map(feries.map((ferie) => [ferie.date, ferie.nom]));
           return (
-            <div className="defilement" role="region" aria-label="Absences de l'équipe" tabIndex={0}>
+            <section className="defilement" aria-label="Absences de l'équipe">
               <table className="grille-equipe">
                 <caption className="masque">Absences en {ecrireMois(mois)}</caption>
                 <thead>
@@ -72,7 +72,7 @@ export function CalendrierEquipe() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </section>
           );
         }}
       </Resultat>

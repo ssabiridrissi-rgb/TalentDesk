@@ -5,7 +5,7 @@ import { STATUTS, TYPES_DEMANDE } from "../outils/libelles";
 export type Marque = { nature: TypeDemande; statut: Statut };
 
 /** Boutons « mois précédent » et « mois suivant ». */
-export function ChoixMois({ mois, surChoix }: { mois: string; surChoix: (mois: string) => void }) {
+export function ChoixMois({ mois, surChoix }: Readonly<{ mois: string; surChoix: (mois: string) => void }>) {
   return (
     <div className="choix-mois">
       <button type="button" className="bouton bouton-secondaire" onClick={() => surChoix(decalerMois(mois, -1))} aria-label="Mois précédent">
@@ -30,15 +30,17 @@ type Props = {
   surChoix?: (jour: string) => void;
 };
 
+const JOURS_SEMAINE = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+
 /**
  * Un mois, un carreau par jour. Le style lit seulement les attributs data- :
  * data-nature, data-statut, data-ferie, data-weekend, data-choisi, data-aujourdhui.
  */
-export function GrilleMois({ mois, feries = [], marques, choisis, surChoix }: Props) {
+export function GrilleMois({ mois, feries = [], marques, choisis, surChoix }: Readonly<Props>) {
   const nomsFeries = new Map(feries.map((ferie) => [ferie.date, ferie.nom]));
   const jours = joursDuMois(mois);
   const vides = (versDate(jours[0]).getDay() + 6) % 7;
-  const cases = [...Array<null>(vides).fill(null), ...jours];
+  const cases = [...new Array<null>(vides).fill(null), ...jours];
   const semaines = Array.from({ length: Math.ceil(cases.length / 7) }, (_, n) => cases.slice(n * 7, n * 7 + 7));
 
   return (
@@ -46,7 +48,7 @@ export function GrilleMois({ mois, feries = [], marques, choisis, surChoix }: Pr
       <caption className="masque">{ecrireMois(mois)}</caption>
       <thead>
         <tr>
-          {["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"].map((nom) => (
+          {JOURS_SEMAINE.map((nom) => (
             <th key={nom} scope="col">
               <abbr title={nom}>{nom.slice(0, 3)}</abbr>
             </th>
@@ -54,11 +56,11 @@ export function GrilleMois({ mois, feries = [], marques, choisis, surChoix }: Pr
         </tr>
       </thead>
       <tbody>
-        {semaines.map((semaine, n) => (
-          <tr key={n}>
-            {Array.from({ length: 7 }, (_, i) => {
+        {semaines.map((semaine) => (
+          <tr key={semaine.find(Boolean)}>
+            {JOURS_SEMAINE.map((nom, i) => {
               const jour = semaine[i];
-              if (!jour) return <td key={i} />;
+              if (!jour) return <td key={nom} />;
               const marque = marques?.get(jour);
               const ferie = nomsFeries.get(jour);
               const choisi = choisis?.has(jour) ?? false;
@@ -66,7 +68,7 @@ export function GrilleMois({ mois, feries = [], marques, choisis, surChoix }: Pr
               const possible = surChoix && !ferie && !estWeekend(jour) && jour >= aujourdhui();
               return (
                 <td
-                  key={i}
+                  key={nom}
                   title={details.join(" · ") || undefined}
                   data-nature={marque?.nature}
                   data-statut={marque?.statut}

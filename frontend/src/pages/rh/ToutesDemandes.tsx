@@ -4,10 +4,26 @@ import type { DemandeEquipe } from "../../api/types";
 import { BadgeStatut } from "../../composants/Demandes";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { Page } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { Tableau, type Colonne } from "../../composants/Tableau";
 import { ecrireCourt } from "../../outils/dates";
 import { compter, ecrireDates, nommerDemande } from "../../outils/libelles";
 import { useFiltresDemandes } from "./Demandes";
+
+function nommerValidateur({ decision, validateur }: DemandeEquipe): string {
+  if (!decision) return validateur;
+  return decision.commentaire ? `${decision.validateur} : « ${decision.commentaire} »` : decision.validateur;
+}
+
+const COLONNES: Colonne<DemandeEquipe>[] = [
+  { titre: "Numéro", valeur: (d) => d.numero },
+  { titre: "Employé", valeur: (d) => `${d.employe.nom} (${d.employe.service})` },
+  { titre: "Demande", valeur: nommerDemande },
+  { titre: "Dates", valeur: (d) => ecrireDates(d.type, d.dates) },
+  { titre: "Jours", valeur: (d) => d.nombre_jours || "–", nombre: true },
+  { titre: "Créée le", valeur: (d) => ecrireCourt(d.creee_le) },
+  { titre: "Statut", valeur: (d) => <BadgeStatut statut={d.statut} /> },
+  { titre: "Validateur", valeur: nommerValidateur },
+];
 
 /** Suivi RH de toutes les demandes, avec la décision et son auteur. */
 export function ToutesDemandes() {
@@ -20,25 +36,12 @@ export function ToutesDemandes() {
         {({ demandes }) =>
           demandes.length ? (
             <>
-              <p role="status">{compter(demandes.length, "demande")}</p>
+              <output>{compter(demandes.length, "demande")}</output>
               <Tableau
                 legende="Toutes les demandes"
                 lignes={demandes}
                 cle={(d) => d.id}
-                colonnes={[
-                  { titre: "Numéro", valeur: (d) => d.numero },
-                  { titre: "Employé", valeur: (d) => `${d.employe.nom} (${d.employe.service})` },
-                  { titre: "Demande", valeur: nommerDemande },
-                  { titre: "Dates", valeur: (d) => ecrireDates(d.type, d.dates) },
-                  { titre: "Jours", valeur: (d) => d.nombre_jours || "–", nombre: true },
-                  { titre: "Créée le", valeur: (d) => ecrireCourt(d.creee_le) },
-                  { titre: "Statut", valeur: (d) => <BadgeStatut statut={d.statut} /> },
-                  {
-                    titre: "Validateur",
-                    valeur: (d) =>
-                      d.decision ? `${d.decision.validateur}${d.decision.commentaire ? ` : « ${d.decision.commentaire} »` : ""}` : d.validateur,
-                  },
-                ]}
+                colonnes={COLONNES}
               />
             </>
           ) : (

@@ -2,6 +2,8 @@
 
 from datetime import datetime
 
+import pytest
+
 from base.modeles import AppelMCP, Conversation, JournalAgent, Message
 from tests.api.conftest import verifier_erreur
 from tests.conftest import KARIM, NADIA
@@ -191,7 +193,7 @@ def test_les_statistiques(karim, hind, ia, base):
             session.add(JournalAgent(outil=outil, resultat=resultat, cree_le=datetime.now(), **commun))
     chiffres = hind.get("/api/journal/statistiques").json()
     assert (chiffres["reponses"], chiffres["duree_mediane_ms"], chiffres["appels"]) == (1, 3000, 3)
-    assert round(chiffres["taux_succes"], 2) == 0.33
+    assert chiffres["taux_succes"] == pytest.approx(1 / 3, abs=0.01)
     assert {"outil": "creer_demande_rh", "appels": 1, "echecs": 1} in chiffres["par_outil"]
     assert chiffres["par_erreur"] == [{"code": "SOLDE_INSUFFISANT", "nombre": 2}]
 

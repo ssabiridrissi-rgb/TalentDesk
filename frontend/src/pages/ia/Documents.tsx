@@ -8,11 +8,42 @@ import { ChampListe, ChampTexte } from "../../composants/Champ";
 import { Confirmation, Dialogue } from "../../composants/Dialogue";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { Page } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { Tableau, type Colonne } from "../../composants/Tableau";
 import { aujourdhui, ecrireCourt, ecrireMoment } from "../../outils/dates";
 import { CATEGORIES_PERSONNEL, compter, TYPES_DOCUMENT } from "../../outils/libelles";
 
 type Index = { documents: number; fragments: number };
+
+function nommerEtat(d: DocumentRH): string {
+  if (d.en_vigueur) return "En vigueur";
+  return d.date_effet > aujourdhui() ? "À venir" : "Remplacé";
+}
+
+const choisirColonnes = (remplacer: (d: DocumentRH) => void): Colonne<DocumentRH>[] => [
+  { titre: "Titre", valeur: (d) => d.titre },
+  { titre: "Type", valeur: (d) => TYPES_DOCUMENT[d.type_document] ?? d.type_document },
+  { titre: "Public", valeur: (d) => d.categorie_personnel },
+  { titre: "Version", valeur: (d) => d.version, nombre: true },
+  { titre: "Date d'effet", valeur: (d) => ecrireCourt(d.date_effet) },
+  {
+    titre: "État",
+    valeur: (d) => (
+      <span className="badge" data-vigueur={d.en_vigueur}>
+        {nommerEtat(d)}
+      </span>
+    ),
+  },
+  { titre: "Import", valeur: (d) => (d.importe_le ? `${d.importe_par ?? ""}, ${ecrireMoment(d.importe_le)}` : "Corpus d'origine") },
+  {
+    titre: "Action",
+    valeur: (d) =>
+      d.en_vigueur && (
+        <button type="button" className="lien" aria-label={`Nouvelle version de ${d.titre}`} onClick={() => remplacer(d)}>
+          Nouvelle version
+        </button>
+      ),
+  },
+];
 
 /** Documents lus par l'assistant : import, versions et mise à jour de l'index. */
 export function Documents() {
@@ -57,31 +88,7 @@ export function Documents() {
               legende="Documents RH"
               lignes={documents}
               cle={(d) => `${d.code}-${d.version}`}
-              colonnes={[
-                { titre: "Titre", valeur: (d) => d.titre },
-                { titre: "Type", valeur: (d) => TYPES_DOCUMENT[d.type_document] ?? d.type_document },
-                { titre: "Public", valeur: (d) => d.categorie_personnel },
-                { titre: "Version", valeur: (d) => d.version, nombre: true },
-                { titre: "Date d'effet", valeur: (d) => ecrireCourt(d.date_effet) },
-                {
-                  titre: "État",
-                  valeur: (d) => (
-                    <span className="badge" data-vigueur={d.en_vigueur}>
-                      {d.en_vigueur ? "En vigueur" : d.date_effet > aujourdhui() ? "À venir" : "Remplacé"}
-                    </span>
-                  ),
-                },
-                { titre: "Import", valeur: (d) => (d.importe_le ? `${d.importe_par ?? ""}, ${ecrireMoment(d.importe_le)}` : "Corpus d'origine") },
-                {
-                  titre: "Action",
-                  valeur: (d) =>
-                    d.en_vigueur && (
-                      <button type="button" className="lien" aria-label={`Nouvelle version de ${d.titre}`} onClick={() => setImporter({ remplace: d })}>
-                        Nouvelle version
-                      </button>
-                    ),
-                },
-              ]}
+              colonnes={choisirColonnes((d) => setImporter({ remplace: d }))}
             />
           ) : (
             <EtatVide titre="Aucun document">
@@ -107,7 +114,7 @@ export function Documents() {
 
 const ecrireIndex = (index: Index) => `${compter(index.documents, "document")}, ${compter(index.fragments, "passage")}`;
 
-function Import({ remplace, surFermer, surFin }: { remplace: DocumentRH | null; surFermer: () => void; surFin: (index: Index) => void }) {
+function Import({ remplace, surFermer, surFin }: Readonly<{ remplace: DocumentRH | null; surFermer: () => void; surFin: (index: Index) => void }>) {
   const { enCours, erreur, lancer } = useAction();
   // Rempli quand le document existe déjà : le remplacement demande un accord.
   const [conflit, setConflit] = useState<{ message: string; formulaire: FormData } | null>(null);
