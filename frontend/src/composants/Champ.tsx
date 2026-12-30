@@ -75,13 +75,13 @@ export function ChoixUnique<V extends string>({
   options,
   valeur,
   surChoix,
-}: {
+}: Readonly<{
   libelle: string;
   nom: string;
   options: Record<V, string>;
   valeur: V;
   surChoix: (valeur: V) => void;
-}) {
+}>) {
   return (
     <fieldset className="choix">
       <legend>{libelle}</legend>

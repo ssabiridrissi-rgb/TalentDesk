@@ -6,7 +6,7 @@ import type { PageRoute } from "../routes/types";
 import { Marque } from "./Marque";
 
 /** Cadre commun : menu, utilisateur connecté et contenu de la page. */
-export function MiseEnPage({ pages }: { pages: PageRoute[] }) {
+export function MiseEnPage({ pages }: Readonly<{ pages: PageRoute[] }>) {
   const { utilisateur, deconnecter } = useSession();
   const { pathname } = useLocation();
   const contenu = useRef<HTMLElement>(null);

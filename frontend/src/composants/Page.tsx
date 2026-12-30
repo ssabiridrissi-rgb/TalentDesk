@@ -15,7 +15,7 @@ type Props = {
 };
 
 /** Cadre commun d'une page : titre de l'onglet, bande sombre avec le titre, puis le contenu. */
-export function Page({ titre, onglet = titre, intro, actions, outils, children }: Props) {
+export function Page({ titre, onglet = titre, intro, actions, outils, children }: Readonly<Props>) {
   return (
     <>
       <title>{`${onglet} · TalentDesk`}</title>
@@ -33,7 +33,7 @@ export function Page({ titre, onglet = titre, intro, actions, outils, children }
 }
 
 /** Une partie de page, avec son titre. */
-export function Section({ titre, actions, children }: { titre: string; actions?: ReactNode; children: ReactNode }) {
+export function Section({ titre, actions, children }: Readonly<{ titre: string; actions?: ReactNode; children: ReactNode }>) {
   return (
     <section className="section">
       <div className="entete-section">
@@ -46,13 +46,13 @@ export function Section({ titre, actions, children }: { titre: string; actions?:
 }
 
 /** Barre collée en bas de l'écran : ce qui va se passer, et le bouton pour le faire. */
-export function BarreAction({ phrase, suite, children }: { phrase: ReactNode; suite?: ReactNode; children?: ReactNode }) {
+export function BarreAction({ phrase, suite, children }: Readonly<{ phrase: ReactNode; suite?: ReactNode; children?: ReactNode }>) {
   return (
     <div className="barre-action">
-      <div role="status">
+      <output>
         <strong>{phrase}</strong>
         {suite && <div className="barre-suite">{suite}</div>}
-      </div>
+      </output>
       {children}
     </div>
   );
@@ -64,19 +64,19 @@ export function Bascule<V extends string>({
   options,
   valeur,
   surChoix,
-}: {
+}: Readonly<{
   libelle: string;
   options: [valeur: V, texte: ReactNode][];
   valeur: V;
   surChoix: (valeur: V) => void;
-}) {
+}>) {
   return (
-    <div className="bascule" role="group" aria-label={libelle}>
+    <fieldset className="bascule" aria-label={libelle}>
       {options.map(([cle, texte]) => (
         <button type="button" key={cle} aria-pressed={cle === valeur} onClick={() => surChoix(cle)}>
           {texte}
         </button>
       ))}
-    </div>
+    </fieldset>
   );
 }

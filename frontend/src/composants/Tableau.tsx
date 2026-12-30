@@ -12,21 +12,21 @@ export function Tableau<L>({
   lignes,
   cle,
   choisie,
-}: {
+}: Readonly<{
   legende: string;
   colonnes: Colonne<L>[];
   lignes: L[];
   cle: (ligne: L) => string | number;
   /** Clé de la ligne ouverte à côté du tableau. */
   choisie?: string | number;
-}) {
+}>) {
   return (
     <table className="tableau">
       <caption className="masque">{legende}</caption>
       <thead>
         <tr>
           {colonnes.map((colonne) => (
-            <th key={colonne.titre} scope="col" data-nombre={colonne.nombre || undefined}>
+            <th key={colonne.titre} scope="col" data-nombre={colonne.nombre ? true : undefined}>
               {colonne.titre}
             </th>
           ))}
@@ -36,7 +36,7 @@ export function Tableau<L>({
         {lignes.map((ligne) => (
           <tr key={cle(ligne)} aria-current={cle(ligne) === choisie || undefined}>
             {colonnes.map((colonne) => (
-              <td key={colonne.titre} data-titre={colonne.titre} data-nombre={colonne.nombre || undefined}>
+              <td key={colonne.titre} data-titre={colonne.titre} data-nombre={colonne.nombre ? true : undefined}>
                 {colonne.valeur(ligne)}
               </td>
             ))}

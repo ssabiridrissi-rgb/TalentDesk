@@ -13,7 +13,7 @@ type Props = {
 };
 
 /** Aperçu d'une attestation, avec le même texte que le PDF du backend (backend/attestation.py). */
-export function Attestation({ type, nom, contrat, signature }: Props) {
+export function Attestation({ type, nom, contrat, signature }: Readonly<Props>) {
   const nature = contrat.type_contrat === "CDI" ? "à durée indéterminée (CDI)" : "à durée déterminée (CDD)";
   return (
     <article className="papier" aria-label={`Aperçu de l'attestation de ${nom}`}>

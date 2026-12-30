@@ -9,7 +9,7 @@ import { ChampListe, ChampLong, ChampTexte } from "../../composants/Champ";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { type Marque, MurSaisie } from "../../composants/Mur";
 import { Page } from "../../composants/Page";
-import { ajouterJours, aujourdhui, decalerMois, ecrirePeriode, estWeekend, listerPeriode } from "../../outils/dates";
+import { aujourdhui, decalerMois, ecrirePeriode, estWeekend, finirMois, listerPeriode } from "../../outils/dates";
 import { compter, majuscule, MODALITES } from "../../outils/libelles";
 
 const MOIS_MINIMUM = 5;
@@ -32,11 +32,12 @@ export function Sessions() {
     const premier = aujourdhui().slice(0, 7);
     const dernier = sessions.reduce((max, s) => (s.date_fin > max ? s.date_fin : max), "").slice(0, 7);
     const liste = [premier];
-    while (liste.length < 12 && (liste.length < MOIS_MINIMUM || liste[liste.length - 1] < dernier)) liste.push(decalerMois(premier, liste.length));
+    while (liste.length < 12 && (liste.length < MOIS_MINIMUM || liste.at(-1)! < dernier)) liste.push(decalerMois(premier, liste.length));
     return liste;
   }, [sessions]);
-  const calendrier = useLecture<Calendrier>(`/api/calendrier?date_debut=${mois[0]}-01&date_fin=${ajouterJours(`${decalerMois(mois[mois.length - 1], 1)}-01`, -1)}`);
+  const calendrier = useLecture<Calendrier>(`/api/calendrier?date_debut=${mois[0]}-01&date_fin=${finirMois(mois.at(-1)!)}`);
 
+  const action = choisie ? "Enregistrer la session" : "Ajouter la session";
   const marques = useMemo(() => {
     const jours = new Map<string, Marque>();
     for (const session of sessions) {
@@ -177,7 +178,7 @@ export function Sessions() {
               </p>
             )}
             <button type="submit" className="bouton" disabled={enCours}>
-              {enCours ? "Enregistrement…" : choisie ? "Enregistrer la session" : "Ajouter la session"}
+              {enCours ? "Enregistrement…" : action}
             </button>
           </form>
         </div>

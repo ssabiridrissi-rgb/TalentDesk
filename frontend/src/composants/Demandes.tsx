@@ -6,13 +6,14 @@ import { useAction } from "../api/requetes";
 import type { Demande, Etude, Statut } from "../api/types";
 import { ecrireJour } from "../outils/dates";
 import { compter, donnerPrenom, ecrireDates, nommerDemande, STATUTS, TYPES_DEMANDE, viserValidateur } from "../outils/libelles";
+import { avecCles } from "../outils/listes";
 import { useAnnonce } from "./Annonces";
 import { Carreau, choisirMatiere } from "./Carreau";
 import { ChampListe } from "./Champ";
 import { Confirmation } from "./Dialogue";
 
 /** Statut écrit en toutes lettres. La couleur s'ajoute au mot, elle ne le remplace pas. */
-export function MotStatut({ statut }: { statut: Statut }) {
+export function MotStatut({ statut }: Readonly<{ statut: Statut }>) {
   return (
     <span className="statut" data-statut={statut}>
       {STATUTS[statut]}
@@ -35,7 +36,7 @@ function raconter({ statut, decision, validateur, creee_le }: Demande): string {
 }
 
 /** Une demande : son carreau, ce qui est demandé, où elle en est, et ce qu'on peut faire. */
-export function LigneDemande({ demande, qui, rang, children }: { demande: Demande; qui?: string; rang?: number; children?: ReactNode }) {
+export function LigneDemande({ demande, qui, rang, children }: Readonly<{ demande: Demande; qui?: string; rang?: number; children?: ReactNode }>) {
   const details = [demande.nombre_jours > 0 && compter(demande.nombre_jours, "jour"), demande.motif, demande.numero].filter(Boolean);
   return (
     <article className="demande" data-nature={demande.type} aria-label={`${demande.numero}, ${decrireDemande(demande)}`}>
@@ -55,7 +56,7 @@ export function LigneDemande({ demande, qui, rang, children }: { demande: Demand
 }
 
 /** Les demandes de la personne connectée, avec l'annulation et le PDF de l'attestation. */
-export function MesDemandes({ demandes, surChangement }: { demandes: Demande[]; surChangement: () => void }) {
+export function MesDemandes({ demandes, surChangement }: Readonly<{ demandes: Demande[]; surChangement: () => void }>) {
   const [aAnnuler, setAAnnuler] = useState<Demande | null>(null);
   const annoncer = useAnnonce();
   return (
@@ -95,7 +96,7 @@ export function MesDemandes({ demandes, surChangement }: { demandes: Demande[]; 
 }
 
 /** Le PDF demande le jeton de connexion : un simple lien ne suffit pas. */
-export function BoutonAttestation({ demande }: { demande: Demande }) {
+export function BoutonAttestation({ demande }: Readonly<{ demande: Demande }>) {
   const { enCours, erreur, lancer } = useAction();
   return (
     <>
@@ -103,7 +104,7 @@ export function BoutonAttestation({ demande }: { demande: Demande }) {
         type="button"
         className="bouton bouton-secondaire"
         disabled={enCours}
-        onClick={() => lancer(() => telecharger(`/api/demandes/${demande.id}/attestation.pdf`, `attestation-${demande.numero}.pdf`))}
+        onClick={() => void lancer(() => telecharger(`/api/demandes/${demande.id}/attestation.pdf`, `attestation-${demande.numero}.pdf`))}
       >
         Télécharger le PDF
       </button>
@@ -117,11 +118,11 @@ export function BoutonAttestation({ demande }: { demande: Demande }) {
 }
 
 /** Règles non respectées, avec les mots du backend. */
-export function Anomalies({ etude }: { etude: Etude }) {
+export function Anomalies({ etude }: Readonly<{ etude: Etude }>) {
   return (
     <ul className="anomalies">
-      {etude.anomalies.map((anomalie, n) => (
-        <li key={n}>{anomalie.message}</li>
+      {avecCles(etude.anomalies, (anomalie) => anomalie.message).map(({ cle, element: anomalie }) => (
+        <li key={cle}>{anomalie.message}</li>
       ))}
     </ul>
   );

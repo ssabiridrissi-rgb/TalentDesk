@@ -91,7 +91,7 @@ export function Dossier() {
   );
 }
 
-export function FicheContrat({ email, contrat, conges }: { email: string; contrat: Contrat; conges?: number }) {
+export function FicheContrat({ email, contrat, conges }: Readonly<{ email: string; contrat: Contrat; conges?: number }>) {
   const [visible, setVisible] = useState(false);
   const lignes: [string, string | null | undefined][] = [
     ["Contrat", contrat.type_contrat],
@@ -126,7 +126,7 @@ export function FicheContrat({ email, contrat, conges }: { email: string; contra
   );
 }
 
-function NouvelleAttestation({ surEnvoi }: { surEnvoi: () => void }) {
+function NouvelleAttestation({ surEnvoi }: Readonly<{ surEnvoi: () => void }>) {
   const [type, setType] = useState<"travail" | "salaire">("travail");
   const [motif, setMotif] = useState("");
   const [manque, setManque] = useState(false);
@@ -171,7 +171,7 @@ function NouvelleAttestation({ surEnvoi }: { surEnvoi: () => void }) {
           <button type="submit" className="bouton" disabled={enCours}>
             {enCours ? "Envoi…" : "Demander l'attestation"}
           </button>
-          <p role="status">{envoyee && `Demande ${envoyee} envoyée au service RH.`}</p>
+          <output>{envoyee && `Demande ${envoyee} envoyée au service RH.`}</output>
         </div>
       </form>
     </Section>

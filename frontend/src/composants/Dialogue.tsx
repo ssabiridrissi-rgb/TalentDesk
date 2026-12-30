@@ -6,7 +6,7 @@ import { useAction } from "../api/requetes";
  * Fenêtre au-dessus de la page. <dialog> gère seul la touche Échap et bloque la page derrière.
  * Le curseur revient au bouton d'ouverture à la fermeture.
  */
-export function Dialogue({ titre, surFermer, children }: { titre: string; surFermer: () => void; children: ReactNode }) {
+export function Dialogue({ titre, surFermer, children }: Readonly<{ titre: string; surFermer: () => void; children: ReactNode }>) {
   const fenetre = useRef<HTMLDialogElement>(null);
   const id = useId();
 
@@ -54,16 +54,21 @@ type Props = {
 };
 
 /** Demande un accord avant une action importante. L'erreur éventuelle reste dans la fenêtre. */
-export function Confirmation({ titre, action, retour = "Retour", danger, bloquee, surConfirmer, surFermer, avantEnvoi, children }: Props) {
+export function Confirmation({ titre, action, retour = "Retour", danger, bloquee, surConfirmer, surFermer, avantEnvoi, children }: Readonly<Props>) {
   const { enCours, erreur, lancer } = useAction();
+
+  async function confirmer() {
+    if (await lancer(surConfirmer)) surFermer();
+  }
+
   return (
     <Dialogue titre={titre} surFermer={() => !enCours && surFermer()}>
       <form
         noValidate
-        onSubmit={async (e) => {
+        onSubmit={(e) => {
           e.preventDefault();
           if (enCours || bloquee || avantEnvoi?.(e.currentTarget) === false) return;
-          if (await lancer(surConfirmer)) surFermer();
+          void confirmer();
         }}
       >
         {children}

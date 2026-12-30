@@ -29,5 +29,5 @@ export function useControle(saisie: Saisie | null) {
     return () => clearTimeout(minuteur);
   }, [saisie]);
 
-  return { etude, erreur, conforme: etude !== null && etude.anomalies.length === 0 };
+  return { etude, erreur, conforme: etude?.anomalies.length === 0 };
 }

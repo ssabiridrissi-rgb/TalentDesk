@@ -8,7 +8,7 @@ import { Rangee } from "../../composants/Carreau";
 import { listerJours } from "../../composants/Decision";
 import { Chargement, MessageErreur, Resultat } from "../../composants/Etats";
 import { ChoixMois, marquerAbsences, MurMois } from "../../composants/Mur";
-import { ajouterJours, aujourdhui, decalerMois, ecrireMoment } from "../../outils/dates";
+import { aujourdhui, ecrireMoment, finirMois } from "../../outils/dates";
 import { compter, nommerEtape } from "../../outils/libelles";
 import { Etape, Feuille, Message, Question } from "./Message";
 
@@ -52,7 +52,8 @@ export function Assistant() {
     };
   }, []);
 
-  const actuelle = conversation?.id === ouverte ? conversation : null;
+  const lue = conversation?.id ?? null;
+  const actuelle = lue === ouverte ? conversation : null;
   useEffect(() => {
     setErreurLecture(null);
     if (!ouverte || actuelle) return;
@@ -65,7 +66,7 @@ export function Assistant() {
   }, [ouverte, essai]);
 
   const messages = actuelle?.messages ?? [];
-  const enAttente = envoi !== null && envoi.conversation === ouverte;
+  const enAttente = envoi?.conversation === ouverte;
   useEffect(() => {
     // La dernière question reste en haut : on lit la réponse dans l'ordre, sans remonter.
     const dernier = fil.current?.lastElementChild;
@@ -269,12 +270,12 @@ export function Assistant() {
 }
 
 /** Le mois concerné et le solde. Une demande préparée y est posée en terre crue. */
-function MurAssistant({ preparee, attend, version }: { preparee: Confirmation | null; attend: boolean; version: number }) {
+function MurAssistant({ preparee, attend, version }: Readonly<{ preparee: Confirmation | null; attend: boolean; version: number }>) {
   const proposee = attend ? preparee : null;
   const jours = proposee ? listerJours(proposee) : [];
   // Une fois la demande envoyée, le mur reste sur le même mois : on y voit les carreaux posés.
   const [mois, setMois] = useState((preparee?.dates[0] ?? aujourdhui()).slice(0, 7));
-  const calendrier = useLecture<Calendrier>(`/api/calendrier?date_debut=${mois}-01&date_fin=${ajouterJours(`${decalerMois(mois, 1)}-01`, -1)}`);
+  const calendrier = useLecture<Calendrier>(`/api/calendrier?date_debut=${mois}-01&date_fin=${finirMois(mois)}`);
   const dossier = useLecture<Dossier>("/api/dossier");
   // Une demande vient peut-être d'être créée ou abandonnée.
   const lue = useRef(version);
@@ -312,7 +313,7 @@ function MurAssistant({ preparee, attend, version }: { preparee: Confirmation | 
 }
 
 /** Étapes visibles pendant l'attente : la personne sait que l'assistant travaille, et sur quoi. */
-function Suivi({ etapes }: { etapes: Activite[] }) {
+function Suivi({ etapes }: Readonly<{ etapes: Activite[] }>) {
   const [secondes, setSecondes] = useState(0);
   useEffect(() => {
     const debut = Date.now();
@@ -354,19 +355,19 @@ function useActivite() {
     };
     arretEnCours.current = arreter;
 
-    let dernier: number;
+    let dernier: number | null = null;
     try {
       const { appels } = await api.lire<{ appels: Activite[] }>("/api/assistant/activite");
-      dernier = appels[appels.length - 1]?.id ?? 0;
+      dernier = appels.at(-1)?.id ?? 0;
     } catch {
-      return arreter;
+      // Sans point de départ, on ne suit rien : la réponse arrivera quand même.
     }
     async function lire() {
       try {
         const { appels } = await api.lire<{ appels: Activite[] }>(`/api/assistant/activite?apres=${dernier}`);
         if (!actif) return;
         if (appels.length) {
-          dernier = appels[appels.length - 1].id;
+          dernier = appels.at(-1)!.id;
           setEtapes((avant) => [...avant, ...appels]);
         }
       } catch {
@@ -374,7 +375,7 @@ function useActivite() {
       }
       if (actif) minuteur = setTimeout(lire, 1000);
     }
-    minuteur = setTimeout(lire, 1000);
+    if (dernier !== null) minuteur = setTimeout(lire, 1000);
     return arreter;
   }
 

@@ -1,23 +1,73 @@
-import { type FormEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { api, avecFiltres } from "../../api/client";
 import { useControle } from "../../api/controle";
 import { useAction, useLecture } from "../../api/requetes";
-import type { Calendrier, Demande, Dossier, Saisie, SousType } from "../../api/types";
+import type { Calendrier, Demande, Dossier, Etude, Saisie, SousType } from "../../api/types";
 import { Carreau } from "../../composants/Carreau";
 import { ChampListe, ChampTexte } from "../../composants/Champ";
+import { listerJours } from "../../composants/Decision";
 import { Anomalies, MesDemandes, useFiltresDemandes } from "../../composants/Demandes";
 import { Chargement, EtatVide, MessageErreur, Resultat } from "../../composants/Etats";
 import { Legende, marquerAbsences, MurSaisie } from "../../composants/Mur";
 import { BarreAction, Bascule, Page, Section } from "../../composants/Page";
-import { ajouterJours, aujourdhui, decalerMois, ecrirePeriode, estWeekend, listerPeriode } from "../../outils/dates";
-import { compter, ecrireDates, majuscule, SOUS_TYPES, viserValidateur } from "../../outils/libelles";
+import { aujourdhui, decalerMois, ecrirePeriode, finirMois, listerPeriode } from "../../outils/dates";
+import { lireChamp } from "../../outils/formulaires";
+import { citerValidateur, compter, ecrireDates, majuscule, SOUS_TYPES, viserValidateur } from "../../outils/libelles";
+import { trierDates } from "../../outils/listes";
 
 const CONGES = { annuel: SOUS_TYPES.annuel, exceptionnel: SOUS_TYPES.exceptionnel, sans_solde: SOUS_TYPES.sans_solde };
 const DEMANDES_VISIBLES = 6;
 
 type Type = "conge" | "teletravail";
+
+function choisirTitre(type: Type, disponible?: number): string {
+  if (type === "teletravail") return "Et si vous restiez chez vous ?";
+  return disponible === undefined ? "Mon année" : `${compter(disponible, "jour")} à poser.`;
+}
+
+/** Ce que donne le contrôle des règles, avant l'envoi. */
+function Bilan({ etude, type, sousType }: Readonly<{ etude: Etude | null; type: Type; sousType: SousType }>) {
+  if (!etude) return <>Contrôle des règles…</>;
+  if (etude.anomalies.length) return <Anomalies etude={etude} />;
+  if (type === "teletravail") return <>{compter(etude.nombre_jours, "jour")} de télétravail. Les règles sont respectées.</>;
+  const solde = sousType === "annuel" ? `Il vous en restera ${etude.solde_restant.toLocaleString("fr-FR")}.` : "Votre solde ne change pas.";
+  return (
+    <>
+      {compter(etude.nombre_jours, "jour ouvré", "jours ouvrés")}. {solde}
+    </>
+  );
+}
+
+/** Les dernières demandes, puis toutes. `surEffacer` est donné quand un filtre est actif. */
+function Suivi({ demandes, surChangement, surEffacer }: Readonly<{ demandes: Demande[]; surChangement: () => void; surEffacer?: () => void }>) {
+  const [toutes, setToutes] = useState(false);
+  if (!demandes.length && surEffacer)
+    return (
+      <EtatVide titre="Aucune demande ne correspond à ces filtres">
+        <button type="button" className="bouton bouton-secondaire" onClick={surEffacer}>
+          Effacer les filtres
+        </button>
+      </EtatVide>
+    );
+  if (!demandes.length)
+    return (
+      <EtatVide titre="Votre mur est encore blanc">
+        <p>Touchez un jour pour poser votre premier carreau.</p>
+      </EtatVide>
+    );
+  return (
+    <>
+      <MesDemandes demandes={toutes ? demandes : demandes.slice(0, DEMANDES_VISIBLES)} surChangement={surChangement} />
+      {demandes.length > DEMANDES_VISIBLES && !toutes && (
+        <button type="button" className="lien" onClick={() => setToutes(true)}>
+          Voir les {demandes.length} demandes
+        </button>
+      )}
+    </>
+  );
+}
 
 /** L'année sur un seul mur : on pose ses jours, on envoie, on suit ses demandes. */
 export function MonAnnee() {
@@ -29,10 +79,9 @@ export function MonAnnee() {
   }, []);
   const [visible, setVisible] = useState(aujourdhui().slice(0, 7));
   const dossier = useLecture<Dossier>("/api/dossier");
-  const calendrier = useLecture<Calendrier>(`/api/calendrier?date_debut=${mois[0]}-01&date_fin=${ajouterJours(`${decalerMois(mois[11], 1)}-01`, -1)}`);
+  const calendrier = useLecture<Calendrier>(`/api/calendrier?date_debut=${mois[0]}-01&date_fin=${finirMois(mois[11])}`);
   const { filtres, champs, actifs, effacer } = useFiltresDemandes();
   const demandes = useLecture<{ demandes: Demande[] }>(avecFiltres("/api/demandes", filtres));
-  const [toutes, setToutes] = useState(false);
 
   const [type, setType] = useState<Type>("conge");
   const [sousType, setSousType] = useState<SousType>("annuel");
@@ -62,7 +111,7 @@ export function MonAnnee() {
     setEnvoyee(null);
     envoi.effacerErreur();
     if (type === "teletravail") {
-      setJours((avant) => (avant.includes(jour) ? avant.filter((j) => j !== jour) : [...avant, jour].sort()));
+      setJours((avant) => (avant.includes(jour) ? avant.filter((j) => j !== jour) : trierDates([...avant, jour])));
     } else if (ouverte) {
       setPeriode(({ debut }) => (jour < debut ? { debut: jour, fin: debut } : { debut, fin: jour }));
       setOuverte(false);
@@ -97,26 +146,25 @@ export function MonAnnee() {
 
   function envoyer() {
     void envoi.lancer(async () => {
-      const { demande } = await api.poster<{ demande: Demande }>("/api/demandes", saisie!);
+      const { demande } = await api.poster<{ demande: Demande }>("/api/demandes", saisie);
       effacerSaisie();
       setEnvoyee(demande);
       relire();
     });
   }
 
-  function demander(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const phrase = String(new FormData(e.currentTarget).get("phrase")).trim();
-    if (phrase) naviguer("/assistant", { state: { phrase } });
+  function demander(formulaire: HTMLFormElement) {
+    const phrase = lireChamp(new FormData(formulaire), "phrase").trim();
+    if (phrase) void naviguer("/assistant", { state: { phrase } });
   }
 
   const solde = dossier.donnees?.soldes.find((s) => s.type_conge === "annuel");
-  const poses = envoyee?.type === "teletravail" ? envoyee.dates : envoyee?.dates.length ? listerPeriode(envoyee.dates[0], envoyee.dates[1]).filter((j) => !estWeekend(j)) : [];
+  const poses = envoyee ? listerJours(envoyee) : [];
 
   return (
     <Page
       onglet="Mon année"
-      titre={type === "teletravail" ? "Et si vous restiez chez vous ?" : solde ? `${compter(solde.disponible, "jour")} à poser.` : "Mon année"}
+      titre={choisirTitre(type, solde?.disponible)}
       intro={
         type === "teletravail"
           ? "Touchez les jours du mur à passer en télétravail."
@@ -137,7 +185,13 @@ export function MonAnnee() {
         />
       }
       actions={
-        <form className="phrase" onSubmit={demander}>
+        <form
+          className="phrase"
+          onSubmit={(e) => {
+            e.preventDefault();
+            demander(e.currentTarget);
+          }}
+        >
           <input name="phrase" aria-label="Votre demande à l'assistant" placeholder="Ou écrivez : « je pars du 5 au 9 avril »" maxLength={2000} autoComplete="off" />
           <button type="submit" className="bouton">
             Demander
@@ -201,33 +255,12 @@ export function MonAnnee() {
 
       <Section titre="Mes demandes" actions={champs}>
         <Resultat lecture={demandes}>
-          {({ demandes: liste }) =>
-            liste.length ? (
-              <>
-                <MesDemandes demandes={toutes ? liste : liste.slice(0, DEMANDES_VISIBLES)} surChangement={relire} />
-                {liste.length > DEMANDES_VISIBLES && !toutes && (
-                  <button type="button" className="lien" onClick={() => setToutes(true)}>
-                    Voir les {liste.length} demandes
-                  </button>
-                )}
-              </>
-            ) : actifs ? (
-              <EtatVide titre="Aucune demande ne correspond à ces filtres">
-                <button type="button" className="bouton bouton-secondaire" onClick={effacer}>
-                  Effacer les filtres
-                </button>
-              </EtatVide>
-            ) : (
-              <EtatVide titre="Votre mur est encore blanc">
-                <p>Touchez un jour pour poser votre premier carreau.</p>
-              </EtatVide>
-            )
-          }
+          {({ demandes: liste }) => <Suivi demandes={liste} surChangement={relire} surEffacer={actifs ? effacer : undefined} />}
         </Resultat>
       </Section>
 
       {envoyee && (
-        <BarreAction phrase={`Demande ${envoyee.numero} envoyée`} suite={`Vos carreaux restent en terre crue jusqu'à la réponse ${envoyee.validateur === "Service RH" ? "du service RH" : `de ${envoyee.validateur.split(" ")[0]}`}.`}>
+        <BarreAction phrase={`Demande ${envoyee.numero} envoyée`} suite={`Vos carreaux restent en terre crue jusqu'à la réponse ${citerValidateur(envoyee.validateur)}.`}>
           <button type="button" className="lien" onClick={effacerSaisie}>
             Poser d'autres jours
           </button>
@@ -236,21 +269,7 @@ export function MonAnnee() {
       {saisie && !envoyee && (
         <BarreAction
           phrase={majuscule(type === "teletravail" ? ecrireDates(type, jours) : ecrirePeriode(periode.debut, periode.fin, true))}
-          suite={
-            envoi.erreur ? (
-              envoi.erreur
-            ) : erreur ? (
-              erreur
-            ) : !etude ? (
-              "Contrôle des règles…"
-            ) : etude.anomalies.length ? (
-              <Anomalies etude={etude} />
-            ) : type === "conge" ? (
-              `${compter(etude.nombre_jours, "jour ouvré", "jours ouvrés")}. ${sousType === "annuel" ? `Il vous en restera ${etude.solde_restant.toLocaleString("fr-FR")}.` : "Votre solde ne change pas."}`
-            ) : (
-              `${compter(etude.nombre_jours, "jour")} de télétravail. Les règles sont respectées.`
-            )
-          }
+          suite={envoi.erreur ?? erreur ?? <Bilan etude={etude} type={type} sousType={sousType} />}
         >
           {conforme && etude && (
             <button type="button" className="bouton" disabled={envoi.enCours} onClick={envoyer}>

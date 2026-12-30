@@ -7,7 +7,7 @@ import { Carreau } from "../../composants/Carreau";
 import { ChampListe } from "../../composants/Champ";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { Bascule, Page, Section } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { type Colonne, Tableau } from "../../composants/Tableau";
 import { ResultatOutil, Valeurs } from "../../composants/Valeurs";
 import { ecrireMoment } from "../../outils/dates";
 import { ACTIONS_OUTILS, compter, ecrireDuree, nommerEtape, resumerOutil } from "../../outils/libelles";
@@ -15,6 +15,51 @@ import { ACTIONS_OUTILS, compter, ecrireDuree, nommerEtape, resumerOutil } from 
 const PAR_PAGE = 20;
 /** Au-delà, un carreau représente plusieurs appels : la ligne garde une longueur lisible. */
 const CARREAUX_MAX = 60;
+
+const nommerEchecs = (echecs: number) => (echecs ? compter(echecs, "échec") : "aucun échec");
+
+function presenter({ reponses, duree_mediane_ms }: Statistiques): string {
+  const phrases = [`L'assistant a donné ${compter(reponses, "réponse")}.`];
+  if (duree_mediane_ms !== null) phrases.push(`Une réponse prend ${ecrireDuree(duree_mediane_ms)} en général.`);
+  return phrases.join(" ");
+}
+
+function nommerFiltreEchecs(echecs: number): string {
+  if (!echecs) return "Seulement les échecs";
+  return echecs > 1 ? `Seulement les ${echecs} échecs` : "Seulement l'échec";
+}
+
+const COLONNES: Colonne<EntreeJournal>[] = [
+  {
+    titre: "Quand",
+    valeur: (e) => (
+      <span className="avec-carreau">
+        <Carreau matiere={e.succes ? "conge" : "refus"} rang={e.id} petit /> {ecrireMoment(e.cree_le)}
+      </span>
+    ),
+  },
+  { titre: "Pour", valeur: (e) => <strong>{e.employe.nom}</strong> },
+  { titre: "Action", valeur: (e) => nommerEtape(e.outil, e.parametres.rubrique) },
+  { titre: "Résultat", valeur: (e) => <ResultatAction action={e} /> },
+  { titre: "Détails", valeur: (e) => <DetailsAction action={e} /> },
+];
+
+function DetailsAction({ action }: Readonly<{ action: EntreeJournal }>) {
+  return (
+    <details className="details">
+      <summary aria-label={`Détails de l'action ${action.id}`}>Voir</summary>
+      <p className="aide">Paramètres</p>
+      <Valeurs valeur={action.parametres} />
+      <p className="aide">Résultat</p>
+      <ResultatOutil resultat={action.resultat} />
+    </details>
+  );
+}
+
+function ResultatAction({ action }: Readonly<{ action: EntreeJournal }>) {
+  const defaut = action.succes ? "Réussi" : "Échec";
+  return <span className={action.succes ? "" : "texte-erreur"}>{resumerOutil(action.outil, action.resultat) || defaut}</span>;
+}
 
 /** Contrôle de l'assistant : ce qu'il a fait, pour qui, et avec quel résultat. */
 export function ControleIA() {
@@ -24,15 +69,8 @@ export function ControleIA() {
   return (
     <Page
       onglet="Contrôle de l'IA"
-      titre={
-        chiffres?.appels
-          ? `${compter(chiffres.appels, "outil utilisé", "outils utilisés")}, ${echecs ? compter(echecs, "échec") : "aucun échec"}.`
-          : "Contrôle de l'IA"
-      }
-      intro={
-        chiffres &&
-        `L'assistant a donné ${compter(chiffres.reponses, "réponse")}.${chiffres.duree_mediane_ms === null ? "" : ` Une réponse prend ${ecrireDuree(chiffres.duree_mediane_ms)} en général.`}`
-      }
+      titre={chiffres?.appels ? `${compter(chiffres.appels, "outil utilisé", "outils utilisés")}, ${nommerEchecs(echecs)}.` : "Contrôle de l'IA"}
+      intro={chiffres && presenter(chiffres)}
       outils={<EtatServices />}
     >
       <Section titre="Ce que l'agent a fait">
@@ -82,7 +120,7 @@ function EtatServices() {
 }
 
 /** Un carreau par appel. Les échecs sont rouges, au bout de la ligne, et comptés en toutes lettres. */
-function Appels({ chiffres: { par_outil, par_erreur } }: { chiffres: Statistiques }) {
+function Appels({ chiffres: { par_outil, par_erreur } }: Readonly<{ chiffres: Statistiques }>) {
   const parCarreau = Math.ceil(Math.max(...par_outil.map((ligne) => ligne.appels)) / CARREAUX_MAX);
   return (
     <>
@@ -124,7 +162,7 @@ function Appels({ chiffres: { par_outil, par_erreur } }: { chiffres: Statistique
   );
 }
 
-function Journal({ echecs }: { echecs: number }) {
+function Journal({ echecs }: Readonly<{ echecs: number }>) {
   const [outil, setOutil] = useState("");
   const [succes, setSucces] = useState<"" | "false">("");
   const [page, setPage] = useState(1);
@@ -153,7 +191,7 @@ function Journal({ echecs }: { echecs: number }) {
             }}
             options={[
               ["", "Tout"],
-              ["false", echecs ? `Seulement ${echecs > 1 ? `les ${echecs} échecs` : "l'échec"}` : "Seulement les échecs"],
+              ["false", nommerFiltreEchecs(echecs)],
             ]}
           />
         </div>
@@ -174,43 +212,16 @@ function Journal({ echecs }: { echecs: number }) {
                 legende="Actions de l'assistant"
                 lignes={entrees}
                 cle={(e) => e.id}
-                colonnes={[
-                  {
-                    titre: "Quand",
-                    valeur: (e) => (
-                      <span className="avec-carreau">
-                        <Carreau matiere={e.succes ? "conge" : "refus"} rang={e.id} petit /> {ecrireMoment(e.cree_le)}
-                      </span>
-                    ),
-                  },
-                  { titre: "Pour", valeur: (e) => <strong>{e.employe.nom}</strong> },
-                  { titre: "Action", valeur: (e) => nommerEtape(e.outil, e.parametres.rubrique) },
-                  {
-                    titre: "Résultat",
-                    valeur: (e) => <span className={e.succes ? "" : "texte-erreur"}>{resumerOutil(e.outil, e.resultat) || (e.succes ? "Réussi" : "Échec")}</span>,
-                  },
-                  {
-                    titre: "Détails",
-                    valeur: (e) => (
-                      <details className="details">
-                        <summary aria-label={`Détails de l'action ${e.id}`}>Voir</summary>
-                        <p className="aide">Paramètres</p>
-                        <Valeurs valeur={e.parametres} />
-                        <p className="aide">Résultat</p>
-                        <ResultatOutil resultat={e.resultat} />
-                      </details>
-                    ),
-                  },
-                ]}
+                colonnes={COLONNES}
               />
               {pages > 1 && (
                 <nav className="actions" aria-label="Pages du journal">
                   <button type="button" className="bouton bouton-secondaire" disabled={page === 1} onClick={() => setPage(page - 1)}>
                     Page précédente
                   </button>
-                  <span role="status">
+                  <output>
                     Page {page} sur {pages}
-                  </span>
+                  </output>
                   <button type="button" className="bouton bouton-secondaire" disabled={page >= pages} onClick={() => setPage(page + 1)}>
                     Page suivante
                   </button>

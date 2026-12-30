@@ -43,8 +43,11 @@ export function decalerMois(mois: string, decalage: number): string {
   return versTexte(date).slice(0, 7);
 }
 
+/** Dernier jour du mois. */
+export const finirMois = (mois: string) => ajouterJours(`${decalerMois(mois, 1)}-01`, -1);
+
 export function joursDuMois(mois: string): string[] {
-  return listerPeriode(`${mois}-01`, ajouterJours(`${decalerMois(mois, 1)}-01`, -1));
+  return listerPeriode(`${mois}-01`, finirMois(mois));
 }
 
 /** Lundi de la même semaine. */
@@ -84,7 +87,9 @@ export function ecrirePeriode(debut: string, fin: string, semaine = false): stri
   if (debut === fin) return `le ${ecrireJour(debut, semaine)}`;
   const memeMois = debut.slice(0, 7) === fin.slice(0, 7);
   const memeAnnee = debut.slice(0, 4) === fin.slice(0, 4);
-  const depart = memeMois ? numeroter(debut, semaine) : `${numeroter(debut, semaine)} ${nommerMois(debut)}${memeAnnee ? "" : ` ${debut.slice(0, 4)}`}`;
+  let depart = numeroter(debut, semaine);
+  if (!memeMois) depart += ` ${nommerMois(debut)}`;
+  if (!memeAnnee) depart += ` ${debut.slice(0, 4)}`;
   return `du ${depart} au ${ecrireJour(fin, semaine)}`;
 }
 
@@ -93,6 +98,6 @@ export function ecrireListe(jours: string[]): string {
   if (jours.length === 1) return `le ${ecrireJour(jours[0])}`;
   const memeMois = jours.every((jour) => jour.slice(0, 7) === jours[0].slice(0, 7));
   const textes = jours.map((jour) => (memeMois ? numeroter(jour, false) : ecrireJour(jour)));
-  const dernier = memeMois ? ecrireJour(jours[jours.length - 1]) : textes[textes.length - 1];
+  const dernier = memeMois ? ecrireJour(jours.at(-1)!) : textes.at(-1);
   return `les ${textes.slice(0, -1).join(", ")} et ${dernier}`;
 }

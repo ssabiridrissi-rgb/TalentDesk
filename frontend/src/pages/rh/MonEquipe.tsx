@@ -10,7 +10,7 @@ import { ChoixSemaines, Legende, MurEquipe } from "../../composants/Mur";
 import { BarreAction, Page, Section } from "../../composants/Page";
 import { ajouterJours, aujourdhui } from "../../outils/dates";
 import { useEcranEtroit } from "../../outils/ecran";
-import { compter, donnerPrenom, ecrireDates, TYPES_DEMANDE } from "../../outils/libelles";
+import { annoncerAttente, compter, donnerPrenom, ecrireDates, TYPES_DEMANDE } from "../../outils/libelles";
 
 const HISTORIQUE_VISIBLE = 6;
 
@@ -43,13 +43,7 @@ export function MonEquipe() {
   return (
     <Page
       onglet="Mon équipe"
-      titre={
-        !lecture.donnees
-          ? "Mon équipe"
-          : attente.length
-            ? compter(attente.length, "demande attend.", "demandes attendent.")
-            : "Tout est décidé."
-      }
+      titre={lecture.donnees ? annoncerAttente(attente.length) : "Mon équipe"}
       outils={
         attente.length > 0 && (
           <ul className="a-decider" aria-label="Demandes à décider">
@@ -94,7 +88,7 @@ export function MonEquipe() {
             historique.length ? (
               <>
                 <ul className="demandes">
-                  {historique.slice(0, tout ? undefined : HISTORIQUE_VISIBLE).map((demande) => (
+                  {(tout ? historique : historique.slice(0, HISTORIQUE_VISIBLE)).map((demande) => (
                     <li key={demande.id}>
                       <LigneDemande demande={demande} qui={donnerPrenom(demande.employe.nom)} />
                     </li>

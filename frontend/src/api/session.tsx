@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { api, ecouterJetonRefuse, ErreurApi, garderJeton, lireJeton } from "./client";
 import type { Utilisateur } from "./types";
@@ -18,7 +18,7 @@ type Session = {
 const ContexteSession = createContext<Session | null>(null);
 
 /** Garde l'utilisateur connecté et le partage avec toutes les pages. */
-export function FournisseurSession({ children }: { children: ReactNode }) {
+export function FournisseurSession({ children }: Readonly<{ children: ReactNode }>) {
   const [utilisateur, setUtilisateur] = useState<Utilisateur | null>(null);
   const [chargement, setChargement] = useState(lireJeton() !== null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -43,7 +43,7 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
       .finally(() => setChargement(false));
   }, []);
 
-  async function connecter(email: string, motDePasse: string): Promise<void> {
+  const connecter = useCallback(async (email: string, motDePasse: string): Promise<void> => {
     const reponse = await api.poster<{ jeton: string; utilisateur: Utilisateur }>("/api/auth/connexion", {
       email,
       mot_de_passe: motDePasse,
@@ -53,20 +53,22 @@ export function FournisseurSession({ children }: { children: ReactNode }) {
     setExpiree(false);
     setQuittee(false);
     setUtilisateur(reponse.utilisateur);
-  }
+  }, []);
 
-  function deconnecter(): void {
+  const deconnecter = useCallback((): void => {
     garderJeton(null);
     setExpiree(false);
     setQuittee(true);
     setUtilisateur(null);
-  }
+  }, []);
 
-  return (
-    <ContexteSession.Provider value={{ utilisateur, chargement, erreur, expiree, quittee, connecter, deconnecter }}>
-      {children}
-    </ContexteSession.Provider>
+  // Le même objet tant que rien ne change : les pages ne se redessinent pas pour rien.
+  const session = useMemo(
+    () => ({ utilisateur, chargement, erreur, expiree, quittee, connecter, deconnecter }),
+    [utilisateur, chargement, erreur, expiree, quittee, connecter, deconnecter],
   );
+
+  return <ContexteSession.Provider value={session}>{children}</ContexteSession.Provider>;
 }
 
 /** Donne la session à une page. */

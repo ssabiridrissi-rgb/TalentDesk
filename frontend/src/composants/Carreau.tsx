@@ -32,7 +32,7 @@ type Commun = { matiere: Matiere; rang?: number; petit?: boolean; mouvement?: "p
 
 const attributs = ({ matiere, rang, petit, mouvement, delai, className }: Commun & { className?: string }) => ({
   className: className ? `carreau ${className}` : "carreau",
-  "data-petit": petit || undefined,
+  "data-petit": petit ? true : undefined,
   "data-mouvement": mouvement,
   style: { ...peindre(matiere, rang), ...(delai && { animationDelay: `${delai}ms` }) },
 });
@@ -56,7 +56,7 @@ export function CarreauBouton({ matiere, rang, petit, mouvement, delai, classNam
 }
 
 /** Une bande de petits carreaux : `plein` carreaux de couleur, puis le reste jusqu'à `total`. */
-export function Rangee({ plein, total = plein, matiere, reste, cote }: { plein: number; total?: number; matiere: Matiere; reste?: Matiere; cote?: string }) {
+export function Rangee({ plein, total = plein, matiere, reste, cote }: Readonly<{ plein: number; total?: number; matiere: Matiere; reste?: Matiere; cote?: string }>) {
   return (
     <span className="rangee" aria-hidden="true" style={cote ? ({ "--cote": cote } as CSSProperties) : undefined}>
       {Array.from({ length: Math.ceil(total) }, (_, n) => (
@@ -67,7 +67,7 @@ export function Rangee({ plein, total = plein, matiere, reste, cote }: { plein: 
 }
 
 /** Bande décorative en haut d'un document. */
-export function Frise({ matieres }: { matieres: Matiere[] }) {
+export function Frise({ matieres }: Readonly<{ matieres: Matiere[] }>) {
   return (
     <span className="frise" aria-hidden="true">
       {Array.from({ length: 48 }, (_, n) => (

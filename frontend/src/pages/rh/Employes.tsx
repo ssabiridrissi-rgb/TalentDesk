@@ -11,13 +11,40 @@ import { ChampListe, ChampTexte } from "../../composants/Champ";
 import { LigneDemande } from "../../composants/Demandes";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { Page } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { type Colonne, Tableau } from "../../composants/Tableau";
 import { aujourdhui } from "../../outils/dates";
+import { lireChamp } from "../../outils/formulaires";
 import { compter, ROLES } from "../../outils/libelles";
 import { FicheContrat } from "./Dossier";
 
 const CONTRATS: Record<TypeContrat, string> = { CDI: "CDI", CDD: "CDD" };
 const MOT_DE_PASSE_MIN = 8;
+
+const choisirColonnes = (ouvrir: (employe: number) => void): Colonne<LigneEmploye>[] => [
+  {
+    titre: "Employé",
+    valeur: ({ utilisateur, actif }) => (
+      <button type="button" className="nom-employe" onClick={() => ouvrir(utilisateur.employe_id)}>
+        <strong>{utilisateur.nom}</strong>
+        <span className="aide">
+          {utilisateur.poste}
+          {!actif && ", compte désactivé"}
+        </span>
+      </button>
+    ),
+  },
+  { titre: "Service", valeur: (e) => e.utilisateur.service },
+  { titre: "Contrat", valeur: (e) => e.type_contrat },
+  {
+    titre: "Jours de congé restants",
+    valeur: (e) => (
+      <span className="jours-restants">
+        <strong>{e.solde.toLocaleString("fr-FR")}</strong>
+        <Rangee plein={Math.min(e.solde, 30)} matiere="conge" cote="0.75rem" />
+      </span>
+    ),
+  },
+];
 
 /** Toutes les personnes de l'entreprise : dossier et compte au même endroit. L'adresse garde la personne ouverte. */
 export function Employes() {
@@ -55,31 +82,7 @@ export function Employes() {
                 lignes={employes}
                 cle={(e) => e.utilisateur.employe_id}
                 choisie={Number(id)}
-                colonnes={[
-                  {
-                    titre: "Employé",
-                    valeur: ({ utilisateur, actif }) => (
-                      <button type="button" className="nom-employe" onClick={() => naviguer(`/gestion/employes/${utilisateur.employe_id}`)}>
-                        <strong>{utilisateur.nom}</strong>
-                        <span className="aide">
-                          {utilisateur.poste}
-                          {!actif && ", compte désactivé"}
-                        </span>
-                      </button>
-                    ),
-                  },
-                  { titre: "Service", valeur: (e) => e.utilisateur.service },
-                  { titre: "Contrat", valeur: (e) => e.type_contrat },
-                  {
-                    titre: "Jours de congé restants",
-                    valeur: (e) => (
-                      <span className="jours-restants">
-                        <strong>{e.solde.toLocaleString("fr-FR")}</strong>
-                        <Rangee plein={Math.min(e.solde, 30)} matiere="conge" cote="0.75rem" />
-                      </span>
-                    ),
-                  },
-                ]}
+                colonnes={choisirColonnes((employe) => void naviguer(`/gestion/employes/${employe}`))}
               />
             ) : (
               <EtatVide titre="Aucun employé trouvé">
@@ -99,24 +102,20 @@ export function Employes() {
         </Resultat>
         <div className="colonne-collee" ref={panneau}>
           {id !== "nouveau" && (
-            <button type="button" className="bouton bouton-secondaire" onClick={() => naviguer("/gestion/employes/nouveau")}>
+            <button type="button" className="bouton bouton-secondaire" onClick={() => void naviguer("/gestion/employes/nouveau")}>
               Ajouter un employé
             </button>
           )}
-          {id === "nouveau" ? (
-            <Creation services={services} surFin={lecture.relire} />
-          ) : id ? (
-            <Fiche key={id} id={Number(id)} services={services} surEnregistrement={lecture.relire} />
-          ) : (
-            <p className="panneau">Choisissez une personne pour voir son dossier et son compte.</p>
-          )}
+          {id === "nouveau" && <Creation services={services} surFin={lecture.relire} />}
+          {id && id !== "nouveau" && <Fiche key={id} id={Number(id)} services={services} surEnregistrement={lecture.relire} />}
+          {!id && <p className="panneau">Choisissez une personne pour voir son dossier et son compte.</p>}
         </div>
       </div>
     </Page>
   );
 }
 
-function Fiche({ id, services, surEnregistrement }: { id: number; services: Record<string, string>; surEnregistrement: () => void }) {
+function Fiche({ id, services, surEnregistrement }: Readonly<{ id: number; services: Record<string, string>; surEnregistrement: () => void }>) {
   const moi = useUtilisateur();
   const lecture = useLecture<DossierRH>(`/api/employes/${id}`);
   return (
@@ -153,7 +152,7 @@ function Fiche({ id, services, surEnregistrement }: { id: number; services: Reco
   );
 }
 
-function Modification({ dossier, services, surEnregistrement }: { dossier: DossierRH; services: Record<string, string>; surEnregistrement: () => void }) {
+function Modification({ dossier, services, surEnregistrement }: Readonly<{ dossier: DossierRH; services: Record<string, string>; surEnregistrement: () => void }>) {
   const { contrat, soldes, utilisateur, actif } = dossier;
   const { enCours, erreur, lancer } = useAction();
   const annoncer = useAnnonce();
@@ -163,14 +162,14 @@ function Modification({ dossier, services, surEnregistrement }: { dossier: Dossi
   function enregistrer(formulaire: HTMLFormElement) {
     const lire = new FormData(formulaire);
     const saisie: SaisieDossier = {
-      poste: String(lire.get("poste")).trim(),
+      poste: lireChamp(lire, "poste").trim(),
       service_id: Number(service),
       type_contrat: type,
       salaire: Number(lire.get("salaire")),
       solde: Number(lire.get("solde")),
-      ...(type === "CDD" && { date_fin: String(lire.get("date_fin")) }),
+      ...(type === "CDD" && { date_fin: lireChamp(lire, "date_fin") }),
     };
-    const [role, motDePasse, connexion] = [lire.get("role") as Role, String(lire.get("mot_de_passe")), lire.get("actif") === "on"];
+    const [role, motDePasse, connexion] = [lire.get("role") as Role, lireChamp(lire, "mot_de_passe"), lire.get("actif") === "on"];
     const compte = {
       ...(role !== utilisateur.role && { role }),
       ...(motDePasse && { mot_de_passe: motDePasse }),
@@ -241,7 +240,7 @@ function Modification({ dossier, services, surEnregistrement }: { dossier: Dossi
   );
 }
 
-function Creation({ services, surFin }: { services: Record<string, string>; surFin: () => void }) {
+function Creation({ services, surFin }: Readonly<{ services: Record<string, string>; surFin: () => void }>) {
   const { enCours, erreur, lancer } = useAction();
   const annoncer = useAnnonce();
   const naviguer = useNavigate();
@@ -250,12 +249,12 @@ function Creation({ services, surFin }: { services: Record<string, string>; surF
 
   function creer(formulaire: HTMLFormElement) {
     const lire = new FormData(formulaire);
-    const texte = (champ: string) => String(lire.get(champ)).trim();
+    const texte = (champ: string) => lireChamp(lire, champ).trim();
     const saisie: SaisieCompte = {
       prenom: texte("prenom"),
       nom: texte("nom"),
       email: texte("email"),
-      mot_de_passe: String(lire.get("mot_de_passe")),
+      mot_de_passe: lireChamp(lire, "mot_de_passe"),
       role: texte("role") as Role,
       service_id: Number(texte("service_id")),
       poste: texte("poste"),

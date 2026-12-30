@@ -11,10 +11,10 @@ import { decrireDemande, MotStatut, useFiltresDemandes } from "../../composants/
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { ChoixSemaines, Legende, MurEquipe } from "../../composants/Mur";
 import { Bascule, Page } from "../../composants/Page";
-import { Tableau } from "../../composants/Tableau";
+import { type Colonne, Tableau } from "../../composants/Tableau";
 import { ajouterJours, aujourdhui, ecrireCourt, ecrireJour, trouverLundi } from "../../outils/dates";
 import { useEcranEtroit } from "../../outils/ecran";
-import { compter, donnerPrenom, ecrireDates, majuscule, nommerDemande } from "../../outils/libelles";
+import { annoncerAttente, compter, donnerPrenom, ecrireDates, majuscule, nommerDemande } from "../../outils/libelles";
 
 type Vue = "decider" | "toutes" | "calendrier";
 type Decidee = { demande: DemandeEquipe; choix: Choix };
@@ -28,7 +28,7 @@ export function GestionDemandes() {
   return (
     <Page
       onglet="Demandes"
-      titre={!attente ? "Demandes" : attente.length ? compter(attente.length, "demande attend.", "demandes attendent.") : "Tout est décidé."}
+      titre={attente ? annoncerAttente(attente.length) : "Demandes"}
       outils={
         <Bascule<Vue>
           libelle="Afficher"
@@ -49,7 +49,7 @@ export function GestionDemandes() {
   );
 }
 
-function ADecider({ demandes, surDecision }: { demandes: DemandeEquipe[]; surDecision: () => void }) {
+function ADecider({ demandes, surDecision }: Readonly<{ demandes: DemandeEquipe[]; surDecision: () => void }>) {
   const [choix, setChoix] = useState<number | null>(null);
   const [decidee, setDecidee] = useState<Decidee | null>(null);
   // La demande décidée quitte la liste du backend : on la garde à l'écran jusqu'à la suivante.
@@ -105,13 +105,14 @@ function Detail({
   choix,
   surDecision,
   surSuivante,
-}: {
+}: Readonly<{
   demande: DemandeEquipe;
   choix: Choix | null;
   surDecision: (choix: Choix) => void;
   surSuivante?: () => void;
-}) {
+}>) {
   const attestation = demande.type === "attestation";
+  const accord = attestation ? "Attestation signée." : "Demande validée.";
   const dossier = useLecture<DossierRH>(`/api/employes/${demande.employe.id}`);
   const scellee = dossier.donnees?.demandes.find((d) => d.id === demande.id);
   const solde = dossier.donnees?.soldes.find((s) => s.type_conge === "annuel");
@@ -167,10 +168,10 @@ function Detail({
       )}
       {choix ? (
         <div className="actions">
-          <p role="status">
-            <strong>{choix === "refusee" ? "Demande refusée." : attestation ? "Attestation signée." : "Demande validée."}</strong> {donnerPrenom(demande.employe.nom)} voit
+          <output>
+            <strong>{choix === "refusee" ? "Demande refusée." : accord}</strong> {donnerPrenom(demande.employe.nom)} voit
             déjà votre réponse.
-          </p>
+          </output>
           {surSuivante && (
             <button type="button" className="bouton" onClick={surSuivante}>
               Voir la demande suivante
@@ -191,6 +192,21 @@ function Detail({
   );
 }
 
+function nommerValidateur({ decision, validateur }: DemandeEquipe): string {
+  if (!decision) return validateur;
+  return decision.commentaire ? `${decision.validateur} : « ${decision.commentaire} »` : decision.validateur;
+}
+
+const COLONNES: Colonne<DemandeEquipe>[] = [
+  { titre: "Employé", valeur: (d) => <AvecCarreau demande={d} /> },
+  { titre: "Demande", valeur: (d) => `${nommerDemande(d)} (${d.numero})` },
+  { titre: "Dates", valeur: (d) => ecrireDates(d.type, d.dates) },
+  { titre: "Jours", valeur: (d) => d.nombre_jours || "–", nombre: true },
+  { titre: "Créée le", valeur: (d) => ecrireCourt(d.creee_le) },
+  { titre: "Statut", valeur: (d) => <MotStatut statut={d.statut} /> },
+  { titre: "Validateur", valeur: nommerValidateur },
+];
+
 function Toutes() {
   const { filtres, champs, effacer } = useFiltresDemandes();
   const lecture = useLecture<{ demandes: DemandeEquipe[] }>(avecFiltres("/api/demandes/toutes", filtres));
@@ -201,24 +217,12 @@ function Toutes() {
         {({ demandes }) =>
           demandes.length ? (
             <>
-              <p role="status">{compter(demandes.length, "demande")}</p>
+              <output>{compter(demandes.length, "demande")}</output>
               <Tableau
                 legende="Toutes les demandes"
                 lignes={demandes}
                 cle={(d) => d.id}
-                colonnes={[
-                  { titre: "Employé", valeur: (d) => <AvecCarreau demande={d} /> },
-                  { titre: "Demande", valeur: (d) => `${nommerDemande(d)} (${d.numero})` },
-                  { titre: "Dates", valeur: (d) => ecrireDates(d.type, d.dates) },
-                  { titre: "Jours", valeur: (d) => d.nombre_jours || "–", nombre: true },
-                  { titre: "Créée le", valeur: (d) => ecrireCourt(d.creee_le) },
-                  { titre: "Statut", valeur: (d) => <MotStatut statut={d.statut} /> },
-                  {
-                    titre: "Validateur",
-                    valeur: (d) =>
-                      d.decision ? `${d.decision.validateur}${d.decision.commentaire ? ` : « ${d.decision.commentaire} »` : ""}` : d.validateur,
-                  },
-                ]}
+                colonnes={COLONNES}
               />
             </>
           ) : (

@@ -12,7 +12,7 @@ export type Choix = "validee" | "refusee";
 /** Jours travaillés couverts par une demande. */
 export function listerJours({ type, dates }: Pick<Demande, "type" | "dates">): string[] {
   if (!dates.length || type === "teletravail") return dates;
-  return listerPeriode(dates[0], dates[dates.length - 1]).filter((jour) => !estWeekend(jour));
+  return listerPeriode(dates[0], dates.at(-1)!).filter((jour) => !estWeekend(jour));
 }
 
 /** « Nadia : formation du 5 au 7 avril. » ou « Personne d'autre n'est absent. » */
@@ -34,7 +34,7 @@ export function cadrer(jour: string | undefined, aujourdhui: string, avant: numb
  * Valider ou refuser une demande. Un mot peut accompagner la validation ; il est obligatoire pour un refus.
  * À utiliser avec key={demande.id} : le texte écrit pour une personne ne doit pas passer à la suivante.
  */
-export function Decision({ demande, verbe, surDecision }: { demande: DemandeEquipe; verbe: string; surDecision: (choix: Choix) => void }) {
+export function Decision({ demande, verbe, surDecision }: Readonly<{ demande: DemandeEquipe; verbe: string; surDecision: (choix: Choix) => void }>) {
   const [mode, setMode] = useState<"choix" | "mot" | "refus">("choix");
   const [commentaire, setCommentaire] = useState("");
   const [manque, setManque] = useState(false);

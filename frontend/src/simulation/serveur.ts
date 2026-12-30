@@ -1,14 +1,14 @@
 import type { AppelOutil, Demande, DemandeEquipe, DocumentRH, Dossier, Message, Saisie, SessionFormation } from "../api/types";
 import { ajouterJours, aujourdhui, decalerMois, listerPeriode } from "../outils/dates";
+import { lireChamp } from "../outils/formulaires";
 import { creerMessage, repondreConfirmation, repondreMessage } from "./assistant";
-import { type Base, creerBase, decrireUtilisateur, type Employe, estTravaille, FERIES, type LigneDemande, type LigneSession } from "./donnees";
+import { type Base, creerBase, decrireCompte, decrireUtilisateur, type Employe, estTravaille, FERIES, type LigneDemande, type LigneSession } from "./donnees";
 import {
   annuler,
   creer,
   decider,
   ErreurSimulee,
   estActive,
-  etudier,
   joursEnAttente,
   maintenant,
   moisComplets,
@@ -16,6 +16,7 @@ import {
   peutDecider,
   placesRestantes,
   refuserAnnulation,
+  verifier,
 } from "./regles";
 
 /**
@@ -50,7 +51,8 @@ const attendre = (ms: number) => new Promise((suite) => setTimeout(suite, ms));
 function decrireDemande(demande: LigneDemande): Demande {
   const employe = trouverEmploye(demande.employe_id);
   const session = base.sessions.find((s) => s.id === demande.session_id);
-  const dates = demande.type === "teletravail" ? demande.jours : demande.debut && demande.fin ? [demande.debut, demande.fin] : [];
+  const periode = demande.debut && demande.fin ? [demande.debut, demande.fin] : [];
+  const dates = demande.type === "teletravail" ? demande.jours : periode;
   return {
     id: demande.id,
     numero: `DEM-${String(demande.id).padStart(4, "0")}`,
@@ -111,10 +113,7 @@ function decrireDossier(employe: Employe): Dossier {
   };
 }
 
-function utilisateurPublic(employe: Employe) {
-  const { actif: _actif, ...utilisateur } = decrireUtilisateur(base, employe);
-  return utilisateur;
-}
+const utilisateurPublic = (employe: Employe) => decrireUtilisateur(base, employe);
 
 function trouverEmploye(id: number): Employe {
   const employe = base.employes.find((e) => e.id === id);
@@ -166,9 +165,10 @@ const ROUTES: Route[] = [
     ({ employe }) => {
       const demandes = demandesDe(employe);
       const absences = demandes.filter((d) => ["conge", "teletravail"].includes(d.type) && d.statut === "validee" && d.fin! >= aujourdhui());
+      absences.sort((a, b) => a.debut!.localeCompare(b.debut!));
       return {
         soldes: decrireDossier(employe).soldes,
-        prochaines_absences: absences.sort((a, b) => a.debut!.localeCompare(b.debut!)).map(decrireDemande),
+        prochaines_absences: absences.map(decrireDemande),
         demandes_en_cours: demandes.filter((d) => d.statut === "en_attente").sort(parDate).map(decrireDemande),
         formations: demandes.filter((d) => d.type === "formation").sort(parDate).map(decrireDemande),
         a_valider: base.demandes.filter((d) => d.statut === "en_attente" && peutDecider(base, employe, d)).length,
@@ -179,7 +179,7 @@ const ROUTES: Route[] = [
     "GET",
     /^\/api\/formations$/,
     ({ employe, filtres }) => {
-      const simplifier = (texte: string) => texte.normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase();
+      const simplifier = (texte: string) => texte.normalize("NFD").replaceAll(/\p{Mn}/gu, "").toLowerCase();
       const mots = simplifier(filtres.get("competence") ?? "").split(/\s+/);
       const duree = Number(filtres.get("duree_max_jours") ?? Infinity);
       const sessions = base.sessions
@@ -206,10 +206,7 @@ const ROUTES: Route[] = [
   [
     "POST",
     /^\/api\/demandes\/verifier$/,
-    ({ employe, corps }) => {
-      const { jours: _jours, ...etude } = etudier(base, employe, corps as Saisie);
-      return etude;
-    },
+    ({ employe, corps }) => verifier(base, employe, corps as Saisie),
   ],
   ["POST", /^\/api\/demandes$/, ({ employe, corps }) => ({ demande: decrireDemande(creer(base, employe, corps, "formulaire")) }), { statut: 201 }],
   [
@@ -343,7 +340,7 @@ const ROUTES: Route[] = [
   ["GET", /^\/api\/demandes\/toutes$/, ({ filtres }) => ({ demandes: filtrerDemandes([...base.demandes], filtres).map(decrirePourEquipe) }), RH],
   ["POST", /^\/api\/formations$/, ({ employe, corps }) => ({ session: decrireSession(garderSession(corps), employe) }), { rh: true, statut: 201 }],
   ["PUT", /^\/api\/formations\/(\d+)$/, ({ employe, ids, corps }) => ({ session: decrireSession(garderSession(corps, Number(ids[0])), employe) }), RH],
-  ["GET", /^\/api\/utilisateurs$/, () => ({ utilisateurs: base.employes.map((e) => decrireUtilisateur(base, e)) }), RH],
+  ["GET", /^\/api\/utilisateurs$/, () => ({ utilisateurs: base.employes.map((e) => decrireCompte(base, e)) }), RH],
   [
     "POST",
     /^\/api\/utilisateurs$/,
@@ -352,7 +349,7 @@ const ROUTES: Route[] = [
       const { prenom, nom, ...reste } = corps;
       const employe: Employe = { ...reste, id: base.employes.length + 1, nom: `${prenom} ${nom}`, actif: true, date_fin: corps.date_fin ?? null };
       base.employes.push(employe);
-      return { utilisateur: decrireUtilisateur(base, employe) };
+      return { utilisateur: decrireCompte(base, employe) };
     },
     { rh: true, statut: 201 },
   ],
@@ -364,7 +361,7 @@ const ROUTES: Route[] = [
       if (employe.id === auteur.id && (corps.role || corps.actif === false))
         throw new ErreurSimulee("NON_AUTORISE", "Vous ne pouvez pas modifier votre propre compte.");
       Object.assign(employe, corps);
-      return { utilisateur: decrireUtilisateur(base, employe) };
+      return { utilisateur: decrireCompte(base, employe) };
     },
     RH,
   ],
@@ -436,7 +433,7 @@ function garderSession(corps: Omit<LigneSession, "id" | "duree_jours">, id?: num
 }
 
 function importerDocument(formulaire: FormData, auteur: Employe): DocumentRH {
-  const lire = (champ: string) => String(formulaire.get(champ) ?? "");
+  const lire = (champ: string) => lireChamp(formulaire, champ);
   const fichier = formulaire.get("fichier") as File;
   if (!/\.(pdf|docx|txt)$/i.test(fichier.name)) throw new ErreurSimulee("DOCUMENT_INVALIDE", "Formats acceptés : PDF, DOCX, TXT.");
   const versions = base.documents.filter((d) => d.code === lire("code") || d.titre.toLowerCase() === lire("titre").toLowerCase());
@@ -504,7 +501,8 @@ async function appelerOutil(
     resultat = { ok: false, erreur: { code: e.code, message: e.message } };
   }
   const succes = code_erreur === null;
-  const detail = String(parametres.rubrique ?? parametres.type ?? "") || null;
+  const rubrique = parametres.rubrique ?? parametres.type;
+  const detail = typeof rubrique === "string" ? rubrique : null;
   base.activites.push({ id: base.activites.length + 1, employe_id: employe.id, outil: nom, detail, succes, code_erreur, duree_ms: 12, appele_le: maintenant() });
   base.journal.push({
     id: base.journal.length + 1,
@@ -583,7 +581,7 @@ function lireEmploye(options: RequestInit): Employe {
 }
 
 async function traiter(chemin: string, options: RequestInit): Promise<{ contenu: unknown; statut: number }> {
-  const adresse = new URL(chemin, "http://simulation");
+  const adresse = new URL(chemin, globalThis.location.origin);
   const corps = typeof options.body === "string" ? JSON.parse(options.body) : options.body;
 
   if (adresse.pathname === "/api/auth/connexion") {
@@ -591,7 +589,7 @@ async function traiter(chemin: string, options: RequestInit): Promise<{ contenu:
     if (!employe?.actif) throw new ErreurSimulee("NON_CONNECTE", "Adresse ou mot de passe incorrect.");
     return { contenu: { jeton: `simulation-${employe.id}`, utilisateur: utilisateurPublic(employe) }, statut: 200 };
   }
-  const verification = adresse.pathname.match(/^\/api\/attestations\/([^/]+)$/);
+  const verification = /^\/api\/attestations\/([^/]+)$/.exec(adresse.pathname);
   if (verification) {
     const demande = base.demandes.find((d) => d.attestation?.code === decodeURIComponent(verification[1]).toUpperCase());
     if (!demande) throw new ErreurSimulee("INTROUVABLE", "Aucune attestation ne porte ce code.");
@@ -601,7 +599,7 @@ async function traiter(chemin: string, options: RequestInit): Promise<{ contenu:
 
   const employe = lireEmploye(options);
   for (const [methode, motif, action, reglages] of ROUTES) {
-    const trouve = methode === options.method && adresse.pathname.match(motif);
+    const trouve = methode === options.method && motif.exec(adresse.pathname);
     if (!trouve) continue;
     if (reglages?.rh && employe.role !== "rh") throw new ErreurSimulee("NON_AUTORISE", "Cette action est réservée au service RH.");
     const contenu = await action({ employe, ids: trouve.slice(1), filtres: adresse.searchParams, corps });

@@ -61,7 +61,7 @@ export function VerifierAttestation() {
 }
 
 /** Le sceau est entier si le document est vrai, brisé sinon. */
-function Verdict({ lecture }: { lecture: Lecture<VerificationAttestation> }) {
+function Verdict({ lecture }: Readonly<{ lecture: Lecture<VerificationAttestation> }>) {
   const { donnees, erreur, codeErreur, relire } = lecture;
   if (codeErreur === "INTROUVABLE") {
     return (

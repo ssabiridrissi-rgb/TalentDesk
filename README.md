@@ -6,7 +6,7 @@
 ![ChromaDB](https://img.shields.io/badge/Index-ChromaDB-1d55a8)
 ![MCP](https://img.shields.io/badge/Outils-MCP-8a5a00)
 ![React](https://img.shields.io/badge/Interface-React%2019-8a5a00)
-![Tests](https://img.shields.io/badge/Tests%20automatiques-478%20%2F%20478-1f6b45)
+![Tests](https://img.shields.io/badge/Tests%20automatiques-484%20%2F%20484-1f6b45)
 ![Cas](https://img.shields.io/badge/Cas%20avec%20le%20vrai%20mod%C3%A8le-34%20%2F%2036%2C%20puis%202%20corrig%C3%A9s-1f6b45)
 
 # TalentDesk
@@ -217,7 +217,7 @@ Mesurés le 27/12/2026 sur un Mac M1 avec 16 Go de mémoire, avec le vrai modèl
 
 | Test | Résultat |
 |---|---|
-| Tests automatiques du code Python | **459 sur 459** |
+| Tests automatiques du code Python | **465 sur 465** |
 | Tests de l'interface dans un navigateur | **19 sur 19** |
 | 10 requêtes du sujet (§17) | **9 sur 10** |
 | 3 scénarios du sujet (§17) | **3 sur 3** |

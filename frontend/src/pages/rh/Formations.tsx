@@ -73,10 +73,11 @@ export function Formations() {
 export const decrirePlaces = ({ places, places_restantes }: Pick<SessionFormation, "places" | "places_restantes">) =>
   places_restantes < 1 ? `Aucune place libre sur ${places}` : `${compter(places_restantes, "place libre", "places libres")} sur ${places}`;
 
-function CarteSession({ session, surDemande }: { session: SessionFormation; surDemande: () => void }) {
+function CarteSession({ session, surDemande }: Readonly<{ session: SessionFormation; surDemande: () => void }>) {
   const complete = session.places_restantes < 1;
   const { date_debut, date_fin, deja_demandee } = session;
-  const matiere = deja_demandee ? "attente-formation" : complete ? "repos" : "formation";
+  const libre = complete ? "repos" : "formation";
+  const matiere = deja_demandee ? "attente-formation" : libre;
   return (
     <article className="session" aria-label={session.titre}>
       <div className="session-jours">
@@ -100,13 +101,13 @@ function CarteSession({ session, surDemande }: { session: SessionFormation; surD
           <Rangee plein={session.places - session.places_restantes} total={session.places} matiere="formation" reste="ouvre" />
           <p>{decrirePlaces(session)}</p>
         </div>
-        {deja_demandee ? (
+        {deja_demandee && (
           <span className="statut" data-statut="en_attente">
             Déjà demandée
           </span>
-        ) : complete ? (
-          <span className="statut">Complet</span>
-        ) : (
+        )}
+        {complete && !deja_demandee && <span className="statut">Complet</span>}
+        {!complete && !deja_demandee && (
           <button type="button" className="bouton bouton-secondaire" onClick={surDemande}>
             Demander<span className="masque"> une place : {session.titre}</span>
           </button>
@@ -116,7 +117,7 @@ function CarteSession({ session, surDemande }: { session: SessionFormation; surD
   );
 }
 
-function Inscription({ session, surFermer, surEnvoi }: { session: SessionFormation; surFermer: () => void; surEnvoi: () => void }) {
+function Inscription({ session, surFermer, surEnvoi }: Readonly<{ session: SessionFormation; surFermer: () => void; surEnvoi: () => void }>) {
   const saisie = useMemo<Saisie>(() => ({ type: "formation", session_id: session.id, dates: [] }), [session.id]);
   const { etude, erreur, conforme } = useControle(saisie);
   const [motif, setMotif] = useState("");
@@ -137,11 +138,11 @@ function Inscription({ session, surFermer, surEnvoi }: { session: SessionFormati
       <p>
         {MODALITES[session.modalite]}, {ecrirePeriode(session.date_debut, session.date_fin, true)}. {decrirePlaces(session)}.
       </p>
-      <div role="status">
+      <output>
         {!etude && !erreur && <p>Contrôle des règles…</p>}
         {erreur && <p className="texte-erreur">{erreur}</p>}
         {etude && (conforme ? <p className="texte-valide">Toutes les règles sont respectées.</p> : <Anomalies etude={etude} />)}
-      </div>
+      </output>
       {conforme && <ChampTexte libelle="Motif (facultatif)" maxLength={500} value={motif} onChange={(e) => setMotif(e.target.value)} />}
       {conforme && (
         <p className="aide">
