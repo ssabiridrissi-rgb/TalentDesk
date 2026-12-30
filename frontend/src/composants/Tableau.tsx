@@ -11,12 +11,12 @@ export function Tableau<L>({
   colonnes,
   lignes,
   cle,
-}: {
+}: Readonly<{
   legende: string;
   colonnes: Colonne<L>[];
   lignes: L[];
   cle: (ligne: L) => string | number;
-}) {
+}>) {
   return (
     <table className="tableau">
       <caption className="masque">{legende}</caption>

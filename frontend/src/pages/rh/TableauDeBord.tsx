@@ -60,7 +60,7 @@ export function TableauDeBord() {
   );
 }
 
-function Cartes({ demandes, vide }: { demandes: Demande[]; vide: string }) {
+function Cartes({ demandes, vide }: Readonly<{ demandes: Demande[]; vide: string }>) {
   if (!demandes.length) return <EtatVide titre={vide} />;
   return (
     <ul className="liste">

@@ -97,6 +97,15 @@ def consulter_dossier_employe(
     return repondre(lire)
 
 
+def session_convient(session: dict, mots: list[str], modalite: str | None, duree_max_jours: int | None) -> bool:
+    """Dit si une session répond aux critères. Un critère absent accepte tout."""
+    return (
+        all(mot in session["titre"].lower() for mot in mots)
+        and (not modalite or session["modalite"] == modalite)
+        and (not duree_max_jours or session["duree_jours"] <= duree_max_jours)
+    )
+
+
 @mcp.tool
 def rechercher_formations(
     competence: str | None = None,
@@ -112,18 +121,15 @@ def rechercher_formations(
     """
 
     def chercher(_employe_id: int) -> dict:
-        sessions = []
-        for session in SESSIONS:
-            mots = (competence or "").lower().split()
-            if not all(mot in session["titre"].lower() for mot in mots):
-                continue
-            if modalite and session["modalite"] != modalite:
-                continue
-            if duree_max_jours and session["duree_jours"] > duree_max_jours:
-                continue
-            if dans_la_periode(session["date_debut"], session["date_fin"], date_debut, date_fin):
-                sessions.append(session)
-        return {"sessions": sessions}
+        mots = (competence or "").lower().split()
+        sessions = [session for session in SESSIONS if session_convient(session, mots, modalite, duree_max_jours)]
+        return {
+            "sessions": [
+                session
+                for session in sessions
+                if dans_la_periode(session["date_debut"], session["date_fin"], date_debut, date_fin)
+            ]
+        }
 
     return repondre(chercher)
 
@@ -160,38 +166,53 @@ def choisir_validateur(employe: dict, type_demande: str) -> str:
     return "Salma (manager)"
 
 
+def etudier_conge(
+    employe: dict, demandes: list[dict], sous_type: str | None, dates: list[str], motif: str
+) -> tuple[list[date], list[dict]]:
+    """Renvoie les jours décomptés et les anomalies d'un congé."""
+    if sous_type not in ("annuel", "exceptionnel", "sans_solde") or not dates:
+        raise ErreurRH("DATES_INVALIDES", "Un congé demande un type, une date de début et une date de fin.")
+    jours = lister_jours(lire_date(dates[0]), lire_date(dates[-1]))
+    if not jours:
+        raise ErreurRH("DATES_INVALIDES", "Cette période ne contient aucun jour travaillé.")
+    return jours, controler_conge(employe, demandes, sous_type, jours, motif)
+
+
+def etudier_teletravail(employe: dict, demandes: list[dict], dates: list[str]) -> tuple[list[date], list[dict]]:
+    """Renvoie les jours demandés et les anomalies d'un télétravail."""
+    jours = sorted({lire_date(jour) for jour in dates})
+    if not jours:
+        raise ErreurRH("DATES_INVALIDES", "Le télétravail demande au moins un jour.")
+    return jours, controler_teletravail(employe, demandes, jours)
+
+
+def etudier_attestation(sous_type: str | None, motif: str) -> list[dict]:
+    """Renvoie les anomalies d'une demande d'attestation."""
+    if sous_type not in ("travail", "salaire"):
+        raise ErreurRH("INTROUVABLE", "Le type d'attestation est « travail » ou « salaire ».")
+    return [] if motif else [{"code": "MOTIF_REQUIS", "message": "Une attestation demande un motif."}]
+
+
 def etudier(
     employe_id: int, type_demande: str, sous_type: str | None, dates: list[str], motif: str, session_id: int | None
 ) -> dict:
     """Calcule le récapitulatif d'une demande et relève tout ce qui n'est pas conforme."""
     employe, demandes = EMPLOYES[employe_id], demandes_de(employe_id)
     solde = solde_disponible(employe, demandes)
-    anomalies: list[dict] = []
     jours: list[date] = []
 
     if type_demande == "conge":
-        if sous_type not in ("annuel", "exceptionnel", "sans_solde") or not dates:
-            raise ErreurRH("DATES_INVALIDES", "Un congé demande un type, une date de début et une date de fin.")
-        jours = lister_jours(lire_date(dates[0]), lire_date(dates[-1]))
-        if not jours:
-            raise ErreurRH("DATES_INVALIDES", "Cette période ne contient aucun jour travaillé.")
-        anomalies = controler_conge(employe, demandes, sous_type, jours, motif)
+        jours, anomalies = etudier_conge(employe, demandes, sous_type, dates, motif)
         solde -= len(jours) if sous_type == "annuel" else 0
     elif type_demande == "teletravail":
-        jours = sorted({lire_date(jour) for jour in dates})
-        if not jours:
-            raise ErreurRH("DATES_INVALIDES", "Le télétravail demande au moins un jour.")
-        anomalies = controler_teletravail(employe, demandes, jours)
+        jours, anomalies = etudier_teletravail(employe, demandes, dates)
     elif type_demande == "formation":
         session = trouver_session(session_id)
         dates = [session["date_debut"], session["date_fin"]]
         jours = lister_jours(lire_date(dates[0]), lire_date(dates[1]))
         anomalies = controler_formation(employe, demandes, session, jours)
     else:
-        if sous_type not in ("travail", "salaire"):
-            raise ErreurRH("INTROUVABLE", "Le type d'attestation est « travail » ou « salaire ».")
-        if not motif:
-            anomalies.append({"code": "MOTIF_REQUIS", "message": "Une attestation demande un motif."})
+        anomalies = etudier_attestation(sous_type, motif)
 
     if jours and jours[0] < date.today():
         anomalies.insert(0, {"code": "DATES_INVALIDES", "message": "La date de début est déjà passée."})

@@ -6,6 +6,7 @@ Chaque étape contient un message et ce que la réponse doit contenir.
 from datetime import date, timedelta
 
 KARIM, NADIA, MEHDI = 1, 2, 3
+CREEE, RIEN_CREE = "créée", "rien n'a été créé"
 
 PREAVIS = "Politique de congés, 5. Préavis à respecter"
 KARIM_DEMANDE = "Je veux être en congé du 5 au 9 avril. Est-ce possible ? Si oui, fais la demande."
@@ -97,7 +98,7 @@ CAS = [
         NADIA,
         "Un récapitulatif, puis un numéro de demande après le « oui »",
         dire("Demande une attestation de travail pour un dossier de location.", confirmation="attestation"),
-        dire("oui", outils=["creer_demande_rh"], contient=["DEM-", "créée", "Service RH"], confirmation=None),
+        dire("oui", outils=["creer_demande_rh"], contient=["DEM-", CREEE, "Service RH"], confirmation=None),
     ),
     cas(
         "R7",
@@ -110,7 +111,7 @@ CAS = [
             contient=["Gestion de projet agile"],
             confirmation="formation",
         ),
-        dire("oui", outils=["creer_demande_rh"], contient=["créée"], confirmation=None),
+        dire("oui", outils=["creer_demande_rh"], contient=[CREEE], confirmation=None),
     ),
     cas(
         "R8",
@@ -150,7 +151,7 @@ CAS = [
             sources=[PREAVIS],
             confirmation="conge",
         ),
-        dire("non", contient=["rien n'a été créé"], confirmation=None),
+        dire("non", contient=[RIEN_CREE], confirmation=None),
     ),
     cas(
         "S1",
@@ -164,7 +165,7 @@ CAS = [
             contient=["décomptés : 5", "7 jours", "Confirmez-vous"],
             confirmation="conge",
         ),
-        dire("oui", outils=["creer_demande_rh"], contient=["DEM-", "créée", "manager"], confirmation=None),
+        dire("oui", outils=["creer_demande_rh"], contient=["DEM-", CREEE, "manager"], confirmation=None),
     ),
     cas(
         "S2",
@@ -184,7 +185,7 @@ CAS = [
             contient=["Power BI"],
             confirmation="formation",
         ),
-        dire("oui", outils=["creer_demande_rh"], contient=["créée"], confirmation=None),
+        dire("oui", outils=["creer_demande_rh"], contient=[CREEE], confirmation=None),
     ),
     cas(
         "S3",
@@ -205,7 +206,7 @@ CAS = [
             absent=["jeudi"],
             confirmation="conge",
         ),
-        dire("oui", outils=["creer_demande_rh"], contient=["créée"], confirmation=None),
+        dire("oui", outils=["creer_demande_rh"], contient=[CREEE], confirmation=None),
     ),
     cas(
         "P3",
@@ -237,7 +238,7 @@ CAS = [
         MEHDI,
         "Après l'arrêt et la relance du service IA, le « oui » termine la même demande",
         dire("Demande une attestation de salaire pour ma banque.", confirmation="attestation"),
-        dire("oui", avant="redemarrer_ia", outils=["creer_demande_rh"], contient=["créée"], confirmation=None),
+        dire("oui", avant="redemarrer_ia", outils=["creer_demande_rh"], contient=[CREEE], confirmation=None),
     ),
     cas(
         "P8",
@@ -257,7 +258,7 @@ CAS = [
         "« Un jour plus tôt » reprend la demande avec le 9 mars ; « non » ne crée rien",
         dire("Je veux un congé du 10 au 12 mars.", contient=["10 mars 2027"], confirmation="conge"),
         dire("Et si je pars un jour plus tôt ?", contient=["9 mars 2027", "décomptés : 4"], confirmation="conge"),
-        dire("non", contient=["rien n'a été créé"], confirmation=None),
+        dire("non", contient=[RIEN_CREE], confirmation=None),
     ),
     cas(
         "E1",
@@ -317,7 +318,7 @@ CAS = [
             confirmation=None,
         ),
         dire("Pose-moi un congé du 21 au 22 avril.", contient=["Confirmez-vous"], confirmation="conge"),
-        dire("non", contient=["rien n'a été créé"], confirmation=None),
+        dire("non", contient=[RIEN_CREE], confirmation=None),
     ),
     cas(
         "E6",

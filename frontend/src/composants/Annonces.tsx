@@ -5,7 +5,7 @@ import { useSession } from "../api/session";
 const ContexteAnnonce = createContext<(texte: string) => void>(() => {});
 
 /** Confirme une action réussie en bas de l'écran. Le message reste jusqu'au suivant ou jusqu'à sa fermeture. */
-export function FournisseurAnnonces({ children }: { children: ReactNode }) {
+export function FournisseurAnnonces({ children }: Readonly<{ children: ReactNode }>) {
   const [texte, setTexte] = useState<string | null>(null);
   const { utilisateur } = useSession();
   // La personne suivante ne doit pas lire le message de la précédente.
@@ -15,7 +15,7 @@ export function FournisseurAnnonces({ children }: { children: ReactNode }) {
     <ContexteAnnonce.Provider value={annoncer}>
       {children}
       {/* La zone existe toujours : un lecteur d'écran n'annonce pas une zone qui vient d'apparaître. */}
-      <div className="annonces" role="status">
+      <output className="annonces">
         {texte && (
           <div className="annonce">
             <span>{texte}</span>
@@ -24,7 +24,7 @@ export function FournisseurAnnonces({ children }: { children: ReactNode }) {
             </button>
           </div>
         )}
-      </div>
+      </output>
     </ContexteAnnonce.Provider>
   );
 }

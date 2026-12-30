@@ -9,7 +9,7 @@ import { useAnnonce } from "./Annonces";
 import { Confirmation } from "./Dialogue";
 
 /** Statut écrit en toutes lettres. La couleur s'ajoute au mot, elle ne le remplace pas. */
-export function BadgeStatut({ statut }: { statut: Statut }) {
+export function BadgeStatut({ statut }: Readonly<{ statut: Statut }>) {
   return (
     <span className="badge" data-statut={statut}>
       {STATUTS[statut]}
@@ -18,7 +18,7 @@ export function BadgeStatut({ statut }: { statut: Statut }) {
 }
 
 /** Une demande : ce qui est demandé, quand, où elle en est, et ce qu'on peut faire. */
-export function CarteDemande({ demande, entete, children }: { demande: Demande; entete?: ReactNode; children?: ReactNode }) {
+export function CarteDemande({ demande, entete, children }: Readonly<{ demande: Demande; entete?: ReactNode; children?: ReactNode }>) {
   const { decision } = demande;
   return (
     <article className="carte demande" data-nature={demande.type} aria-label={`${demande.numero}, ${nommerDemande(demande)}`}>
@@ -47,7 +47,7 @@ export function CarteDemande({ demande, entete, children }: { demande: Demande; 
 }
 
 /** Les demandes de la personne connectée, avec l'annulation et le PDF de l'attestation. */
-export function MesDemandes({ demandes, surChangement }: { demandes: Demande[]; surChangement: () => void }) {
+export function MesDemandes({ demandes, surChangement }: Readonly<{ demandes: Demande[]; surChangement: () => void }>) {
   const [aAnnuler, setAAnnuler] = useState<Demande | null>(null);
   const annoncer = useAnnonce();
   return (
@@ -94,7 +94,7 @@ export function MesDemandes({ demandes, surChangement }: { demandes: Demande[]; 
   );
 }
 
-function BoutonAttestation({ demande }: { demande: Demande }) {
+function BoutonAttestation({ demande }: Readonly<{ demande: Demande }>) {
   const { enCours, erreur, lancer } = useAction();
   return (
     <>
@@ -102,7 +102,7 @@ function BoutonAttestation({ demande }: { demande: Demande }) {
         type="button"
         className="bouton"
         disabled={enCours}
-        onClick={() => lancer(() => telecharger(`/api/demandes/${demande.id}/attestation.pdf`, `attestation-${demande.numero}.pdf`))}
+        onClick={() => void lancer(() => telecharger(`/api/demandes/${demande.id}/attestation.pdf`, `attestation-${demande.numero}.pdf`))}
       >
         Télécharger l'attestation
       </button>

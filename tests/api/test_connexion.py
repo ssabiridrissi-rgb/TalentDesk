@@ -147,5 +147,6 @@ def test_un_secret_trop_court_empeche_le_demarrage(monkeypatch):
     from backend.principal import app
 
     monkeypatch.setenv("SECRET_JWT", "a-remplacer")
-    with pytest.raises(RuntimeError, match="SECRET_JWT"), TestClient(app):
-        pass
+    client = TestClient(app)
+    with pytest.raises(RuntimeError, match="SECRET_JWT"):
+        client.__enter__()

@@ -10,6 +10,7 @@ import { Confirmation } from "../../composants/Dialogue";
 import { EtatVide, Resultat } from "../../composants/Etats";
 import { Page, Section } from "../../composants/Page";
 import { compter, ecrireDates, nommerDemande, STATUTS, TYPES_DEMANDE } from "../../outils/libelles";
+import { avecCles } from "../../outils/listes";
 
 type Choix = { demande: DemandeEquipe; decision: "validee" | "refusee" };
 
@@ -82,7 +83,7 @@ export function EspaceManager() {
   );
 }
 
-export function Demandeur({ demande }: { demande: DemandeEquipe }) {
+export function Demandeur({ demande }: Readonly<{ demande: DemandeEquipe }>) {
   return (
     <p className="demandeur">
       <strong>{demande.employe.nom}</strong> · {demande.employe.service}
@@ -90,15 +91,15 @@ export function Demandeur({ demande }: { demande: DemandeEquipe }) {
   );
 }
 
-function Absents({ demande }: { demande: DemandeEquipe }) {
+function Absents({ demande }: Readonly<{ demande: DemandeEquipe }>) {
   if (!demande.dates.length) return null;
   if (!demande.absents.length) return <p className="aide">Aucun collègue absent sur cette période.</p>;
   return (
     <div className="absents">
       <p>{compter(demande.absents.length, "collègue absent", "collègues absents")} sur cette période :</p>
       <ul>
-        {demande.absents.map((absent, n) => (
-          <li key={n}>
+        {avecCles(demande.absents, (absent) => `${absent.nom} ${absent.dates.join(" ")}`).map(({ cle, element: absent }) => (
+          <li key={cle}>
             {absent.nom}, {TYPES_DEMANDE[absent.type].toLowerCase()} {ecrireDates(absent.type, absent.dates)} (
             {STATUTS[absent.statut].toLowerCase()})
           </li>

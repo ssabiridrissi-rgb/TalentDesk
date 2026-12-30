@@ -12,6 +12,7 @@ import type {
   Statut,
   TypeContrat,
   TypeDemande,
+  Utilisateur,
 } from "../api/types";
 import { ajouterJours, aujourdhui, decalerMois, estWeekend, versDate } from "../outils/dates";
 
@@ -153,7 +154,11 @@ const INSCRIPTIONS: [number, number, Statut][] = [
 /** Avance de jour travaillé en jour travaillé. */
 function prendreJours(debut: string, nombre: number): string[] {
   const jours: string[] = [];
-  for (let jour = debut; jours.length < nombre; jour = ajouterJours(jour, 1)) if (estTravaille(jour)) jours.push(jour);
+  let jour = debut;
+  while (jours.length < nombre) {
+    if (estTravaille(jour)) jours.push(jour);
+    jour = ajouterJours(jour, 1);
+  }
   return jours;
 }
 
@@ -219,7 +224,7 @@ export function creerBase(): Base {
       session_id: null,
       jours,
       debut: jours[0] ?? null,
-      fin: jours[jours.length - 1] ?? null,
+      fin: jours.at(-1) ?? null,
       origine: "formulaire",
       creee_le: `${creee}T09:30:00`,
       decision: decidee ? { decision: ligne.statut, commentaire: commentaire || null, validateur, decidee_le } : null,
@@ -251,12 +256,13 @@ export function creerBase(): Base {
   return { jour, employes, services, sessions, demandes, conversations: [], activites: [], journal: [], documents };
 }
 
-export const decrireUtilisateur = (base: Base, employe: Employe): Compte => ({
+export const decrireUtilisateur = (base: Base, employe: Employe): Utilisateur => ({
   employe_id: employe.id,
   nom: employe.nom,
   email: employe.email,
   role: employe.role,
   service: base.services.find((s) => s.id === employe.service_id)!.nom,
   poste: employe.poste,
-  actif: employe.actif,
 });
+
+export const decrireCompte = (base: Base, employe: Employe): Compte => ({ ...decrireUtilisateur(base, employe), actif: employe.actif });
